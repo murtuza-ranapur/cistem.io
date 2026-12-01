@@ -17,6 +17,8 @@ export interface ShapeDefinition {
   name: string;
   /** Whether other shapes can be put inside a shape of this kind (an environment, a frame). */
   canContain: boolean;
+  /** Whether a line can be attached to a shape of this kind. A sticky note says no; so does a line. */
+  connectable: boolean;
 }
 
 /** The kinds a canvas may use, by id. */
@@ -36,6 +38,31 @@ export interface Shape {
   /** Shapes with the same groupId move together. One group per shape; a group is nothing more than this id. */
   groupId?: string;
 }
+
+export type Surface = 'left' | 'right' | 'top' | 'bottom';
+
+/** Where a line's end is attached: a shape, one of its sides, and how far along that side (0 to 1). */
+export interface Connection {
+  shape: string;
+  surface: Surface;
+  position: number;
+}
+
+/**
+ * A line. It is a shape, so it has a label, can be grouped, deleted and put in a container like any other.
+ * Each end is either attached (`start`, `end`) or free at a place on the canvas (`startLocation`,
+ * `endLocation`): exactly one of the two, for each end. A line's own `location` and `size` are not used.
+ */
+export interface ConnectorShape extends Shape {
+  start?: Connection;
+  startLocation?: Point;
+  end?: Connection;
+  endLocation?: Point;
+  /** Points the line passes through between its ends, in order. Only there when the user put them there. */
+  bends: Point[];
+}
+
+export const isLine = (shape: Shape): shape is ConnectorShape => 'bends' in shape;
 
 export interface Canvas {
   id: string;

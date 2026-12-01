@@ -4,7 +4,7 @@
  *
  * Each rule returns a sentence a person can read; an empty list means the canvas is valid.
  */
-import { shapeById, type Canvas, type Definitions, type Shape } from './model';
+import { isLine, shapeById, type Canvas, type ConnectorShape, type Definitions, type Shape } from './model';
 
 export function brokenRules(canvas: Canvas, definitions: Definitions): string[] {
   const broken: string[] = [], seen = new Set<string>();
@@ -16,6 +16,24 @@ export function brokenRules(canvas: Canvas, definitions: Definitions): string[] 
     if (s.parent !== undefined) broken.push(...containerRules(canvas, definitions, s, s.parent));
     // The list is the drawing order, so a shape listed before its container would be hidden behind it.
     if (s.parent !== undefined && seen.has(s.parent) === false && shapeById(canvas, s.parent)) broken.push(`"${s.id}" must be drawn in front of "${s.parent}", which it is inside`);
+    if (isLine(s)) broken.push(...lineRules(canvas, definitions, s));
+  }
+  return broken;
+}
+
+/** Each end of a line is attached or free, never both and never neither; and it attaches only to a shape that allows it. */
+function lineRules(canvas: Canvas, definitions: Definitions, line: ConnectorShape): string[] {
+  const broken: string[] = [];
+  for (const which of ['start', 'end'] as const) {
+    const connection = line[which], location = line[`${which}Location`];
+    if (connection && location) { broken.push(`the ${which} of "${line.id}" cannot be both attached and free`); continue; }
+    if (!connection && !location) { broken.push(`the ${which} of "${line.id}" must be attached to a shape or have a place`); continue; }
+    if (!connection) continue;
+    if (connection.shape === line.id) { broken.push(`"${line.id}" cannot be attached to itself`); continue; }
+    const to = shapeById(canvas, connection.shape);
+    if (!to) broken.push(`there is no shape called "${connection.shape}" to attach "${line.id}" to`);
+    else if (!definitions[to.definition]?.connectable) broken.push(`"${to.id}" cannot be connected to`);
+    else if (!(connection.position >= 0 && connection.position <= 1)) broken.push('a line attaches between 0 and 1 along a side');
   }
   return broken;
 }

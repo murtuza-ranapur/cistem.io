@@ -5,8 +5,9 @@
  * lets the same edit come from the mouse, from Claude or over the network. How a command changes a canvas
  * lives here, one function per command.
  */
-import type { Canvas, Point, Size } from './model';
-import { insideOf, movesWith, shapeById } from './model';
+import type { Canvas, Connection, ConnectorShape, Point, Shape, Size } from './model';
+import { insideOf, isLine, movesWith, shapeById } from './model';
+import { endPoint, type LineEnd } from './geometry';
 
 export interface Edit {
   command: string;
@@ -28,6 +29,23 @@ const target = (canvas: Canvas, edit: Edit) => {
   return shape;
 };
 
+const line = (canvas: Canvas, edit: Edit): ConnectorShape => {
+  const shape = target(canvas, edit);
+  if (!isLine(shape)) throw new Refused(`"${shape.id}" is not a line`);
+  return shape;
+};
+
+/** One end of a line, as an edit gives it: a connection (it names a shape) or a place. */
+export type LineEndValue = Connection | Point;
+const isConnection = (v: LineEndValue): v is Connection => 'shape' in v;
+
+function setEnd(line: ConnectorShape, which: LineEnd, to: LineEndValue | undefined): void {
+  delete line[which]; delete line[`${which}Location`];
+  if (!to) return;                                           // left with neither: the rules refuse it
+  if (isConnection(to)) line[which] = { shape: to.shape, surface: to.surface, position: to.position };
+  else line[`${which}Location`] = { x: to.x, y: to.y };
+}
+
 const commands: Record<string, Apply> = {
   add(canvas, edit) {
     if (!edit.shapeId) throw new Refused('a new shape needs an id');
@@ -41,7 +59,19 @@ const commands: Record<string, Apply> = {
     // Every location is measured from the canvas, so what is inside a moved shape has to move with it.
     // The rest of its group moves too.
     const shape = target(canvas, edit), by = edit.values as { dx: number; dy: number };
-    for (const s of movesWith(canvas, shape.id)) s.location = { x: s.location.x + by.dx, y: s.location.y + by.dy };
+    const shift = (p: Point): Point => ({ x: p.x + by.dx, y: p.y + by.dy });
+    const moved = new Set(movesWith(canvas, shape.id).map(s => s.id));
+    for (const s of canvas.shapes) {
+      if (!isLine(s)) { if (moved.has(s.id)) s.location = shift(s.location); continue; }
+      // A line that is moved takes its free ends and bends along; its attached ends stay on their shapes.
+      // A line that is not moved, but whose two shapes both are, keeps its shape: its bends go with them.
+      const carried = s.start !== undefined && s.end !== undefined && moved.has(s.start.shape) && moved.has(s.end.shape);
+      if (moved.has(s.id) || carried) s.bends = s.bends.map(shift);
+      if (moved.has(s.id)) {
+        if (s.startLocation) s.startLocation = shift(s.startLocation);
+        if (s.endLocation) s.endLocation = shift(s.endLocation);
+      }
+    }
   },
   /** Put a shape inside a container, or (parent: null) take it out. It stays where it is on the canvas. */
   setParent(canvas, edit) {
@@ -76,14 +106,36 @@ const commands: Record<string, Apply> = {
   },
   delete(canvas, edit) {
     const shape = target(canvas, edit), { withContents } = edit.values as { withContents?: boolean };
-    if (withContents) {
-      const gone = new Set([shape, ...insideOf(canvas, shape.id)]);
-      canvas.shapes = canvas.shapes.filter(s => !gone.has(s));
-      return;
+    const gone = new Set<Shape>([shape, ...(withContents ? insideOf(canvas, shape.id) : [])]);
+    // A line that was attached to something deleted: it is deleted when that was its last attachment. Otherwise
+    // it stays, and the freed end keeps the place where it touched the shape.
+    for (const line of canvas.shapes) {
+      if (!isLine(line) || gone.has(line)) continue;
+      const freed = (['start', 'end'] as const).filter(which => { const c = line[which]; return c !== undefined && [...gone].some(g => g.id === c.shape); });
+      if (!freed.length) continue;
+      const places = freed.map(which => endPoint(canvas, line, which));
+      freed.forEach((which, i) => { delete line[which]; line[`${which}Location`] = places[i]; });
+      if (!line.start && !line.end) gone.add(line);
     }
-    // Otherwise what was inside stays on the canvas and moves up one level, as deleting an environment does today.
-    for (const s of canvas.shapes) if (s.parent === shape.id) { if (shape.parent === undefined) delete s.parent; else s.parent = shape.parent; }
-    canvas.shapes = canvas.shapes.filter(s => s !== shape);
+    // What was inside a deleted container (and was not asked to go too) stays and moves up one level.
+    for (const s of canvas.shapes) if (!gone.has(s) && s.parent === shape.id) { if (shape.parent === undefined) delete s.parent; else s.parent = shape.parent; }
+    canvas.shapes = canvas.shapes.filter(s => !gone.has(s));
+  },
+  /** Draw a line. Each end is given either a connection or a place. */
+  connect(canvas, edit) {
+    if (!edit.shapeId) throw new Refused('a new line needs an id');
+    const v = edit.values as { definition: string; start?: LineEndValue; end?: LineEndValue; bends?: Point[]; label?: string };
+    const line: ConnectorShape = { id: edit.shapeId, definition: v.definition, location: { x: 0, y: 0 }, size: { width: 0, height: 0 }, bends: (v.bends ?? []).map(p => ({ ...p })), ...(v.label !== undefined && { label: v.label }) };
+    setEnd(line, 'start', v.start); setEnd(line, 'end', v.end);
+    canvas.shapes.push(line);
+  },
+  /** Attach one end of a line to a shape, or free it at a place. */
+  setEnd(canvas, edit) {
+    const { which, to } = edit.values as { which: LineEnd; to: LineEndValue };
+    setEnd(line(canvas, edit), which, to);
+  },
+  setBends(canvas, edit) {
+    line(canvas, edit).bends = (edit.values as { bends: Point[] }).bends.map(p => ({ ...p }));
   },
 };
 
@@ -122,3 +174,7 @@ export const takeOut = (shapeId: string): Edit => ({ command: 'setParent', shape
 export const group = (shapeIds: string[], groupId: string): Edit => ({ command: 'group', values: { shapeIds, groupId } });
 export const ungroup = (groupId: string): Edit => ({ command: 'ungroup', values: { groupId } });
 export const reorder = (shapeId: string, to: Layer): Edit => ({ command: 'reorder', shapeId, values: { to } });
+export const connect = (shapeId: string, definition: string, start: LineEndValue | undefined, end: LineEndValue | undefined, more: { bends?: Point[]; label?: string } = {}): Edit => ({ command: 'connect', shapeId, values: { definition, start, end, ...more } });
+export const attach = (shapeId: string, which: LineEnd, to: Connection): Edit => ({ command: 'setEnd', shapeId, values: { which, to } });
+export const free = (shapeId: string, which: LineEnd, at: Point): Edit => ({ command: 'setEnd', shapeId, values: { which, to: at } });
+export const bend = (shapeId: string, bends: Point[]): Edit => ({ command: 'setBends', shapeId, values: { bends } });
