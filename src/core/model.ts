@@ -15,6 +15,8 @@ export interface ShapeDefinition {
   /** Goes up when the definition changes, so a shape made against an older one can be told apart. */
   version: number;
   name: string;
+  /** Whether other shapes can be put inside a shape of this kind (an environment, a frame). */
+  canContain: boolean;
 }
 
 /** The kinds a canvas may use, by id. */
@@ -29,6 +31,8 @@ export interface Shape {
   location: Point;
   size: Size;
   label?: string;
+  /** The id of the shape this one is inside, if any. The container does not list its contents: they are looked up. */
+  parent?: string;
 }
 
 export interface Canvas {
@@ -44,3 +48,11 @@ export const FORMAT_VERSION = 1;
 export const emptyCanvas = (id: string): Canvas => ({ id, formatVersion: FORMAT_VERSION, shapes: [] });
 
 export const shapeById = (canvas: Canvas, id: string): Shape | undefined => canvas.shapes.find(s => s.id === id);
+
+/** The shapes directly inside `id`. */
+export const childrenOf = (canvas: Canvas, id: string): Shape[] => canvas.shapes.filter(s => s.parent === id);
+
+/** Everything inside `id`, at any depth. */
+export function insideOf(canvas: Canvas, id: string): Shape[] {
+  return childrenOf(canvas, id).flatMap(child => [child, ...insideOf(canvas, child.id)]);
+}
