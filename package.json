@@ -4,11 +4,12 @@
   "description": "cistem.dev: system diagrams whose components have behaviour",
   "scripts": {
     "dev": "bun scripts/dev.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p features",
     "build": "tsc --noEmit && bun scripts/build.ts",
     "preview": "bun scripts/serve.ts",
     "test": "bun test/document.test.ts && bun test/fields.test.ts && bun test/avro.test.ts && bun test/dbml.test.ts && bun test/seq.test.ts && bun test/cls.test.ts && bun test/notes.test.ts && bun test/project.test.ts && bun test/edgeview.test.ts && bun test/timer.test.ts && bun test/palette.test.ts",
-    "test:e2e": "bun test/e2e.js"
+    "test:e2e": "bun test/e2e.js",
+    "test:features": "bun --bun x cucumber-js"
   },
   "repository": {
     "type": "git",
@@ -22,6 +23,7 @@
   },
   "homepage": "https://github.com/Murtuza-ranapur/cistem.io#readme",
   "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
     "@types/bun": "^1.2.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
