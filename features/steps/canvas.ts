@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
-import { add, move, resize, remove, putInside, takeOut } from '../../src/core/edits';
+import { add, move, resize, remove, putInside, takeOut, group, ungroup, reorder } from '../../src/core/edits';
 import { undo, redo, openEditor } from '../../src/core/editor';
 import { emptyCanvas, shapeById } from '../../src/core/model';
 import type { CoreWorld } from './world';
@@ -38,6 +38,16 @@ When('I delete {string}', function (this: CoreWorld, name: string) { this.apply(
 When('I delete {string} and everything inside it', function (this: CoreWorld, name: string) { this.apply(remove(name, true)); });
 When('I try the command {string} on {string}', function (this: CoreWorld, command: string, name: string) { this.attempt({ command, shapeId: name, values: {} }); });
 
+// A group needs an id; the scenarios never mention it, so it is made from the names.
+When('I group {string}', function (this: CoreWorld, names: string) { this.apply(group(names.split(', '), 'group of ' + names)); });
+When('I try to group {string}', function (this: CoreWorld, names: string) { this.attempt(group(names.split(', '), 'group of ' + names)); });
+When('I ungroup {string}', function (this: CoreWorld, name: string) { this.apply(ungroup(this.shape(name).groupId ?? '')); });
+
+When('I bring {string} to the front', function (this: CoreWorld, name: string) { this.apply(reorder(name, 'front')); });
+When('I send {string} to the back', function (this: CoreWorld, name: string) { this.apply(reorder(name, 'back')); });
+When('I bring {string} forward', function (this: CoreWorld, name: string) { this.apply(reorder(name, 'forward')); });
+When('I send {string} backward', function (this: CoreWorld, name: string) { this.apply(reorder(name, 'backward')); });
+
 When('I undo', function (this: CoreWorld) { this.editor = undo(this.editor); });
 When('I redo', function (this: CoreWorld) { this.editor = redo(this.editor); });
 
@@ -50,3 +60,10 @@ Then('the shapes from back to front are {string}', function (this: CoreWorld, na
 Then('the edit is refused because {string}', function (this: CoreWorld, why: string) { assert.equal(this.refusal, why); });
 Then('{string} is inside {string}', function (this: CoreWorld, name: string, parent: string) { assert.equal(this.shape(name).parent, parent); });
 Then('{string} is not inside anything', function (this: CoreWorld, name: string) { assert.equal(this.shape(name).parent, undefined); });
+Then('{string} and {string} are in the same group', function (this: CoreWorld, a: string, b: string) {
+  assert.notEqual(this.shape(a).groupId, undefined); assert.equal(this.shape(a).groupId, this.shape(b).groupId);
+});
+Then('{string} and {string} are not in the same group', function (this: CoreWorld, a: string, b: string) {
+  assert.ok(this.shape(a).groupId === undefined || this.shape(a).groupId !== this.shape(b).groupId);
+});
+Then('{string} is not in a group', function (this: CoreWorld, name: string) { assert.equal(this.shape(name).groupId, undefined); });

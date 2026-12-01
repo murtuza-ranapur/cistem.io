@@ -6,7 +6,7 @@
  * lives here, one function per command.
  */
 import type { Canvas, Point, Size } from './model';
-import { insideOf, shapeById } from './model';
+import { insideOf, movesWith, shapeById } from './model';
 
 export interface Edit {
   command: string;
@@ -39,13 +39,36 @@ const commands: Record<string, Apply> = {
   },
   move(canvas, edit) {
     // Every location is measured from the canvas, so what is inside a moved shape has to move with it.
+    // The rest of its group moves too.
     const shape = target(canvas, edit), by = edit.values as { dx: number; dy: number };
-    for (const s of [shape, ...insideOf(canvas, shape.id)]) s.location = { x: s.location.x + by.dx, y: s.location.y + by.dy };
+    for (const s of movesWith(canvas, shape.id)) s.location = { x: s.location.x + by.dx, y: s.location.y + by.dy };
   },
   /** Put a shape inside a container, or (parent: null) take it out. It stays where it is on the canvas. */
   setParent(canvas, edit) {
     const shape = target(canvas, edit), { parent } = edit.values as { parent: string | null };
-    if (parent === null) delete shape.parent; else shape.parent = parent;
+    if (parent === null) { delete shape.parent; return; }
+    shape.parent = parent;
+    // A shape that was behind its new container comes forward (with what is inside it), or it would be hidden.
+    const order = canvas.shapes.map(s => s.id);
+    if (order.indexOf(shape.id) < order.indexOf(parent)) restack(canvas, shape.id, 'front');
+  },
+  /** Give several shapes one group id, so they move together. A shape already in a group leaves it for this one. */
+  group(canvas, edit) {
+    const { shapeIds, groupId } = edit.values as { shapeIds: string[]; groupId: string };
+    if (shapeIds.length < 2) throw new Refused('a group needs at least two shapes');
+    for (const id of shapeIds) {
+      const shape = shapeById(canvas, id);
+      if (!shape) throw new Refused(`there is no shape called "${id}"`);
+      shape.groupId = groupId;
+    }
+  },
+  ungroup(canvas, edit) {
+    const { groupId } = edit.values as { groupId: string };
+    for (const s of canvas.shapes) if (s.groupId === groupId) delete s.groupId;
+  },
+  /** Change where a shape sits in the drawing order. What is inside it comes along, keeping its own order. */
+  reorder(canvas, edit) {
+    restack(canvas, target(canvas, edit).id, (edit.values as { to: Layer }).to);
   },
   resize(canvas, edit) {
     const shape = target(canvas, edit), to = edit.values as { width: number; height: number };
@@ -64,6 +87,24 @@ const commands: Record<string, Apply> = {
   },
 };
 
+export type Layer = 'front' | 'back' | 'forward' | 'backward';
+
+/**
+ * The list of shapes is the drawing order: the last one is on top. A shape moves through it as one block with
+ * everything inside it, and never goes behind the container it is inside: "to the back" stops just above it.
+ */
+function restack(canvas: Canvas, id: string, to: Layer): void {
+  const shape = shapeById(canvas, id)!;
+  const block = new Set([shape, ...insideOf(canvas, id)]);
+  const moving = canvas.shapes.filter(s => block.has(s)), rest = canvas.shapes.filter(s => !block.has(s));
+  // where the block sits among the others now: after `at` of them
+  const at = canvas.shapes.slice(0, canvas.shapes.indexOf(moving[0])).filter(s => !block.has(s)).length;
+  const floor = shape.parent === undefined ? 0 : rest.findIndex(s => s.id === shape.parent) + 1;
+  const index = { front: rest.length, back: floor, forward: Math.min(at + 1, rest.length), backward: Math.max(at - 1, floor) }[to];
+  const next = [...rest.slice(0, index), ...moving, ...rest.slice(index)];
+  if (next.some((s, i) => s !== canvas.shapes[i])) canvas.shapes = next;      // already there: leave the canvas untouched
+}
+
 export function applyEdit(canvas: Canvas, edit: Edit): void {
   const apply = commands[edit.command];
   if (!apply) throw new Refused(`"${edit.command}" is not a command`);
@@ -78,3 +119,6 @@ export const resize = (shapeId: string, width: number, height: number): Edit => 
 export const remove = (shapeId: string, withContents = false): Edit => ({ command: 'delete', shapeId, values: withContents ? { withContents } : {} });
 export const putInside = (shapeId: string, parent: string): Edit => ({ command: 'setParent', shapeId, values: { parent } });
 export const takeOut = (shapeId: string): Edit => ({ command: 'setParent', shapeId, values: { parent: null } });
+export const group = (shapeIds: string[], groupId: string): Edit => ({ command: 'group', values: { shapeIds, groupId } });
+export const ungroup = (groupId: string): Edit => ({ command: 'ungroup', values: { groupId } });
+export const reorder = (shapeId: string, to: Layer): Edit => ({ command: 'reorder', shapeId, values: { to } });
