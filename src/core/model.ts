@@ -33,6 +33,8 @@ export interface Shape {
   label?: string;
   /** The id of the shape this one is inside, if any. The container does not list its contents: they are looked up. */
   parent?: string;
+  /** Shapes with the same groupId move together. One group per shape; a group is nothing more than this id. */
+  groupId?: string;
 }
 
 export interface Canvas {
@@ -52,7 +54,18 @@ export const shapeById = (canvas: Canvas, id: string): Shape | undefined => canv
 /** The shapes directly inside `id`. */
 export const childrenOf = (canvas: Canvas, id: string): Shape[] => canvas.shapes.filter(s => s.parent === id);
 
-/** Everything inside `id`, at any depth. */
-export function insideOf(canvas: Canvas, id: string): Shape[] {
-  return childrenOf(canvas, id).flatMap(child => [child, ...insideOf(canvas, child.id)]);
+/**
+ * Everything inside `id`, at any depth. Safe on a canvas with a loop of containers: an edit is applied before
+ * the rules refuse it, so this can be asked of a canvas that is about to be thrown away.
+ */
+export function insideOf(canvas: Canvas, id: string, seen = new Set([id])): Shape[] {
+  return childrenOf(canvas, id).filter(child => !seen.has(child.id)).flatMap(child => { seen.add(child.id); return [child, ...insideOf(canvas, child.id, seen)]; });
+}
+
+/** The shapes that move when `id` moves: the shape, the rest of its group, and everything inside any of them. */
+export function movesWith(canvas: Canvas, id: string): Shape[] {
+  const shape = shapeById(canvas, id);
+  if (!shape) return [];
+  const together = shape.groupId === undefined ? [shape] : canvas.shapes.filter(s => s.groupId === shape.groupId);
+  return [...new Set(together.flatMap(s => [s, ...insideOf(canvas, s.id)]))];
 }

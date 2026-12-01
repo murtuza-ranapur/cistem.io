@@ -14,6 +14,8 @@ export function brokenRules(canvas: Canvas, definitions: Definitions): string[] 
     if (!definitions[s.definition]) broken.push(`"${s.definition}" is not a kind of shape`);
     if (s.size.width < 0 || s.size.height < 0) broken.push(`"${s.id}" cannot have a negative size`);
     if (s.parent !== undefined) broken.push(...containerRules(canvas, definitions, s, s.parent));
+    // The list is the drawing order, so a shape listed before its container would be hidden behind it.
+    if (s.parent !== undefined && seen.has(s.parent) === false && shapeById(canvas, s.parent)) broken.push(`"${s.id}" must be drawn in front of "${s.parent}", which it is inside`);
   }
   return broken;
 }

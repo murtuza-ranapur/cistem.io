@@ -22,9 +22,13 @@ export interface Editor {
 
 export const openEditor = (canvas: Canvas): Editor => ({ current: canvas, past: [], future: [] });
 
-/** Apply one edit. Throws Refused, and changes nothing, when the edit can't be applied or breaks a rule. */
+/**
+ * Apply one edit. Throws Refused, and changes nothing, when the edit can't be applied or breaks a rule.
+ * An edit that leaves the canvas as it was (bringing the front shape to the front) is not a step in the history.
+ */
 export function change(editor: Editor, edit: Edit, definitions: Definitions): Editor {
   const next = produce(editor.current, draft => applyEdit(draft, edit));
+  if (next === editor.current) return editor;                // nothing changed, so there is nothing to undo
   const broken = brokenRules(next, definitions);
   if (broken.length) throw new Refused(broken[0]);
   return { current: next, past: [...editor.past, editor.current], future: [] };
