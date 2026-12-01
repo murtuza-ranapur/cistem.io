@@ -1,0 +1,56 @@
+/**
+ * The plain shapes: each is an outline and a few yes-or-no answers, and nothing else. No code draws a
+ * rectangle; the outline below is all there is to it.
+ */
+import type { ShapeDefinition } from '../core/model';
+import { arc, at, close, curve, line, move, path } from './outline';
+
+const plain = (id: string, name: string, outline: ShapeDefinition['outline'], more: Partial<ShapeDefinition> = {}): ShapeDefinition =>
+  ({ id, version: 1, name, outline, canContain: false, connectable: true, ...more });
+
+export const rectangle = plain('rectangle', 'Rectangle', path(move(0, 0), line(1, 0), line(1, 1), line(0, 1), close()));
+
+/** Corners of a size the user sets with the "radius" property; they keep that size however the box is stretched. */
+const r = 'radius';
+export const roundedBox = plain('rounded-box', 'Rounded box', path(
+  move(at(0).plus(r), 0),
+  line(at(1).minus(r), 0), arc(1, at(0).plus(r), at(0).plus(r), at(0).plus(r)),
+  line(1, at(1).minus(r)), arc(at(1).minus(r), 1, at(0).plus(r), at(0).plus(r)),
+  line(at(0).plus(r), 1), arc(0, at(1).minus(r), at(0).plus(r), at(0).plus(r)),
+  line(0, at(0).plus(r)), arc(at(0).plus(r), 0, at(0).plus(r), at(0).plus(r)),
+  close()));
+
+/** Four quarter arcs whose radii are half the box, so it stretches from a circle into any ellipse. */
+export const ellipse = plain('ellipse', 'Ellipse', path(
+  move(0.5, 0), arc(1, 0.5, 0.5, 0.5), arc(0.5, 1, 0.5, 0.5), arc(0, 0.5, 0.5, 0.5), arc(0.5, 0, 0.5, 0.5), close()));
+
+export const diamond = plain('diamond', 'Diamond', path(move(0.5, 0), line(1, 0.5), line(0.5, 1), line(0, 0.5), close()));
+
+export const hexagon = plain('hexagon', 'Hexagon', path(move(0.25, 0), line(0.75, 0), line(1, 0.5), line(0.75, 1), line(0.25, 1), line(0, 0.5), close()));
+
+/** Two pieces: the body, and the front edge of the rim. The rim is 12 deep whatever the cylinder's height. */
+const rim = 12;
+export const cylinder = plain('cylinder', 'Cylinder', path(
+  move(0, at(0, rim)),
+  arc(0.5, 0, 0.5, at(0, rim)), arc(1, at(0, rim), 0.5, at(0, rim)),
+  line(1, at(1, -rim)),
+  arc(0.5, 1, 0.5, at(0, rim)), arc(0, at(1, -rim), 0.5, at(0, rim)),
+  close(),
+  move(0, at(0, rim)), arc(0.5, at(0, 2 * rim), 0.5, at(0, rim), false), arc(1, at(0, rim), 0.5, at(0, rim), false)));
+
+/** A page with a wavy bottom edge: the one plain shape here that needs a curve. */
+export const document = plain('document', 'Document', path(
+  move(0, 0), line(1, 0), line(1, at(1, -10)),
+  curve(0.66, at(1, -30), 0.33, at(1, 12), 0, at(1, -10)),
+  close()));
+
+/** A frame that holds other shapes. */
+export const frame = plain('frame', 'Frame', rectangle.outline, { canContain: true });
+
+/** A note: not something a line can be attached to. */
+export const sticky = plain('sticky', 'Sticky note', rectangle.outline, { connectable: false });
+
+/** A line has no outline of its own: it is drawn from its ends and bends. */
+export const arrow = plain('arrow', 'Arrow', path(), { connectable: false });
+
+export const plainShapes: ShapeDefinition[] = [rectangle, roundedBox, ellipse, diamond, hexagon, cylinder, document, frame, sticky, arrow];

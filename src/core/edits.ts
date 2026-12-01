@@ -49,10 +49,10 @@ function setEnd(line: ConnectorShape, which: LineEnd, to: LineEndValue | undefin
 const commands: Record<string, Apply> = {
   add(canvas, edit) {
     if (!edit.shapeId) throw new Refused('a new shape needs an id');
-    const v = edit.values as { definition: string; location: Point; size?: Size; label?: string; parent?: string };
+    const v = edit.values as { definition: string; location: Point; size?: Size; label?: string; parent?: string; properties?: Record<string, unknown> };
     canvas.shapes.push({
       id: edit.shapeId, definition: v.definition, location: { ...v.location }, size: v.size ? { ...v.size } : { width: 120, height: 60 },
-      ...(v.label !== undefined && { label: v.label }), ...(v.parent !== undefined && { parent: v.parent }),
+      ...(v.label !== undefined && { label: v.label }), ...(v.parent !== undefined && { parent: v.parent }), ...(v.properties !== undefined && { properties: { ...v.properties } }),
     });
   },
   move(canvas, edit) {
@@ -164,7 +164,7 @@ export function applyEdit(canvas: Canvas, edit: Edit): void {
 }
 
 // The edits, as plain records. The UI and tests build edits with these instead of spelling the records out.
-export const add = (shapeId: string, definition: string, location: Point, more: { size?: Size; label?: string; parent?: string } = {}): Edit => ({ command: 'add', shapeId, values: { definition, location, ...more } });
+export const add = (shapeId: string, definition: string, location: Point, more: { size?: Size; label?: string; parent?: string; properties?: Record<string, unknown> } = {}): Edit => ({ command: 'add', shapeId, values: { definition, location, ...more } });
 export const move = (shapeId: string, dx: number, dy: number): Edit => ({ command: 'move', shapeId, values: { dx, dy } });
 export const resize = (shapeId: string, width: number, height: number): Edit => ({ command: 'resize', shapeId, values: { width, height } });
 /** Delete a shape. What is inside it is kept and moves up one level, unless `withContents` asks for it to go too. */

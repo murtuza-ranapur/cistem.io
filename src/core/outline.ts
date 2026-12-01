@@ -1,0 +1,68 @@
+/**
+ * Outlines: turning a kind's Path into the actual line around one shape.
+ *
+ * A Path is written once per kind, in Measures. Here it is worked out for a particular shape: its place, its
+ * size and its properties. The result is plain numbers on the canvas, and can be written as SVG path data.
+ */
+import type { Measure, Path, PathStep, Point, Shape, ShapeDefinition, Size } from './model';
+
+/** One step with its Measures worked out. Radii for an arc, control points for a curve. */
+export interface DrawnStep {
+  kind: PathStep['kind'];
+  to: Point;
+  controls?: [Point, Point];
+  radii?: Size;
+  clockwise?: boolean;
+}
+
+const numberProperty = (shape: Shape, name: string): number => {
+  const v = shape.properties?.[name];
+  return typeof v === 'number' ? v : 0;
+};
+
+/** A Measure along one axis of a shape, as a distance from the shape's own corner. */
+export function measure(m: Measure, extent: number, shape: Shape): number {
+  return m.fraction * extent + m.offset + (m.offsetFrom === undefined ? 0 : (m.offsetTimes ?? 1) * numberProperty(shape, m.offsetFrom));
+}
+
+/** The outline of one shape, on the canvas. */
+export function drawnOutline(shape: Shape, definition: ShapeDefinition): DrawnStep[] {
+  const { x: left, y: top } = shape.location, { width, height } = shape.size;
+  const across = (m: Measure) => measure(m, width, shape), down = (m: Measure) => measure(m, height, shape);
+  return definition.outline.steps.map((step): DrawnStep => {
+    const to = { x: left + across(step.x), y: top + down(step.y) }, c = step.controls;
+    if (step.kind === 'curve') return { kind: 'curve', to, controls: [{ x: left + across(c[0]), y: top + down(c[1]) }, { x: left + across(c[2]), y: top + down(c[3]) }] };
+    if (step.kind === 'arc') return { kind: 'arc', to, radii: { width: across(c[0]), height: down(c[1]) }, clockwise: step.clockwise ?? true };
+    return { kind: step.kind, to };
+  });
+}
+
+const n = (value: number) => String(Math.round(value * 1000) / 1000);
+
+/** The outline as SVG path data ("M 0 0 L 120 0 …"), which a browser can draw as it is. */
+export function outlinePathData(shape: Shape, definition: ShapeDefinition): string {
+  return drawnOutline(shape, definition).map(s => {
+    switch (s.kind) {
+      case 'move': return `M ${n(s.to.x)} ${n(s.to.y)}`;
+      case 'line': return `L ${n(s.to.x)} ${n(s.to.y)}`;
+      case 'curve': return `C ${n(s.controls![0].x)} ${n(s.controls![0].y)} ${n(s.controls![1].x)} ${n(s.controls![1].y)} ${n(s.to.x)} ${n(s.to.y)}`;
+      // rx ry, no tilt, the short way round (0), then which side: 1 is clockwise on a screen, where y runs down
+      case 'arc': return `A ${n(s.radii!.width)} ${n(s.radii!.height)} 0 0 ${s.clockwise ? 1 : 0} ${n(s.to.x)} ${n(s.to.y)}`;
+      case 'close': return 'Z';
+    }
+  }).join(' ');
+}
+
+/** What is wrong with an outline, as sentences. An empty outline is fine: the kind is drawn some other way. */
+export function brokenOutline(outline: Path): string[] {
+  const broken: string[] = [];
+  outline.steps.forEach((step, i) => {
+    const nth = `step ${i + 1} (${step.kind})`;
+    if (i === 0 && step.kind !== 'move') broken.push('an outline starts with a move');
+    if (step.kind === 'curve' && step.controls.length !== 4) broken.push(`${nth} needs two control points`);
+    if (step.kind === 'arc' && step.controls.length !== 2) broken.push(`${nth} needs two radii`);
+    if (step.kind === 'arc' && step.clockwise === undefined) broken.push(`${nth} must say whether it goes clockwise`);
+    if ((step.kind === 'move' || step.kind === 'line' || step.kind === 'close') && step.controls.length) broken.push(`${nth} takes no controls`);
+  });
+  return broken;
+}
