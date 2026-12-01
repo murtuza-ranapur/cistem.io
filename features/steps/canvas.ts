@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
-import { add, move, resize, remove } from '../../src/core/edits';
+import { add, move, resize, remove, putInside, takeOut } from '../../src/core/edits';
 import { undo, redo, openEditor } from '../../src/core/editor';
 import { emptyCanvas, shapeById } from '../../src/core/model';
 import type { CoreWorld } from './world';
@@ -8,14 +8,25 @@ import type { CoreWorld } from './world';
 Given('an empty canvas', function (this: CoreWorld) { this.editor = openEditor(emptyCanvas('canvas')); });
 
 Given('the kinds of shape {string} and {string}', function (this: CoreWorld, a: string, b: string) {
-  this.definitions = Object.fromEntries([a, b].map(id => [id, { id, version: 1, name: id }]));
+  this.definitions = { ...this.definitions, ...Object.fromEntries([a, b].map(id => [id, { id, version: 1, name: id, canContain: false }])) };
+});
+Given('the kind of shape {string}, which can contain other shapes', function (this: CoreWorld, id: string) {
+  this.definitions = { ...this.definitions, [id]: { id, version: 1, name: id, canContain: true } };
 });
 
 // "Given a …" and "When I add a …" do the same thing; the first reads better when setting a scene.
 const place = function (this: CoreWorld, kind: string, name: string, x: number, y: number) { this.apply(add(name, kind, { x, y }, { label: name })); };
-Given('a {string} called {string} at {int}, {int}', place);
-When('I add a {string} called {string} at {int}, {int}', place);
-When('I try to add a {string} called {string} at {int}, {int}', function (this: CoreWorld, kind: string, name: string, x: number, y: number) { this.attempt(add(name, kind, { x, y }, { label: name })); });
+Given('a(n) {string} called {string} at {int}, {int}', place);
+When('I add a(n) {string} called {string} at {int}, {int}', place);
+When('I try to add a(n) {string} called {string} at {int}, {int}', function (this: CoreWorld, kind: string, name: string, x: number, y: number) { this.attempt(add(name, kind, { x, y }, { label: name })); });
+
+const placeInside = function (this: CoreWorld, kind: string, name: string, x: number, y: number, parent: string) { this.apply(add(name, kind, { x, y }, { label: name, parent })); };
+Given('a(n) {string} called {string} at {int}, {int} inside {string}', placeInside);
+When('I add a(n) {string} called {string} at {int}, {int} inside {string}', placeInside);
+When('I try to add a(n) {string} called {string} at {int}, {int} inside {string}', function (this: CoreWorld, kind: string, name: string, x: number, y: number, parent: string) { this.attempt(add(name, kind, { x, y }, { label: name, parent })); });
+When('I put {string} inside {string}', function (this: CoreWorld, name: string, parent: string) { this.apply(putInside(name, parent)); });
+When('I try to put {string} inside {string}', function (this: CoreWorld, name: string, parent: string) { this.attempt(putInside(name, parent)); });
+When('I take {string} out of its container', function (this: CoreWorld, name: string) { this.apply(takeOut(name)); });
 
 When('I move {string} by {int}, {int}', function (this: CoreWorld, name: string, dx: number, dy: number) { this.apply(move(name, dx, dy)); });
 When('I try to move {string} by {int}, {int}', function (this: CoreWorld, name: string, dx: number, dy: number) { this.attempt(move(name, dx, dy)); });
@@ -36,3 +47,5 @@ Then('{string} is {int} wide and {int} high', function (this: CoreWorld, name: s
 Then('there is no shape called {string}', function (this: CoreWorld, name: string) { assert.equal(shapeById(this.editor.current, name), undefined); });
 Then('the shapes from back to front are {string}', function (this: CoreWorld, names: string) { assert.deepEqual(this.editor.current.shapes.map(s => s.id), names.split(', ')); });
 Then('the edit is refused because {string}', function (this: CoreWorld, why: string) { assert.equal(this.refusal, why); });
+Then('{string} is inside {string}', function (this: CoreWorld, name: string, parent: string) { assert.equal(this.shape(name).parent, parent); });
+Then('{string} is not inside anything', function (this: CoreWorld, name: string) { assert.equal(this.shape(name).parent, undefined); });
