@@ -52,8 +52,13 @@ const commands: Record<string, Apply> = {
     shape.size = { width: to.width, height: to.height };
   },
   delete(canvas, edit) {
-    // What was inside stays on the canvas and moves up one level, as deleting an environment does in the app today.
-    const shape = target(canvas, edit);
+    const shape = target(canvas, edit), { withContents } = edit.values as { withContents?: boolean };
+    if (withContents) {
+      const gone = new Set([shape, ...insideOf(canvas, shape.id)]);
+      canvas.shapes = canvas.shapes.filter(s => !gone.has(s));
+      return;
+    }
+    // Otherwise what was inside stays on the canvas and moves up one level, as deleting an environment does today.
     for (const s of canvas.shapes) if (s.parent === shape.id) { if (shape.parent === undefined) delete s.parent; else s.parent = shape.parent; }
     canvas.shapes = canvas.shapes.filter(s => s !== shape);
   },
@@ -69,6 +74,7 @@ export function applyEdit(canvas: Canvas, edit: Edit): void {
 export const add = (shapeId: string, definition: string, location: Point, more: { size?: Size; label?: string; parent?: string } = {}): Edit => ({ command: 'add', shapeId, values: { definition, location, ...more } });
 export const move = (shapeId: string, dx: number, dy: number): Edit => ({ command: 'move', shapeId, values: { dx, dy } });
 export const resize = (shapeId: string, width: number, height: number): Edit => ({ command: 'resize', shapeId, values: { width, height } });
-export const remove = (shapeId: string): Edit => ({ command: 'delete', shapeId, values: {} });
+/** Delete a shape. What is inside it is kept and moves up one level, unless `withContents` asks for it to go too. */
+export const remove = (shapeId: string, withContents = false): Edit => ({ command: 'delete', shapeId, values: withContents ? { withContents } : {} });
 export const putInside = (shapeId: string, parent: string): Edit => ({ command: 'setParent', shapeId, values: { parent } });
 export const takeOut = (shapeId: string): Edit => ({ command: 'setParent', shapeId, values: { parent: null } });

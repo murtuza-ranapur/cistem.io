@@ -83,6 +83,23 @@ Feature: Shapes inside other shapes
     When I delete "VPC"
     Then "API" is inside "AWS"
 
+  Scenario: Deleting a container together with what is inside it
+    Given an "environment" called "AWS" at 0, 0
+    And an "environment" called "VPC" at 20, 20 inside "AWS"
+    And a "rectangle" called "API" at 60, 60 inside "VPC"
+    And a "rectangle" called "Outside" at 600, 40
+    When I delete "AWS" and everything inside it
+    Then the canvas has 1 shape
+    And "Outside" is at 600, 40
+
+  Scenario: Undo brings back a container and everything that was inside it
+    Given an "environment" called "AWS" at 0, 0
+    And a "rectangle" called "API" at 40, 40 inside "AWS"
+    When I delete "AWS" and everything inside it
+    And I undo
+    Then the canvas has 2 shapes
+    And "API" is inside "AWS"
+
   Scenario: Deleting a shape leaves its container alone
     Given an "environment" called "AWS" at 0, 0
     And a "rectangle" called "API" at 40, 40 inside "AWS"

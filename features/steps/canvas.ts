@@ -35,6 +35,7 @@ When('I resize {string} to {int} by {int}', function (this: CoreWorld, name: str
 When('I try to resize {string} to {int} by {int}', function (this: CoreWorld, name: string, w: number, h: number) { this.attempt(resize(name, w, h)); });
 
 When('I delete {string}', function (this: CoreWorld, name: string) { this.apply(remove(name)); });
+When('I delete {string} and everything inside it', function (this: CoreWorld, name: string) { this.apply(remove(name, true)); });
 When('I try the command {string} on {string}', function (this: CoreWorld, command: string, name: string) { this.attempt({ command, shapeId: name, values: {} }); });
 
 When('I undo', function (this: CoreWorld) { this.editor = undo(this.editor); });
