@@ -82,6 +82,13 @@ const commands: Record<string, Apply> = {
     const order = canvas.shapes.map(s => s.id);
     if (order.indexOf(shape.id) < order.indexOf(parent)) restack(canvas, shape.id, 'front');
   },
+  /** Set one property of a shape. A value of null clears it, so the kind's default shows again. */
+  setProperty(canvas, edit) {
+    const shape = target(canvas, edit), { name, value } = edit.values as { name: string; value: unknown };
+    const properties = { ...shape.properties };
+    if (value === null || value === undefined) delete properties[name]; else properties[name] = value;
+    if (Object.keys(properties).length) shape.properties = properties; else delete shape.properties;
+  },
   /** Give several shapes one group id, so they move together. A shape already in a group leaves it for this one. */
   group(canvas, edit) {
     const { shapeIds, groupId } = edit.values as { shapeIds: string[]; groupId: string };
@@ -178,3 +185,5 @@ export const connect = (shapeId: string, definition: string, start: LineEndValue
 export const attach = (shapeId: string, which: LineEnd, to: Connection): Edit => ({ command: 'setEnd', shapeId, values: { which, to } });
 export const free = (shapeId: string, which: LineEnd, at: Point): Edit => ({ command: 'setEnd', shapeId, values: { which, to: at } });
 export const bend = (shapeId: string, bends: Point[]): Edit => ({ command: 'setBends', shapeId, values: { bends } });
+export const setProperty = (shapeId: string, name: string, value: unknown): Edit => ({ command: 'setProperty', shapeId, values: { name, value } });
+export const clearProperty = (shapeId: string, name: string): Edit => ({ command: 'setProperty', shapeId, values: { name, value: null } });

@@ -18,10 +18,10 @@ function theLine(world: CoreWorld, name: string): ConnectorShape {
 }
 
 Given('the kind of shape {string}, which cannot be connected to', function (this: CoreWorld, id: string) {
-  this.definitions = { ...this.definitions, [id]: { id, version: 1, name: id, outline: { steps: [] }, canContain: false, connectable: false } };
+  this.definitions = { ...this.definitions, [id]: { id, version: 1, name: id, outline: { steps: [] }, canContain: false, connectable: false, properties: [] } };
 });
 Given('the kind of line {string}', function (this: CoreWorld, id: string) {
-  this.definitions = { ...this.definitions, [id]: { id, version: 1, name: id, outline: { steps: [] }, canContain: false, connectable: false } };
+  this.definitions = { ...this.definitions, [id]: { id, version: 1, name: id, outline: { steps: [] }, canContain: false, connectable: false, properties: [] } };
 });
 
 // drawing: from a shape or a place, to a shape or a place. A line leaves the right side and arrives on the left unless told otherwise.

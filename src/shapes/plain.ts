@@ -6,7 +6,7 @@ import type { ShapeDefinition } from '../core/model';
 import { arc, at, close, curve, line, move, path } from './outline';
 
 const plain = (id: string, name: string, outline: ShapeDefinition['outline'], more: Partial<ShapeDefinition> = {}): ShapeDefinition =>
-  ({ id, version: 1, name, outline, canContain: false, connectable: true, ...more });
+  ({ id, version: 1, name, outline, canContain: false, connectable: true, properties: [], ...more });
 
 export const rectangle = plain('rectangle', 'Rectangle', path(move(0, 0), line(1, 0), line(1, 1), line(0, 1), close()));
 
@@ -18,7 +18,7 @@ export const roundedBox = plain('rounded-box', 'Rounded box', path(
   line(1, at(1).minus(r)), arc(at(1).minus(r), 1, at(0).plus(r), at(0).plus(r)),
   line(at(0).plus(r), 1), arc(0, at(1).minus(r), at(0).plus(r), at(0).plus(r)),
   line(0, at(0).plus(r)), arc(at(0).plus(r), 0, at(0).plus(r), at(0).plus(r)),
-  close()));
+  close()), { properties: [{ name: r, type: 'number', many: false, defaultValue: 10, fields: [] }] });
 
 /** Four quarter arcs whose radii are half the box, so it stretches from a circle into any ellipse. */
 export const ellipse = plain('ellipse', 'Ellipse', path(
@@ -47,8 +47,8 @@ export const document = plain('document', 'Document', path(
 /** A frame that holds other shapes. */
 export const frame = plain('frame', 'Frame', rectangle.outline, { canContain: true });
 
-/** A note: not something a line can be attached to. */
-export const sticky = plain('sticky', 'Sticky note', rectangle.outline, { connectable: false });
+/** A note: not something a line can be attached to. What it says is a Markdown property. */
+export const sticky = plain('sticky', 'Sticky note', rectangle.outline, { connectable: false, properties: [{ name: 'text', type: 'markdown', many: false, defaultValue: '', fields: [] }] });
 
 /** A line has no outline of its own: it is drawn from its ends and bends. */
 export const arrow = plain('arrow', 'Arrow', path(), { connectable: false });

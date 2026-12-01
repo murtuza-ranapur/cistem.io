@@ -24,7 +24,7 @@ Then('{string} has no outline', function (this: CoreWorld, name: string) { asser
 
 Then('the kind of shape {string} has a sound outline', function (this: CoreWorld, kind: string) { assert.deepEqual(brokenOutline(this.definitions[kind].outline), []); });
 Then('a(n) {string} stays inside its box at {int} by {int}', function (this: CoreWorld, kind: string, width: number, height: number) {
-  const shape = { id: 'probe', definition: kind, location: { x: 1000, y: 2000 }, size: { width, height }, properties: { radius: 10 } };
+  const shape = { id: 'probe', definition: kind, location: { x: 1000, y: 2000 }, size: { width, height } };
   for (const step of drawnOutline(shape, this.definitions[kind])) {
     if (step.kind === 'close') continue;
     assert.ok(step.to.x >= 1000 && step.to.x <= 1000 + width && step.to.y >= 2000 && step.to.y <= 2000 + height, `${step.kind} to ${step.to.x}, ${step.to.y} is outside the box`);

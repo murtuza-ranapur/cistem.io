@@ -46,6 +46,21 @@ export interface PathStep {
 
 export interface Path { steps: PathStep[] }
 
+/**
+ * One property a kind of shape has: its name, and what sort of value it holds.
+ * `type` names a capability (text, number, json…), which knows whether a value is acceptable and, in the app,
+ * which editor to show. A property with `fields` is a group of named parts (an endpoint: method, path,
+ * request, response); `many` makes it a list (a service's endpoints).
+ */
+export interface PropertyDefinition {
+  name: string;
+  type: string;
+  many: boolean;
+  /** What a shape has when it sets nothing itself. */
+  defaultValue?: unknown;
+  fields: PropertyDefinition[];
+}
+
 /** One KIND of shape (rectangle, Kafka topic, class box). Data, so a new kind needs no new code. */
 export interface ShapeDefinition {
   id: string;
@@ -58,6 +73,8 @@ export interface ShapeDefinition {
   canContain: boolean;
   /** Whether a line can be attached to a shape of this kind. A sticky note says no; so does a line. */
   connectable: boolean;
+  /** The schema: which properties a shape of this kind has. The values are on each Shape. */
+  properties: PropertyDefinition[];
 }
 
 /** The kinds a canvas may use, by id. */
@@ -74,7 +91,7 @@ export interface Shape {
   label?: string;
   /** The id of the shape this one is inside, if any. The container does not list its contents: they are looked up. */
   parent?: string;
-  /** Values for this kind's properties, by name. Their schema arrives with the next part; an outline can already read a number from here. */
+  /** Values for this kind's properties, by name. Only what this shape sets itself: the rest come from the kind's defaults. */
   properties?: Record<string, unknown>;
   /** Shapes with the same groupId move together. One group per shape; a group is nothing more than this id. */
   groupId?: string;
