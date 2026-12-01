@@ -11,6 +11,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run test
+      - run: bun run test:features
+      - run: bunx tsc --noEmit -p features
       - run: bun run build
       - run: bunx playwright install --with-deps chromium
       - name: Browser tests

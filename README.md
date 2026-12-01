@@ -201,3 +201,15 @@ test/              node:assert tests run with tsx
 ## Keyboard
 
 `1`–`6` add component · drag a port to connect · double-click rename · `⌘Z` / `⌘⇧Z` undo/redo · `⌘D` duplicate · `⌘A` select all · `⌫` delete · arrows nudge (`⇧` for 4×) · `O` auto-organise · `⌘0` fit · `⌘±` zoom · `⇧`/`⌥`-drag marquee
+
+## The new core model (in progress)
+
+`src/core/` is the start of one model for every kind of diagram: shapes, the kinds of shape, a canvas, and an
+editor that changes a canvas only through edits. It has no React and no browser in it, and the app does not use
+it yet. The design it follows is the "Cistem Design" class diagram.
+
+Its behaviour is written as Cucumber features in `features/`, in plain sentences:
+
+```
+bun run test:features
+```

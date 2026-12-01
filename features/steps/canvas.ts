@@ -1,0 +1,38 @@
+import { Given, When, Then } from '@cucumber/cucumber';
+import assert from 'node:assert/strict';
+import { add, move, resize, remove } from '../../src/core/edits';
+import { undo, redo, openEditor } from '../../src/core/editor';
+import { emptyCanvas, shapeById } from '../../src/core/model';
+import type { CoreWorld } from './world';
+
+Given('an empty canvas', function (this: CoreWorld) { this.editor = openEditor(emptyCanvas('canvas')); });
+
+Given('the kinds of shape {string} and {string}', function (this: CoreWorld, a: string, b: string) {
+  this.definitions = Object.fromEntries([a, b].map(id => [id, { id, version: 1, name: id }]));
+});
+
+// "Given a …" and "When I add a …" do the same thing; the first reads better when setting a scene.
+const place = function (this: CoreWorld, kind: string, name: string, x: number, y: number) { this.apply(add(name, kind, { x, y }, { label: name })); };
+Given('a {string} called {string} at {int}, {int}', place);
+When('I add a {string} called {string} at {int}, {int}', place);
+When('I try to add a {string} called {string} at {int}, {int}', function (this: CoreWorld, kind: string, name: string, x: number, y: number) { this.attempt(add(name, kind, { x, y }, { label: name })); });
+
+When('I move {string} by {int}, {int}', function (this: CoreWorld, name: string, dx: number, dy: number) { this.apply(move(name, dx, dy)); });
+When('I try to move {string} by {int}, {int}', function (this: CoreWorld, name: string, dx: number, dy: number) { this.attempt(move(name, dx, dy)); });
+
+When('I resize {string} to {int} by {int}', function (this: CoreWorld, name: string, w: number, h: number) { this.apply(resize(name, w, h)); });
+When('I try to resize {string} to {int} by {int}', function (this: CoreWorld, name: string, w: number, h: number) { this.attempt(resize(name, w, h)); });
+
+When('I delete {string}', function (this: CoreWorld, name: string) { this.apply(remove(name)); });
+When('I try the command {string} on {string}', function (this: CoreWorld, command: string, name: string) { this.attempt({ command, shapeId: name, values: {} }); });
+
+When('I undo', function (this: CoreWorld) { this.editor = undo(this.editor); });
+When('I redo', function (this: CoreWorld) { this.editor = redo(this.editor); });
+
+Then('the canvas has {int} shape(s)', function (this: CoreWorld, n: number) { assert.equal(this.editor.current.shapes.length, n); });
+Then('{string} is a {string}', function (this: CoreWorld, name: string, kind: string) { assert.equal(this.shape(name).definition, kind); });
+Then('{string} is at {int}, {int}', function (this: CoreWorld, name: string, x: number, y: number) { assert.deepEqual(this.shape(name).location, { x, y }); });
+Then('{string} is {int} wide and {int} high', function (this: CoreWorld, name: string, width: number, height: number) { assert.deepEqual(this.shape(name).size, { width, height }); });
+Then('there is no shape called {string}', function (this: CoreWorld, name: string) { assert.equal(shapeById(this.editor.current, name), undefined); });
+Then('the shapes from back to front are {string}', function (this: CoreWorld, names: string) { assert.deepEqual(this.editor.current.shapes.map(s => s.id), names.split(', ')); });
+Then('the edit is refused because {string}', function (this: CoreWorld, why: string) { assert.equal(this.refusal, why); });

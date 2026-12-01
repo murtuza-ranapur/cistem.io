@@ -1,0 +1,46 @@
+/**
+ * The core model: what a diagram IS, with nothing about how it is shown.
+ *
+ * No React and no browser in this folder: the same code checks and applies edits in the app, in tests and on a
+ * server. The classes mirror the "Cistem Design" class diagram; each field arrives with the pull request that
+ * gives it behaviour, so this file only holds what is used so far.
+ */
+
+export interface Point { x: number; y: number }
+export interface Size { width: number; height: number }
+
+/** One KIND of shape (rectangle, Kafka topic, class box). Data, so a new kind needs no new code. */
+export interface ShapeDefinition {
+  id: string;
+  /** Goes up when the definition changes, so a shape made against an older one can be told apart. */
+  version: number;
+  name: string;
+}
+
+/** The kinds a canvas may use, by id. */
+export type Definitions = Readonly<Record<string, ShapeDefinition>>;
+
+/** One thing on a canvas. `location` and `size` are what the user chose; nothing overwrites them. */
+export interface Shape {
+  id: string;
+  /** The id of its ShapeDefinition. Shapes name their kind; they don't carry it. */
+  definition: string;
+  /** Measured from the canvas's fixed zero point. May be negative: the canvas has no edge. */
+  location: Point;
+  size: Size;
+  label?: string;
+}
+
+export interface Canvas {
+  id: string;
+  /** Which shape of this model wrote the canvas. Not an undo version: those live in the Editor. */
+  formatVersion: number;
+  /** In drawing order: the last shape is on top. */
+  shapes: Shape[];
+}
+
+export const FORMAT_VERSION = 1;
+
+export const emptyCanvas = (id: string): Canvas => ({ id, formatVersion: FORMAT_VERSION, shapes: [] });
+
+export const shapeById = (canvas: Canvas, id: string): Shape | undefined => canvas.shapes.find(s => s.id === id);

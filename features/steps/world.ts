@@ -1,0 +1,27 @@
+/** What every scenario starts with: an editor, the kinds of shape it knows, and the last refusal (if any). */
+import { setWorldConstructor, World } from '@cucumber/cucumber';
+import { openEditor, change, type Editor } from '../../src/core/editor';
+import { Refused, type Edit } from '../../src/core/edits';
+import { emptyCanvas, shapeById, type Definitions, type Shape } from '../../src/core/model';
+
+export class CoreWorld extends World {
+  editor: Editor = openEditor(emptyCanvas('canvas'));
+  definitions: Definitions = {};
+  refusal: string | null = null;
+
+  /** Apply an edit that the scenario expects to work. */
+  apply(edit: Edit) { this.editor = change(this.editor, edit, this.definitions); }
+
+  /** Apply an edit that may be refused, remembering why. */
+  attempt(edit: Edit) {
+    this.refusal = null;
+    try { this.apply(edit); } catch (e) { if (!(e instanceof Refused)) throw e; this.refusal = e.message; }
+  }
+
+  shape(id: string): Shape {
+    const s = shapeById(this.editor.current, id);
+    if (!s) throw new Error(`there is no shape called "${id}" on the canvas`);
+    return s;
+  }
+}
+setWorldConstructor(CoreWorld);
