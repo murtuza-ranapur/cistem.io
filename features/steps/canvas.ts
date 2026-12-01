@@ -8,10 +8,10 @@ import type { CoreWorld } from './world';
 Given('an empty canvas', function (this: CoreWorld) { this.editor = openEditor(emptyCanvas('canvas')); });
 
 Given('the kinds of shape {string} and {string}', function (this: CoreWorld, a: string, b: string) {
-  this.definitions = { ...this.definitions, ...Object.fromEntries([a, b].map(id => [id, { id, version: 1, name: id, canContain: false, connectable: true }])) };
+  this.definitions = { ...this.definitions, ...Object.fromEntries([a, b].map(id => [id, { id, version: 1, name: id, outline: { steps: [] }, canContain: false, connectable: true }])) };
 });
 Given('the kind of shape {string}, which can contain other shapes', function (this: CoreWorld, id: string) {
-  this.definitions = { ...this.definitions, [id]: { id, version: 1, name: id, canContain: true, connectable: true } };
+  this.definitions = { ...this.definitions, [id]: { id, version: 1, name: id, outline: { steps: [] }, canContain: true, connectable: true } };
 });
 
 // "Given a …" and "When I add a …" do the same thing; the first reads better when setting a scene.

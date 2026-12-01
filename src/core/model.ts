@@ -9,12 +9,51 @@
 export interface Point { x: number; y: number }
 export interface Size { width: number; height: number }
 
+/**
+ * A position inside a shape, along one axis, that stays sensible when the shape is resized:
+ *
+ *     fraction × the shape's width or height  +  offset  +  offsetTimes × a property
+ *
+ * "10 in from the right edge" is fraction 1, offset -10. A corner the user can change is
+ * offsetFrom "radius", with offsetTimes 1 on the near side and -1 on the far side.
+ */
+export interface Measure {
+  fraction: number;
+  /** A fixed distance, in canvas units. */
+  offset: number;
+  /** The name of a number property on the shape to add as well. */
+  offsetFrom?: string;
+  /** How many times that property to add. 1 when left out; negative to come in from the far edge. */
+  offsetTimes?: number;
+}
+
+/**
+ * One step of an outline. `x`, `y` is where the step ends.
+ * - move: start a new piece there (an outline can have several pieces: a cylinder's body and its rim)
+ * - line: straight to there
+ * - curve: to there, pulled by two control points, given in `controls` as x1, y1, x2, y2
+ * - arc: to there along part of an ellipse whose radii are in `controls` as rx, ry. It always takes the
+ *   short way round; `clockwise` says which side it bulges to. A half circle or more is two arcs.
+ * - close: back to where the piece started
+ */
+export interface PathStep {
+  kind: 'move' | 'line' | 'curve' | 'arc' | 'close';
+  x: Measure;
+  y: Measure;
+  controls: Measure[];
+  clockwise?: boolean;
+}
+
+export interface Path { steps: PathStep[] }
+
 /** One KIND of shape (rectangle, Kafka topic, class box). Data, so a new kind needs no new code. */
 export interface ShapeDefinition {
   id: string;
   /** Goes up when the definition changes, so a shape made against an older one can be told apart. */
   version: number;
   name: string;
+  /** What a shape of this kind looks like, as data. Empty for a kind that is not drawn from an outline (a line). */
+  outline: Path;
   /** Whether other shapes can be put inside a shape of this kind (an environment, a frame). */
   canContain: boolean;
   /** Whether a line can be attached to a shape of this kind. A sticky note says no; so does a line. */
@@ -35,6 +74,8 @@ export interface Shape {
   label?: string;
   /** The id of the shape this one is inside, if any. The container does not list its contents: they are looked up. */
   parent?: string;
+  /** Values for this kind's properties, by name. Their schema arrives with the next part; an outline can already read a number from here. */
+  properties?: Record<string, unknown>;
   /** Shapes with the same groupId move together. One group per shape; a group is nothing more than this id. */
   groupId?: string;
 }
