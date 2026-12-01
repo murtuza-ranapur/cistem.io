@@ -296,7 +296,9 @@ class T {
     const sel = await t.page.$$eval('[data-node].sel', e => e.map(x => x.dataset.node));
     assert(sel.includes('n4') && sel.includes('n6'), 'both selected: ' + sel);
     eq((await t.node('n4')).x, before.x, 'nothing moved');
-    // a quick drag on empty canvas pans as before
+    // a quick drag on empty canvas pans as before. Selecting opened the panel, which slides the view to keep the
+    // selection clear of it: wait for that to finish, or the starting point is read while the view is still moving.
+    for (let last = NaN, i = 0; i < 40; i++) { const x = (await t.box('[data-node="n4"] rect.body')).x; if (x === last) break; last = x; await t.page.waitForTimeout(50); }
     const sv = await t.box('#svg'), n0 = await t.box('[data-node="n4"] rect.body');
     await t.page.mouse.move(sv.x + 330, sv.y + sv.height - 40); await t.page.mouse.down();
     await t.page.mouse.move(sv.x + 410, sv.y + sv.height - 40, { steps: 4 }); await t.page.mouse.up();
