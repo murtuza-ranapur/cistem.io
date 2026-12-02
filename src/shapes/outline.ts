@@ -4,7 +4,7 @@
  * A Measure is written `at(fraction, offset)`: at(0) is the near edge, at(1) the far edge, at(1, -10) is 10 in
  * from the far edge. `at(0).plus('radius')` adds a property; `at(1).minus('radius')` takes it away.
  */
-import type { Measure, Path, PathStep } from '../core/model';
+import type { ContentArea, Measure, Path, PathStep } from '../core/model';
 
 export interface At extends Measure { plus(property: string, times?: number): Measure; minus(property: string, times?: number): Measure }
 
@@ -27,3 +27,8 @@ export const arc = (x: M, y: M, rx: M, ry: M, clockwise = true): PathStep => ({ 
 export const close = (): PathStep => ({ kind: 'close', x: at(0), y: at(0), controls: [] });
 
 export const path = (...steps: PathStep[]): Path => ({ steps });
+
+/** A content area from its four edges: where content may start and end, across and down. */
+export const area = (left: M, top: M, right: M, bottom: M): ContentArea => ({ left: m(left), top: m(top), right: m(right), bottom: m(bottom) });
+/** The whole shape, less a margin all round. */
+export const inset = (margin: number): ContentArea => area(at(0, margin), at(0, margin), at(1, -margin), at(1, -margin));
