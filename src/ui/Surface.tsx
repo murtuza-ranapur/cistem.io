@@ -15,6 +15,8 @@ interface Props {
   worldId?: string;
   /** id of the dot-grid pattern (default `grid-<id>`). */
   gridId?: string;
+  /** The paper: dots (the default), a grid, or plain; and a tint. */
+  background?: { pattern: 'dots' | 'grid' | 'plain'; color?: string };
   /** <defs> (markers) for this canvas. */
   defs?: ReactNode;
   children: ReactNode;
@@ -80,10 +82,11 @@ export const Surface = forwardRef<SVGSVGElement, Props>(function Surface(p, ref)
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       onPointerLeave={() => { setHover(null); p.onPointerLeave?.(); }} onDoubleClick={p.onDoubleClick} onContextMenu={openContextMenu}>
       <defs>
-        <Grid id={p.gridId ?? `grid-${p.id}`} />
+        <Grid id={p.gridId ?? `grid-${p.id}`} pattern={p.background?.pattern ?? 'dots'} />
         {p.defs}
       </defs>
-      <rect x="-100000" y="-100000" width="200000" height="200000" fill={`url(#${p.gridId ?? `grid-${p.id}`})`} />
+      {p.background?.color && <rect className="paper-tint" x="-100000" y="-100000" width="200000" height="200000" fill={p.background.color} />}
+      {p.background?.pattern !== 'plain' && <rect className={'paper paper-' + (p.background?.pattern ?? 'dots')} x="-100000" y="-100000" width="200000" height="200000" fill={`url(#${p.gridId ?? `grid-${p.id}`})`} />}
       <World id={p.worldId}>{p.children}</World>
     </svg>
   );
@@ -93,13 +96,15 @@ export const Surface = forwardRef<SVGSVGElement, Props>(function Surface(p, ref)
  * The dot grid lives in screen space; it moves and scales with the view so the paper moves with the diagram.
  * Dots keep their size; zoomed far out every other dot is dropped so it never turns into noise.
  */
-function Grid({ id }: { id: string }) {
+function Grid({ id, pattern }: { id: string; pattern: 'dots' | 'grid' | 'plain' }) {
   const { x, y, k } = useEditor(s => s.view);
   let step = 24 * k;
   while (step < 12) step *= 2;
   return (
     <pattern id={id} width={step} height={step} x={x} y={y} patternUnits="userSpaceOnUse">
-      <circle cx={step / 2} cy={step / 2} r="0.9" fill="var(--grid)" />
+      {pattern === 'grid'
+        ? <path d={`M ${step} 0 L 0 0 L 0 ${step}`} fill="none" stroke="var(--grid)" strokeWidth="0.75" />
+        : <circle cx={step / 2} cy={step / 2} r="0.9" fill="var(--grid)" />}
     </pattern>
   );
 }

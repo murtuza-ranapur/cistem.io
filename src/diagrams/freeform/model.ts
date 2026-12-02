@@ -2,33 +2,39 @@
  * How the app sees a free-form canvas: where each shape is drawn, and how big its label is.
  * Everything here is worked out from the document; nothing is stored.
  */
-import { containerAt, drawnBoxes, type Measurer } from '../../core/box';
+import { containerAt, drawnBoxes } from '../../core/box';
 import { isLine, type Box as DrawnBox, type ConnectorShape, type Point, type Shape, type Surface } from '../../core/model';
 import { linePoints } from '../../core/geometry';
 import { catalogue, type FreeDoc } from '../../domain/freeform';
+import { drawnCanvasStyle, drawnStyle, type Style } from '../../core/style';
+import { fontOf, lineHeightOf } from './look';
 import type { Box } from '../../store/viewport';
 
 export const GRID = 8;
 export const snap = (v: number) => Math.round(v / GRID) * GRID;
-export const LABEL_FONT = '500 13px "IBM Plex Sans", system-ui, sans-serif';
-const LINE_HEIGHT = 18;
-
 let pen: CanvasRenderingContext2D | null | undefined;
 const widths = new Map<string, number>();
-/** The core cannot measure text; the browser can. A label is one line for now. */
-export const measureLabel: Measurer = shape => {
+/** The core cannot measure text; the browser can. A label is one line for now, in its shape's font. */
+export function measureLabel(shape: Shape, style: Style) {
   if (!shape.label) return { width: 0, height: 0 };
-  let width = widths.get(shape.label);
+  const font = fontOf(style), key = font + '\u0000' + shape.label;
+  let width = widths.get(key);
   if (width === undefined) {
-    if (pen === undefined) { pen = document.createElement('canvas').getContext('2d'); if (pen) pen.font = LABEL_FONT; }
+    if (pen === undefined) pen = document.createElement('canvas').getContext('2d');
+    if (pen) pen.font = font;
     width = Math.ceil(pen ? pen.measureText(shape.label).width : shape.label.length * 7.5);
     if (widths.size > 2000) widths.clear();
-    widths.set(shape.label, width);
+    widths.set(key, width);
   }
-  return { width, height: LINE_HEIGHT };
-};
+  return { width, height: lineHeightOf(style) };
+}
 
-export const boxesOf = (doc: FreeDoc): Map<string, DrawnBox> => drawnBoxes(doc, catalogue, measureLabel);
+const styles = catalogue.styles!;
+/** What a shape is drawn with: its own style, its kind's, the canvas's, then the app's. */
+export const styleOf = (doc: FreeDoc, shape: Shape): Style => drawnStyle(shape, doc, definitionOf(shape), styles);
+export const canvasStyleOf = (doc: FreeDoc): Style => drawnCanvasStyle(doc, styles);
+
+export const boxesOf = (doc: FreeDoc): Map<string, DrawnBox> => drawnBoxes(doc, catalogue, shape => measureLabel(shape, styleOf(doc, shape)));
 export const definitionOf = (shape: Shape) => catalogue.definitions[shape.definition];
 export const findShape = (doc: FreeDoc, id: string) => doc.shapes.find(s => s.id === id);
 

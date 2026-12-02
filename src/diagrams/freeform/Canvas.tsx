@@ -5,7 +5,8 @@ import { useEditor, isSelected } from '../../store/editor';
 import { Surface } from '../../ui/Surface';
 import { InlineEdit, useDoc } from '../shared';
 import { addShape, label, stopLabel } from './actions';
-import { boxesOf, definitionOf, findShape, midpoint, pointsOf } from './model';
+import { boxesOf, canvasStyleOf, definitionOf, findShape, midpoint, pointsOf, styleOf } from './model';
+import { backgroundOf } from './look';
 import { FreeMarkers, LineHandles, LineView, Ports, ResizeHandles, ShapeView } from './ShapeView';
 import { useFreeUi } from './ui';
 import { useGestures } from './useGestures';
@@ -35,15 +36,15 @@ export function Canvas() {
 
   return (
     <>
-      <Surface id="ffSvg" worldId="ffWorld" label="Free-form diagram" defs={<FreeMarkers />}
+      <Surface id="ffSvg" worldId="ffWorld" label="Free-form diagram" defs={<FreeMarkers />} background={backgroundOf(canvasStyleOf(d))}
         onPointerDown={g.onPointerDown} onPointerMove={g.onPointerMove} onPointerUp={g.onPointerUp} onDoubleClick={g.onDoubleClick}
         onPointerLeave={() => useFreeUi.setState({ hover: null })}>
         {/* the list is the drawing order: the last shape is on top */}
         {d.shapes.map(s => {
           const on = isSelected(selection, 'shape', s.id);
-          if (isLine(s)) return <LineView key={s.id} line={s} points={pointsOf(d, s, boxes)} on={on} />;
+          if (isLine(s)) return <LineView key={s.id} line={s} points={pointsOf(d, s, boxes)} style={styleOf(d, s)} on={on} />;
           const box = boxes.get(s.id);
-          return box ? <ShapeView key={s.id} shape={s} definition={definitionOf(s)} box={box} on={on} target={drawing?.over === s.id || dropInto === s.id} /> : null;
+          return box ? <ShapeView key={s.id} shape={s} definition={definitionOf(s)} box={box} style={styleOf(d, s)} on={on} target={drawing?.over === s.id || dropInto === s.id} /> : null;
         })}
         {!drawing && [...new Set([hover, picked && !isLine(picked) ? picked.id : null])].map(id => {
           const s = id ? findShape(d, id) : undefined, box = s && boxes.get(s.id);

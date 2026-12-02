@@ -4,8 +4,9 @@
  * refuses changes nothing and tells the user why.
  */
 import { changeAll, openEditor } from '../../core/editor';
-import { add, attach, bend, connect, free, group as groupEdit, move, putInside, remove as removeEdit, reorder, resize, setLabel, takeOut, ungroup as ungroupEdit, Refused, type Edit, type Layer } from '../../core/edits';
+import { add, attach, bend, connect, free, setCanvasStyle, setStyle, group as groupEdit, move, putInside, remove as removeEdit, reorder, resize, setLabel, takeOut, ungroup as ungroupEdit, Refused, type Edit, type Layer } from '../../core/edits';
 import type { LineEnd } from '../../core/geometry';
+import { styleFields } from '../../core/style';
 import { childrenOf, insideOf, isLine, movesWith, type Box, type Point as CorePoint, type Shape, type Surface } from '../../core/model';
 import { catalogue, type FreeDoc } from '../../domain/freeform';
 import { change, select, selectedIds, selectOne } from '../../store/editor';
@@ -13,7 +14,7 @@ import * as history from '../../store/history';
 import { centre, type Point } from '../../store/viewport';
 import { hint } from '../../store/ui';
 import { docOf } from '../shared';
-import { boxesOf, findShape, frameAt, snap } from './model';
+import { boxesOf, definitionOf, findShape, frameAt, snap } from './model';
 import { useFreeUi } from './ui';
 
 const doc = () => docOf('freeform');
@@ -29,7 +30,7 @@ export function apply(...edits: Edit[]): boolean {
   let after: FreeDoc;
   try { after = changeAll(openEditor(before), edits, catalogue).current; }
   catch (e) { if (!(e instanceof Refused)) throw e; hint(sentence(e.message), 2600); return false; }
-  if (after !== before) change('freeform', d => { d.shapes = after.shapes; });
+  if (after !== before) change('freeform', d => { d.shapes = after.shapes; if (after.style) d.style = after.style; else delete d.style; });
   return true;
 }
 
@@ -211,3 +212,21 @@ export function paste(text: string, at: Point | null, repeat: number): boolean {
   return ok;
 }
 export function duplicate() { const text = copy(); if (text) paste(text, null, 1); }
+
+// ---------- style ----------
+/**
+ * Set style fields on several shapes as one step. A shape whose kind doesn't take a field is left out of
+ * that field (an arrowhead set on a selection of boxes and lines lands on the lines only).
+ */
+export function styleShapes(ids: string[], set: Record<string, unknown>): boolean {
+  const d = doc(), edits: Edit[] = [];
+  for (const id of ids) {
+    const s = findShape(d, id); if (!s) continue;
+    const takes = new Set(styleFields(definitionOf(s), catalogue.styles!).map(f => f.name));
+    const mine = Object.fromEntries(Object.entries(set).filter(([name]) => takes.has(name)));
+    if (Object.keys(mine).length) edits.push(setStyle(id, mine));
+  }
+  return edits.length ? apply(...edits) : false;
+}
+/** Set some of the canvas's style: its background, or a default for every shape on it. */
+export const styleCanvas = (set: Record<string, unknown>) => apply(setCanvasStyle(set));

@@ -7,6 +7,7 @@ import { useDoc } from '../shared';
 import { groupSelected, hasContents, isWholeGroup, label, pickedFromGroup, remove, removeWithContents, restack, selectGroupOf, straighten, ungroupSelected } from './actions';
 import { isLine } from '../../core/model';
 import { definitionOf, findShape } from './model';
+import { CanvasStyle, ShapeStyle } from './StylePanel';
 
 export function Panel() {
   const d = useDoc('freeform');
@@ -21,6 +22,8 @@ export function Panel() {
         <div className="tab">
           <p className="hint-line">Add shapes from the palette on the left, or drag one onto the canvas. Drag a shape to move it; double-click it to type on it.</p>
           <p className="hint-line">Drag from the dot beside a shape to draw a line. Drag a shape onto a frame to put it inside. Select a shape to resize it by its handles. Press and hold on empty canvas, then drag, to select several.</p>
+          <p className="hint-line">Below: this canvas's background, and the look every shape on it starts with.</p>
+          <CanvasStyle />
         </div>
       </>
     );
@@ -43,6 +46,7 @@ export function Panel() {
               : <button type="button" className="chip" data-ff="group" onClick={groupSelected}>Group (⌘G)</button>}
           </div>
           {grouped && <p className="hint-line">Click a shape in the group again, or ⌘-click it, to change just that shape.</p>}
+          <ShapeStyle ids={ids} />
           <div className="cl-sec">Order</div>
           <div className="cl-rels">
             <button type="button" className="chip" data-ff="front" onClick={() => restack('front')}>Bring to front</button>
@@ -73,6 +77,7 @@ export function Panel() {
           <p className="hint-line">Delete keeps what is inside this frame.</p>
           <div className="cl-rels"><button type="button" className="chip danger" data-ff="delete-all" onClick={() => removeWithContents(shape.id)}>Delete with contents</button></div>
         </>}
+        <ShapeStyle ids={ids} />
         <div className="cl-sec">Order</div>
         <div className="cl-rels">
           <button type="button" className="chip" data-ff="front" onClick={() => restack('front')}>Bring to front</button>

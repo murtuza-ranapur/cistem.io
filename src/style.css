@@ -856,14 +856,16 @@ body.pal-dragging,body.pal-dragging *{cursor:grabbing!important;user-select:none
 #ffEmpty strong{color:var(--fg);font-size:15px}
 #ffEmpty button{pointer-events:auto;margin-top:6px}
 .ff-shape{cursor:grab}
-.ff-shape .ff-body{fill:var(--panel);stroke:var(--node-line);stroke-width:1.25;stroke-linejoin:round}
+.ff-shape .ff-body{stroke-linejoin:round;stroke-linecap:round}
 .ff-shape:hover .ff-body{stroke:var(--seq-line)}
 .ff-shape.on .ff-body{stroke:var(--sel);stroke-width:2}
-.ff-shape.holds .ff-body{fill:var(--sel-soft);fill-opacity:.35;stroke-dasharray:6 4}
+
 .ff-shape.unknown .ff-body{fill:none;stroke-dasharray:3 3}
-.ff-label{font:500 13px "IBM Plex Sans",system-ui,sans-serif;fill:var(--fg);text-anchor:middle;dominant-baseline:central;pointer-events:none;user-select:none}
-.ff-label.title{text-anchor:start;font-size:12px;fill:var(--muted)}
-.ff-line .ff-stroke{fill:none;stroke:var(--edge);stroke-width:1.5}
+.ff-label{dominant-baseline:central;pointer-events:none;user-select:none}
+
+.ff-line .ff-stroke{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ff-mark{pointer-events:none}
+.ff-line.on .ff-mark{stroke:var(--sel)}
 .ff-line.on .ff-stroke{stroke:var(--sel);stroke-width:2}
 .ff-line .ff-hit{fill:none;stroke:transparent;stroke-width:12}
 .ff-arrowhead{fill:var(--edge)}
@@ -874,7 +876,7 @@ body.pal-dragging,body.pal-dragging *{cursor:grabbing!important;user-select:none
 .ff-port{fill:var(--panel);stroke:var(--sel);stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:crosshair}
 .ff-shape.target .ff-body{stroke:var(--sel);stroke-width:2.5}
 .ff-line{cursor:pointer}
-.ff-line-label{font:500 12px "IBM Plex Sans",system-ui,sans-serif;fill:var(--fg);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round;pointer-events:none;user-select:none}
+.ff-line-label{text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round;pointer-events:none;user-select:none}
 .ff-ghost{stroke:var(--sel);stroke-width:1.5;stroke-dasharray:5 4;pointer-events:none}
 .ff-handles circle{stroke:var(--sel);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .ff-end,.ff-bend{fill:var(--panel);cursor:move}
@@ -882,6 +884,14 @@ body.pal-dragging,body.pal-dragging *{cursor:grabbing!important;user-select:none
 .ff-resize rect{fill:var(--panel);stroke:var(--sel);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .ff-resize .h-nw,.ff-resize .h-se{cursor:nwse-resize}.ff-resize .h-ne,.ff-resize .h-sw{cursor:nesw-resize}
 .ff-resize .h-n,.ff-resize .h-s{cursor:ns-resize}.ff-resize .h-e,.ff-resize .h-w{cursor:ew-resize}
-.ff-shape.holds.target .ff-body{fill-opacity:.7;stroke:var(--sel);stroke-dasharray:none}
+.ff-shape.holds.target .ff-body{fill:var(--sel-soft);stroke:var(--sel);stroke-dasharray:none}
 .ff-group{fill:none;stroke:var(--sel);stroke-width:1.25;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
 .ff-group.picked{opacity:.45}
+.ff-style .look{display:flex;flex-direction:column;gap:7px}
+.ff-style .look-row{flex-wrap:wrap;row-gap:4px}
+.ff-style .look-row select{font-size:12px;padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+.ff-style .swatch:first-child{background:var(--sw);box-shadow:0 0 0 1px var(--muted)}
+.ff-style .swatch.on{box-shadow:0 0 0 2px var(--sel)}
+.ff-style .look-l{display:inline-flex;align-items:center;gap:3px;width:62px;flex:none}
+.ff-reset{border:none;background:transparent;padding:0 2px;font-size:12px;line-height:1;color:var(--sel);cursor:pointer}
+.ff-shape .ff-fill{pointer-events:none}
