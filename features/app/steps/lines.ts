@@ -51,7 +51,7 @@ When('I click empty canvas', async function (this: AppWorld) {
 When('I select the line', async function (this: AppWorld) { const { mid } = await onScreen(this); await this.page.mouse.click(mid.x, mid.y); await this.settle(); });
 When('I double-click the line and type {string}', async function (this: AppWorld, text: string) {
   const { mid } = await onScreen(this); await this.page.mouse.dblclick(mid.x, mid.y);
-  await this.page.waitForSelector('#ffEdit'); await this.page.keyboard.type(text); await this.page.keyboard.press('Enter'); await this.settle();
+  await this.page.waitForFunction(() => document.activeElement?.id === 'ffEdit'); /* it takes focus just after it appears */ await this.page.keyboard.type(text); await this.page.keyboard.press('Enter'); await this.settle();
 });
 async function dragHandle(w: AppWorld, selector: string, to: { x: number; y: number }) {
   const h = await w.page.locator(selector).boundingBox(); assert.ok(h, `no handle ${selector}`);

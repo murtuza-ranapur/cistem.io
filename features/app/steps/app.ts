@@ -49,21 +49,21 @@ Given('I start a free-form diagram', async function (this: AppWorld) {
 const TILE: Record<string, string> = { rectangle: 'rectangle', 'rounded box': 'rounded-box', ellipse: 'ellipse', diamond: 'diamond', hexagon: 'hexagon', cylinder: 'cylinder', document: 'document', frame: 'frame' };
 When('I add a(n) {word} and label it {string}', async function (this: AppWorld, kind: string, label: string) {
   await this.page.click(`[data-fftool="${TILE[kind]}"]`);
-  await this.page.waitForSelector('#ffEdit');                 // a new shape starts with its label being typed
+  await this.page.waitForFunction(() => document.activeElement?.id === 'ffEdit'); /* it takes focus just after it appears */                 // a new shape starts with its label being typed
   await this.page.keyboard.type(label);
   await this.page.keyboard.press('Enter');
   await this.settle();
 });
 When('I add a(n) {string} and label it {string}', async function (this: AppWorld, kind: string, label: string) {
   await this.page.click(`[data-fftool="${TILE[kind]}"]`);
-  await this.page.waitForSelector('#ffEdit');
+  await this.page.waitForFunction(() => document.activeElement?.id === 'ffEdit'); /* it takes focus just after it appears */
   await this.page.keyboard.type(label);
   await this.page.keyboard.press('Enter');
   await this.settle();
 });
 When('I add a frame', async function (this: AppWorld) { await this.page.click('[data-fftool="frame"]'); await this.settle(); });
 When('I add a rectangle and leave it without a label', async function (this: AppWorld) {
-  await this.page.click('[data-fftool="rectangle"]'); await this.page.waitForSelector('#ffEdit'); await this.page.keyboard.press('Escape'); await this.settle();
+  await this.page.click('[data-fftool="rectangle"]'); await this.page.waitForFunction(() => document.activeElement?.id === 'ffEdit'); /* it takes focus just after it appears */ await this.page.keyboard.press('Escape'); await this.settle();
 });
 
 When('I drag {string} by {int}, {int}', async function (this: AppWorld, label: string, dx: number, dy: number) {
@@ -76,7 +76,7 @@ When('I drag {string} by {int}, {int}', async function (this: AppWorld, label: s
 When('I select {string}', async function (this: AppWorld, label: string) { const b = await this.box(label); await this.page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await this.settle(); });
 When('I double-click {string} and type {string}', async function (this: AppWorld, label: string, text: string) {
   const b = await this.box(label); await this.page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2);
-  await this.page.waitForSelector('#ffEdit'); await this.page.keyboard.type(text); await this.page.keyboard.press('Enter'); await this.settle();
+  await this.page.waitForFunction(() => document.activeElement?.id === 'ffEdit'); /* it takes focus just after it appears */ await this.page.keyboard.type(text); await this.page.keyboard.press('Enter'); await this.settle();
 });
 When('I change its label in the panel to {string}', async function (this: AppWorld, text: string) {
   await this.page.fill('[data-ff="label"]', text); await this.page.keyboard.press('Enter'); await this.settle();
