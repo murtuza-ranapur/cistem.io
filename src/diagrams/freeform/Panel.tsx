@@ -5,7 +5,7 @@ import * as history from '../../store/history';
 import { Icon } from '../../ui/Icon';
 import { useDoc } from '../shared';
 import { label, remove, restack } from './actions';
-import { boxesOf, definitionOf, findShape } from './model';
+import { definitionOf, findShape } from './model';
 
 export function Panel() {
   const d = useDoc('freeform');
@@ -24,7 +24,7 @@ export function Panel() {
       </>
     );
   }
-  const box = boxesOf(d).get(shape.id), kind = definitionOf(shape)?.name ?? shape.definition;
+  const kind = definitionOf(shape)?.name ?? shape.definition;
   return (
     <>
       <div className="head">
@@ -37,7 +37,6 @@ export function Panel() {
         <div className="props">
           <label className="wide">Label<LabelField key={shape.id} id={shape.id} value={shape.label ?? ''} /></label>
         </div>
-        {box && <p className="hint-line" data-ff="size">Drawn {Math.round(box.width)} × {Math.round(box.height)} at {Math.round(box.x)}, {Math.round(box.y)}{box.width > shape.size.width ? '. Wider than its own size, to fit the label.' : ''}</p>}
         <div className="cl-sec">Order</div>
         <div className="cl-rels">
           <button type="button" className="chip" data-ff="front" onClick={() => restack('front')}>Bring to front</button>

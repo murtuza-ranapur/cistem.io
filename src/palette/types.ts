@@ -29,7 +29,12 @@ export interface PaletteItem {
   sticky?: boolean;
 }
 
-export interface PaletteSection { title: string; items: PaletteItem[] }
+export interface PaletteSection {
+  title: string;
+  items: PaletteItem[];
+  /** Icon-only tiles, four to a row, for items whose picture says it all (plain shapes). Names stay for search and screen readers. */
+  compact?: boolean;
+}
 
 /** What dropping here would do, drawn under the dragged copy (world units). */
 export interface DropPreview {
