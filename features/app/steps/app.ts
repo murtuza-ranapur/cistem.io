@@ -13,8 +13,9 @@ let browser: Browser;
 BeforeAll(async () => { browser = await chromium.launch(); });
 AfterAll(async () => { await browser?.close(); });
 
-class AppWorld extends World {
+export class AppWorld extends World {
   page!: Page;
+  base = BASE;
   /** Where a shape was before the last drag, so "has moved by" has something to compare with. */
   was: { x: number; y: number } | null = null;
   widths: Record<string, number> = {};
@@ -67,14 +68,14 @@ When('I add a rectangle and leave it without a label', async function (this: App
 
 When('I drag {string} by {int}, {int}', async function (this: AppWorld, label: string, dx: number, dy: number) {
   const b = await this.box(label); this.was = { x: b.x, y: b.y };
-  const x = b.x + b.width / 2, y = b.y + b.height - 6;         // by its lower edge, clear of the label
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;          // the middle: inside every outline, and clear of the dots on the sides
   await this.page.mouse.move(x, y); await this.page.mouse.down();
   await this.page.mouse.move(x + 6, y + 6); await this.page.mouse.move(x + dx, y + dy, { steps: 10 });
   await this.page.mouse.up(); await this.settle();
 });
-When('I select {string}', async function (this: AppWorld, label: string) { const b = await this.box(label); await this.page.mouse.click(b.x + b.width / 2, b.y + b.height - 6); await this.settle(); });
+When('I select {string}', async function (this: AppWorld, label: string) { const b = await this.box(label); await this.page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await this.settle(); });
 When('I double-click {string} and type {string}', async function (this: AppWorld, label: string, text: string) {
-  const b = await this.box(label); await this.page.mouse.dblclick(b.x + b.width / 2, b.y + b.height - 6);
+  const b = await this.box(label); await this.page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2);
   await this.page.waitForSelector('#ffEdit'); await this.page.keyboard.type(text); await this.page.keyboard.press('Enter'); await this.settle();
 });
 When('I change its label in the panel to {string}', async function (this: AppWorld, text: string) {

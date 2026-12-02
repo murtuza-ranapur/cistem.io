@@ -3,6 +3,7 @@
  * (src/core), where every change is an edit checked against one set of rules.
  */
 import { blankFree, type FreeDoc } from '../../domain/freeform';
+import { isLine } from '../../core/model';
 import { freeToFile } from '../../domain/document';
 import { primary } from '../../store/editor';
 import { hasMod } from '../../lib/browser';
@@ -32,7 +33,10 @@ export const freeform: DiagramModule<'freeform'> = {
   toFile: (doc, meta) => freeToFile(doc, meta),
   Canvas, usePalette, Panel,
   panelFor: sel => !!sel,
-  verdict: (d: FreeDoc) => ({ status: 'none', text: plural(d.shapes.length, 'shape', 'shapes') }),
+  verdict: (d: FreeDoc) => {
+    const lines = d.shapes.filter(isLine).length, shapes = d.shapes.length - lines;
+    return { status: 'none', text: plural(shapes, 'shape', 'shapes') + (lines ? ' · ' + plural(lines, 'line', 'lines') : '') };
+  },
   bounds: freeBounds,
   selectionBox: (d, sel) => (sel.type === 'shape' ? boxOfShape(d, sel.ids[0]) : null),
   selectionAt(target) {

@@ -3,7 +3,8 @@
  * Everything here is worked out from the document; nothing is stored.
  */
 import { drawnBoxes, type Measurer } from '../../core/box';
-import type { Box as DrawnBox, Shape } from '../../core/model';
+import { isLine, type Box as DrawnBox, type ConnectorShape, type Point, type Shape, type Surface } from '../../core/model';
+import { linePoints } from '../../core/geometry';
 import { catalogue, type FreeDoc } from '../../domain/freeform';
 import type { Box } from '../../store/viewport';
 
@@ -39,4 +40,35 @@ export function freeBounds(doc: FreeDoc): Box | null {
   if (!all.length) return null;
   const x = Math.min(...all.map(b => b.x)), y = Math.min(...all.map(b => b.y));
   return { x, y, w: Math.max(...all.map(b => b.x + b.width)) - x, h: Math.max(...all.map(b => b.y + b.height)) - y };
+}
+
+/** The side of a box that faces a point. The box's proportions count, so a wide box is entered from above more often. */
+export function sideFacing(box: DrawnBox, p: Point): Surface {
+  const dx = (p.x - (box.x + box.width / 2)) / Math.max(box.width, 1), dy = (p.y - (box.y + box.height / 2)) / Math.max(box.height, 1);
+  return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'top' : 'bottom');
+}
+
+/** The topmost shape under a point that a line can be attached to (not a line, and its kind allows it). */
+export function connectableAt(doc: FreeDoc, p: Point, boxes = boxesOf(doc)): Shape | undefined {
+  for (let i = doc.shapes.length - 1; i >= 0; i--) {
+    const s = doc.shapes[i], b = boxes.get(s.id);
+    if (isLine(s) || !b || !definitionOf(s)?.connectable) continue;
+    if (p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height) return s;
+  }
+  return undefined;
+}
+
+/** A line as drawn, through the drawn boxes of the shapes it is attached to. */
+export const pointsOf = (doc: FreeDoc, line: ConnectorShape, boxes = boxesOf(doc)) => linePoints(doc, line, id => boxes.get(id));
+
+/** Halfway along a line, measured along its length: where its label goes. */
+export function midpoint(points: Point[]): Point {
+  if (points.length < 2) return points[0] ?? { x: 0, y: 0 };
+  const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
+  let left = lengths.reduce((a, b) => a + b, 0) / 2;
+  for (let i = 0; i < lengths.length; i++) {
+    if (left <= lengths[i] || i === lengths.length - 1) { const t = lengths[i] ? left / lengths[i] : 0; return { x: points[i].x + (points[i + 1].x - points[i].x) * t, y: points[i].y + (points[i + 1].y - points[i].y) * t }; }
+    left -= lengths[i];
+  }
+  return points[0];
 }

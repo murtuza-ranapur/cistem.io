@@ -4,8 +4,9 @@
  * refuses changes nothing and tells the user why.
  */
 import { changeAll, openEditor } from '../../core/editor';
-import { add, move, remove as removeEdit, reorder, setLabel, Refused, type Edit, type Layer } from '../../core/edits';
-import { isLine, movesWith, type Shape } from '../../core/model';
+import { add, attach, bend, connect, free, move, remove as removeEdit, reorder, setLabel, Refused, type Edit, type Layer } from '../../core/edits';
+import type { LineEnd } from '../../core/geometry';
+import { isLine, movesWith, type Point as CorePoint, type Shape, type Surface } from '../../core/model';
 import { catalogue, type FreeDoc } from '../../domain/freeform';
 import { change, select, selectedIds, selectOne } from '../../store/editor';
 import * as history from '../../store/history';
@@ -56,6 +57,28 @@ export function addShape(kind: string, at?: Point) {
   selectOne('shape', id);
   if (!definition.canContain) requestAnimationFrame(() => startLabel(id));
 }
+
+// ---------- lines ----------
+/** Every line end attaches to the middle of a side: tidy, and on the outline of every kind of shape. */
+const middleOf = (shape: string, surface: Surface) => ({ shape, surface, position: 0.5 });
+
+/** Draw a line from the middle of a shape's side to another shape's side, or to a free point. */
+export function drawLine(from: string, fromSide: Surface, to: { shape: string; side: Surface } | CorePoint): string | null {
+  const id = newId();
+  const end = 'shape' in to ? middleOf(to.shape, to.side) : { x: snap(to.x), y: snap(to.y) };
+  if (!apply(connect(id, 'arrow', middleOf(from, fromSide), end))) return null;
+  selectOne('shape', id);
+  return id;
+}
+/** A line on its own, attached to nothing, ready to be dragged into place. */
+export function addLine(at?: CorePoint) {
+  const id = newId(), c = at ?? centre(), x = snap(c.x - 80), y = snap(c.y);
+  if (apply(connect(id, 'arrow', { x, y }, { x: x + 160, y }))) selectOne('shape', id);
+}
+export const attachEnd = (line: string, which: LineEnd, shape: string, side: Surface) => apply(attach(line, which, middleOf(shape, side)));
+export const freeEnd = (line: string, which: LineEnd, at: CorePoint) => apply(free(line, which, { x: snap(at.x), y: snap(at.y) }));
+export const setBends = (line: string, points: CorePoint[]) => apply(bend(line, points.map(p => ({ x: snap(p.x), y: snap(p.y) }))));
+export function straighten(line: string) { apply(bend(line, [])); }
 
 // ---------- labels ----------
 export const startLabel = (id: string) => useFreeUi.setState({ editing: id });

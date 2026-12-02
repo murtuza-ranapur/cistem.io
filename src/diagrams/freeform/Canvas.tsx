@@ -1,39 +1,50 @@
-/** The free-form canvas: every shape drawn from the core model, the empty state, and typing a label in place. */
+/** The free-form canvas: every shape drawn from the core model, lines and their handles, the empty state, typing a label in place. */
 import { useMemo } from 'react';
 import { isLine } from '../../core/model';
-import { linePoints } from '../../core/geometry';
 import { useEditor, isSelected } from '../../store/editor';
 import { Surface } from '../../ui/Surface';
 import { InlineEdit, useDoc } from '../shared';
 import { addShape, label, stopLabel } from './actions';
-import { boxesOf, definitionOf, findShape } from './model';
-import { FreeMarkers, LineView, ShapeView } from './ShapeView';
+import { boxesOf, definitionOf, findShape, midpoint, pointsOf } from './model';
+import { FreeMarkers, LineHandles, LineView, Ports, ShapeView } from './ShapeView';
 import { useFreeUi } from './ui';
 import { useGestures } from './useGestures';
 
 export function Canvas() {
   const d = useDoc('freeform');
   const selection = useEditor(s => s.selection);
+  const k = useEditor(s => s.view.k);
+  const drawing = useFreeUi(s => s.drawing);
+  const hover = useFreeUi(s => s.hover);
   const g = useGestures();
   // where everything is drawn: worked out from the document, never stored
   const boxes = useMemo(() => boxesOf(d), [d]);
+  // handles on the one selected line
+  const picked = selection?.type === 'shape' && selection.ids.length === 1 ? findShape(d, selection.ids[0]) : undefined;
 
   return (
     <>
       <Surface id="ffSvg" worldId="ffWorld" label="Free-form diagram" defs={<FreeMarkers />}
-        onPointerDown={g.onPointerDown} onPointerMove={g.onPointerMove} onPointerUp={g.onPointerUp} onDoubleClick={g.onDoubleClick}>
+        onPointerDown={g.onPointerDown} onPointerMove={g.onPointerMove} onPointerUp={g.onPointerUp} onDoubleClick={g.onDoubleClick}
+        onPointerLeave={() => useFreeUi.setState({ hover: null })}>
         {/* the list is the drawing order: the last shape is on top */}
         {d.shapes.map(s => {
           const on = isSelected(selection, 'shape', s.id);
-          if (isLine(s)) return <LineView key={s.id} line={s} points={linePoints(d, s, id => boxes.get(id))} on={on} />;
+          if (isLine(s)) return <LineView key={s.id} line={s} points={pointsOf(d, s, boxes)} on={on} />;
           const box = boxes.get(s.id);
-          return box ? <ShapeView key={s.id} shape={s} definition={definitionOf(s)} box={box} on={on} /> : null;
+          return box ? <ShapeView key={s.id} shape={s} definition={definitionOf(s)} box={box} on={on} target={drawing?.over === s.id} /> : null;
         })}
+        {!drawing && [...new Set([hover, picked && !isLine(picked) ? picked.id : null])].map(id => {
+          const s = id ? findShape(d, id) : undefined, box = s && boxes.get(s.id);
+          return s && box && !isLine(s) && definitionOf(s)?.connectable ? <Ports key={s.id} id={s.id} box={box} k={k} /> : null;
+        })}
+        {picked && isLine(picked) && <LineHandles points={pointsOf(d, picked, boxes)} k={k} />}
+        {drawing && <line className="ff-ghost" x1={drawing.from.x} y1={drawing.from.y} x2={drawing.to.x} y2={drawing.to.y} markerEnd="url(#ffArrow)" />}
       </Surface>
       {!d.shapes.length && (
         <div id="ffEmpty">
           <strong>Empty free-form diagram</strong>
-          <span>Add shapes from the left, or drag one onto the canvas.<br />Double-click a shape to type on it. Lines between shapes are coming next.</span>
+          <span>Add shapes from the left, or drag one onto the canvas.<br />Drag from the dot on a shape's side to draw a line. Double-click anything to type on it.</span>
           <button type="button" className="small primary" id="ffStart" onClick={() => addShape('rectangle')}>Add a rectangle</button>
         </div>
       )}
@@ -42,16 +53,17 @@ export function Canvas() {
   );
 }
 
-/** The text box over a shape while its label is typed. */
+/** The text box over a shape, or over the middle of a line, while its label is typed. */
 function LabelEditor() {
   const id = useFreeUi(s => s.editing);
   const d = useDoc('freeform');
   const view = useEditor(s => s.view);
   const shape = id ? findShape(d, id) : undefined;
-  const box = shape && boxesOf(d).get(shape.id);
-  if (!shape || !box) return null;
-  const width = Math.max(140, (box.width - 16) * view.k);
+  if (!shape) return null;
+  let at;
+  if (isLine(shape)) { const m = midpoint(pointsOf(d, shape)); at = { x: m.x, y: m.y, w: 140 }; }
+  else { const b = boxesOf(d).get(shape.id); if (!b) return null; at = { x: b.x + b.width / 2, y: b.y + b.height / 2, w: Math.max(140, (b.width - 16) * view.k) }; }
   return <InlineEdit key={shape.id} id="ffEdit" value={shape.label ?? ''} allowEmpty ariaLabel="Label"
-    style={{ left: (box.x + box.width / 2) * view.k + view.x - width / 2, top: (box.y + box.height / 2) * view.k + view.y - 14, width, textAlign: 'center' }}
+    style={{ left: at.x * view.k + view.x - at.w / 2, top: at.y * view.k + view.y - 14, width: at.w, textAlign: 'center' }}
     onCommit={v => { stopLabel(); label(shape.id, v); }} onCancel={stopLabel} />;
 }

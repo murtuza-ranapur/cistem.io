@@ -23,6 +23,8 @@ interface Props {
   onPointerMove?: (ev: React.PointerEvent<SVGSVGElement>) => void;
   onPointerUp?: (ev: React.PointerEvent<SVGSVGElement>) => void;
   onDoubleClick?: (ev: React.MouseEvent<SVGSVGElement>) => void;
+  /** The pointer left the canvas (the surface also forgets where it was). */
+  onPointerLeave?: () => void;
   /** Gesture state lives in the canvas; the surface just needs to know when a pinch takes over. */
   onPinchStart?: () => void;
 }
@@ -76,7 +78,7 @@ export const Surface = forwardRef<SVGSVGElement, Props>(function Surface(p, ref)
   return (
     <svg id={p.id} ref={svg} className={p.className} xmlns="http://www.w3.org/2000/svg" tabIndex={-1} aria-label={p.label}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-      onPointerLeave={() => setHover(null)} onDoubleClick={p.onDoubleClick} onContextMenu={openContextMenu}>
+      onPointerLeave={() => { setHover(null); p.onPointerLeave?.(); }} onDoubleClick={p.onDoubleClick} onContextMenu={openContextMenu}>
       <defs>
         <Grid id={p.gridId ?? `grid-${p.id}`} />
         {p.defs}
