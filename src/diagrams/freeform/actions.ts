@@ -4,16 +4,16 @@
  * refuses changes nothing and tells the user why.
  */
 import { changeAll, openEditor } from '../../core/editor';
-import { add, attach, bend, connect, free, move, remove as removeEdit, reorder, setLabel, Refused, type Edit, type Layer } from '../../core/edits';
+import { add, attach, bend, connect, free, move, putInside, remove as removeEdit, reorder, resize, setLabel, takeOut, Refused, type Edit, type Layer } from '../../core/edits';
 import type { LineEnd } from '../../core/geometry';
-import { isLine, movesWith, type Point as CorePoint, type Shape, type Surface } from '../../core/model';
+import { childrenOf, isLine, movesWith, type Box, type Point as CorePoint, type Shape, type Surface } from '../../core/model';
 import { catalogue, type FreeDoc } from '../../domain/freeform';
 import { change, select, selectedIds, selectOne } from '../../store/editor';
 import * as history from '../../store/history';
 import { centre, type Point } from '../../store/viewport';
 import { hint } from '../../store/ui';
 import { docOf } from '../shared';
-import { boxesOf, findShape, snap } from './model';
+import { boxesOf, findShape, frameAt, snap } from './model';
 import { useFreeUi } from './ui';
 
 const doc = () => docOf('freeform');
@@ -53,7 +53,9 @@ export function addShape(kind: string, at?: Point) {
   const definition = catalogue.definitions[kind]; if (!definition) return;
   const size = definition.canContain ? { width: 320, height: 200 } : { width: 120, height: 60 };
   const id = newId(), where = at ? { x: snap(at.x), y: snap(at.y) } : freeSpot(size.width, size.height);
-  if (!apply(add(id, kind, where, { size, ...(definition.canContain && { label: definition.name }) }))) return;
+  // dropped onto a frame, it goes inside it
+  const into = at ? frameAt(doc(), { x: where.x + size.width / 2, y: where.y + size.height / 2 }) : undefined;
+  if (!apply(add(id, kind, where, { size, ...(definition.canContain && { label: definition.name }), ...(into && { parent: into.id }) }))) return;
   selectOne('shape', id);
   if (!definition.canContain) requestAnimationFrame(() => startLabel(id));
 }
@@ -104,6 +106,22 @@ export function nudge(dx: number, dy: number): boolean {
   apply(...moves(ids, dx, dy));
   return true;
 }
+
+// ---------- size and frames ----------
+/** Give a shape a new box: its size, and where it starts (so the edge being dragged is the one that moves). */
+export const resizeTo = (id: string, box: Box) => apply(resize(id, box.width, box.height, { x: box.x, y: box.y }));
+
+/** The edits that put each of `ids` into `frame`, or take them out of whatever they are in (frame null). */
+export function reparent(ids: string[], frame: string | null): Edit[] {
+  return ids.flatMap(id => {
+    const s = findShape(doc(), id);
+    if (!s || isLine(s) || (s.parent ?? null) === frame) return [];
+    return [frame ? putInside(id, frame) : takeOut(id)];
+  });
+}
+export const hasContents = (id: string) => childrenOf(doc(), id).length > 0;
+/** Delete a frame and everything inside it (Delete on its own keeps what was inside). */
+export function removeWithContents(id: string) { apply(removeEdit(id, true)); select(null); }
 
 // ---------- order ----------
 export function restack(to: Layer) {

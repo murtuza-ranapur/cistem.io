@@ -4,7 +4,7 @@ import { useEditor } from '../../store/editor';
 import * as history from '../../store/history';
 import { Icon } from '../../ui/Icon';
 import { useDoc } from '../shared';
-import { label, remove, restack, straighten } from './actions';
+import { hasContents, label, remove, removeWithContents, restack, straighten } from './actions';
 import { isLine } from '../../core/model';
 import { definitionOf, findShape } from './model';
 
@@ -20,7 +20,7 @@ export function Panel() {
         <div className="head"><span className="k">Free-form</span><strong>{title}</strong></div>
         <div className="tab">
           <p className="hint-line">Add shapes from the palette on the left, or drag one onto the canvas. Drag a shape to move it; double-click it to type on it.</p>
-          <p className="hint-line">Drag from the dot on a shape's side to draw a line. Select a line to drag its ends, or drag the dot halfway along it to bend it.</p>
+          <p className="hint-line">Drag from the dot beside a shape to draw a line. Drag a shape onto a frame to put it inside. Select a shape to resize it by its handles.</p>
         </div>
       </>
     );
@@ -39,6 +39,11 @@ export function Panel() {
           <label className="wide">Label<LabelField key={shape.id} id={shape.id} value={shape.label ?? ''} /></label>
         </div>
         {isLine(shape) && shape.bends.length > 0 && <div className="cl-rels" style={{ marginTop: 10 }}><button type="button" className="chip" data-ff="straighten" onClick={() => straighten(shape.id)}>Straighten</button></div>}
+        {definitionOf(shape)?.canContain && hasContents(shape.id) && <>
+          <div className="cl-sec">Contents</div>
+          <p className="hint-line">Delete keeps what is inside this frame.</p>
+          <div className="cl-rels"><button type="button" className="chip danger" data-ff="delete-all" onClick={() => removeWithContents(shape.id)}>Delete with contents</button></div>
+        </>}
         <div className="cl-sec">Order</div>
         <div className="cl-rels">
           <button type="button" className="chip" data-ff="front" onClick={() => restack('front')}>Bring to front</button>

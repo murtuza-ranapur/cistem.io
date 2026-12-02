@@ -143,9 +143,15 @@ const commands: Record<string, Apply> = {
     const shape = own(canvas, edit, 'label is'), { label } = edit.values as { label: string };
     if (label === '') delete shape.label; else shape.label = label;
   },
+  /**
+   * Change a shape's size. Given `x` and `y` too, it also says where the shape now starts: resizing from the left
+   * or top edge keeps the opposite edge still. Unlike a move, nothing else goes with it: not its group, and not
+   * what is inside it.
+   */
   resize(canvas, edit) {
-    const shape = target(canvas, edit), to = edit.values as { width: number; height: number };
+    const shape = target(canvas, edit), to = edit.values as { width: number; height: number; x?: number; y?: number };
     shape.size = { width: to.width, height: to.height };
+    if (to.x !== undefined && to.y !== undefined) shape.location = { x: to.x, y: to.y };
   },
   delete(canvas, edit) {
     const shape = target(canvas, edit), { withContents } = edit.values as { withContents?: boolean };
@@ -209,7 +215,7 @@ export function applyEdit(canvas: Canvas, edit: Edit): void {
 // The edits, as plain records. The UI and tests build edits with these instead of spelling the records out.
 export const add = (shapeId: string, definition: string, location: Point, more: { size?: Size; label?: string; parent?: string; properties?: Record<string, unknown> } = {}): Edit => ({ command: 'add', shapeId, values: { definition, location, ...more } });
 export const move = (shapeId: string, dx: number, dy: number): Edit => ({ command: 'move', shapeId, values: { dx, dy } });
-export const resize = (shapeId: string, width: number, height: number): Edit => ({ command: 'resize', shapeId, values: { width, height } });
+export const resize = (shapeId: string, width: number, height: number, at?: Point): Edit => ({ command: 'resize', shapeId, values: { width, height, ...(at && { x: at.x, y: at.y }) } });
 /** Delete a shape. What is inside it is kept and moves up one level, unless `withContents` asks for it to go too. */
 export const remove = (shapeId: string, withContents = false): Edit => ({ command: 'delete', shapeId, values: withContents ? { withContents } : {} });
 export const putInside = (shapeId: string, parent: string): Edit => ({ command: 'setParent', shapeId, values: { parent } });

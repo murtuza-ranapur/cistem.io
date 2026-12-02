@@ -6,7 +6,7 @@ import { Surface } from '../../ui/Surface';
 import { InlineEdit, useDoc } from '../shared';
 import { addShape, label, stopLabel } from './actions';
 import { boxesOf, definitionOf, findShape, midpoint, pointsOf } from './model';
-import { FreeMarkers, LineHandles, LineView, Ports, ShapeView } from './ShapeView';
+import { FreeMarkers, LineHandles, LineView, Ports, ResizeHandles, ShapeView } from './ShapeView';
 import { useFreeUi } from './ui';
 import { useGestures } from './useGestures';
 
@@ -16,6 +16,7 @@ export function Canvas() {
   const k = useEditor(s => s.view.k);
   const drawing = useFreeUi(s => s.drawing);
   const hover = useFreeUi(s => s.hover);
+  const dropInto = useFreeUi(s => s.dropInto);
   const g = useGestures();
   // where everything is drawn: worked out from the document, never stored
   const boxes = useMemo(() => boxesOf(d), [d]);
@@ -32,13 +33,14 @@ export function Canvas() {
           const on = isSelected(selection, 'shape', s.id);
           if (isLine(s)) return <LineView key={s.id} line={s} points={pointsOf(d, s, boxes)} on={on} />;
           const box = boxes.get(s.id);
-          return box ? <ShapeView key={s.id} shape={s} definition={definitionOf(s)} box={box} on={on} target={drawing?.over === s.id} /> : null;
+          return box ? <ShapeView key={s.id} shape={s} definition={definitionOf(s)} box={box} on={on} target={drawing?.over === s.id || dropInto === s.id} /> : null;
         })}
         {!drawing && [...new Set([hover, picked && !isLine(picked) ? picked.id : null])].map(id => {
           const s = id ? findShape(d, id) : undefined, box = s && boxes.get(s.id);
           return s && box && !isLine(s) && definitionOf(s)?.connectable ? <Ports key={s.id} id={s.id} box={box} k={k} /> : null;
         })}
         {picked && isLine(picked) && <LineHandles points={pointsOf(d, picked, boxes)} k={k} />}
+        {picked && !isLine(picked) && !drawing && !dropInto && boxes.get(picked.id) && <ResizeHandles box={boxes.get(picked.id)!} k={k} />}
         {drawing && <line className="ff-ghost" x1={drawing.from.x} y1={drawing.from.y} x2={drawing.to.x} y2={drawing.to.y} markerEnd="url(#ffArrow)" />}
       </Surface>
       {!d.shapes.length && (

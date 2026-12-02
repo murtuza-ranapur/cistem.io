@@ -22,8 +22,17 @@ export class AppWorld extends World {
 
   shape(label: string): Locator { return this.page.locator('[data-shape]').filter({ has: this.page.getByText(label, { exact: true }) }); }
   async box(label: string) { const b = await this.shape(label).locator('.ff-body').boundingBox(); assert.ok(b, `no shape labelled "${label}"`); return b; }
-  /** The open diagram as this browser stored it. */
-  stored(): Promise<any> {
+  /** The open diagram as this browser stored it, once saving has caught up (it is saved a moment after each change). */
+  async stored(): Promise<any> {
+    let last = '', file: any = null;
+    for (let i = 0; i < 20; i++) {
+      file = await this.storedNow(); const now = JSON.stringify(file);
+      if (now === last) return file;
+      last = now; await this.page.waitForTimeout(250);
+    }
+    return file;
+  }
+  storedNow(): Promise<any> {
     return this.page.evaluate(() => new Promise(resolve => {
       const key = (document.querySelector('.dtab.on') as HTMLElement).dataset.key!;
       const open = indexedDB.open('cistem');

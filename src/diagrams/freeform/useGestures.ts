@@ -6,22 +6,27 @@
  *   - double-click a shape or a line to type its label; double-click a bend to remove it
  */
 import { useRef } from 'react';
-import { isLine, type Point, type Surface } from '../../core/model';
+import { insideOf, isLine, movesWith, type Box, type Point, type Surface } from '../../core/model';
 import type { LineEnd } from '../../core/geometry';
 import { editor, select, makePrimary, toggleSelected, setView } from '../../store/editor';
 import * as history from '../../store/history';
 import { toWorld } from '../../store/viewport';
 import { hint } from '../../store/ui';
 import { docOf } from '../shared';
-import { apply, attachEnd, drawLine, freeEnd, moves, selectedShapes, setBends, startLabel, stopLabel } from './actions';
+import { apply, attachEnd, drawLine, freeEnd, moves, reparent, resizeTo, selectedShapes, setBends, startLabel, stopLabel } from './actions';
 import { attachPoint } from '../../core/geometry';
-import { boxesOf, connectableAt, findShape, pointsOf, sideFacing, snap } from './model';
+import { boxesOf, connectableAt, findShape, frameAt, pointsOf, sideFacing, snap } from './model';
+import type { Handle } from './ShapeView';
 import { useFreeUi } from './ui';
 
 type Drag =
   | { t: 'pan'; sx: number; sy: number; vx: number; vy: number; moved: boolean }
-  /** `at` is where the dragged shape started; `done` is how far it has been moved so far. */
-  | { t: 'move'; ids: string[]; sx: number; sy: number; at: Point; done: Point; moved: boolean }
+  /**
+   * `at` is where the dragged shape started; `done` is how far it has been moved so far. `before` is where
+   * everything was drawn when the drag began (frames are judged by it), `moving` everything that moves along.
+   */
+  | { t: 'move'; ids: string[]; sx: number; sy: number; at: Point; done: Point; moved: boolean; before: Map<string, Box>; moving: Set<string> }
+  | { t: 'resize'; id: string; handle: Handle; sx: number; sy: number; start: Box; moved: boolean }
   | { t: 'draw'; from: string; side: Surface; start: Point; sx: number; sy: number; moved: boolean }
   | { t: 'end'; line: string; which: LineEnd; moved: boolean }
   /** dragging bend `index`; `adding` while the bend doesn't exist yet */
@@ -37,8 +42,14 @@ export function useGestures() {
     stopLabel();
     const t = ev.target as Element, p = toWorld(ev.clientX, ev.clientY);
     const capture = () => ev.currentTarget.setPointerCapture(ev.pointerId);
-    const selectedLine = () => { const s = editor().selection; return s?.type === 'shape' && s.ids.length === 1 ? s.ids[0] : null; };
+    const single = () => { const s = editor().selection; return s?.type === 'shape' && s.ids.length === 1 ? s.ids[0] : null; };
 
+    const handle = t.closest<SVGElement>('[data-resize]')?.dataset.resize as Handle | undefined, picked = single();
+    if (handle && picked) {
+      const start = boxesOf(docOf('freeform')).get(picked); if (!start) return;
+      capture(); drag.current = { t: 'resize', id: picked, handle, sx: p.x, sy: p.y, start, moved: false };
+      return;
+    }
     const port = t.closest<SVGElement>('[data-port]')?.dataset.port;
     if (port) {
       const [from, side] = port.split(':') as [string, Surface];
@@ -47,7 +58,7 @@ export function useGestures() {
       drag.current = { t: 'draw', from, side, start: attachPoint(box, { shape: from, surface: side, position: 0.5 }), sx: ev.clientX, sy: ev.clientY, moved: false };
       return;
     }
-    const line = selectedLine();
+    const line = single();
     const end = t.closest<SVGElement>('[data-end]')?.dataset.end as LineEnd | undefined;
     if (end && line) { capture(); drag.current = { t: 'end', line, which: end, moved: false }; return; }
     const bendAt = t.closest<SVGElement>('[data-bend]')?.dataset.bend;
@@ -62,7 +73,9 @@ export function useGestures() {
       makePrimary('shape', id);
       const shape = findShape(docOf('freeform'), id); if (!shape) return;
       capture();
-      drag.current = { t: 'move', ids: selectedShapes(), sx: p.x, sy: p.y, at: { ...shape.location }, done: { x: 0, y: 0 }, moved: false };
+      const doc = docOf('freeform'), ids = selectedShapes();
+      const moving = new Set(ids.flatMap(i => movesWith(doc, i).flatMap(m => [m.id, ...insideOf(doc, m.id).map(x => x.id)])));
+      drag.current = { t: 'move', ids, sx: p.x, sy: p.y, at: { ...shape.location }, done: { x: 0, y: 0 }, moved: false, before: boxesOf(doc), moving };
       return;
     }
     capture();
@@ -111,9 +124,18 @@ export function useGestures() {
       setBends(d.line, bends);
       return;
     }
+    if (d.t === 'resize') {
+      if (!d.moved && Math.hypot(p.x - d.sx, p.y - d.sy) < 3 / editor().view.k) return;
+      if (!d.moved) { d.moved = true; history.begin(); }
+      resizeTo(d.id, resized(d.start, d.handle, p.x - d.sx, p.y - d.sy, ev.shiftKey));
+      return;
+    }
     const dx = p.x - d.sx, dy = p.y - d.sy;
     if (!d.moved && Math.hypot(dx, dy) < 4 / editor().view.k) return;
     if (!d.moved) { d.moved = true; history.begin(); }            // the whole drag is one undo step
+    // the frame it would land in, judged by where frames were before the drag
+    const into = frameAt(docOf('freeform'), p, d.before, d.moving)?.id ?? null;
+    if (into !== useFreeUi.getState().dropInto) useFreeUi.setState({ dropInto: into });
     // the dragged shape lands on the grid; the rest of the selection keeps its distance from it
     const want = { x: snap(d.at.x + dx) - d.at.x, y: snap(d.at.y + dy) - d.at.y };
     const step = { x: want.x - d.done.x, y: want.y - d.done.y };
@@ -147,6 +169,14 @@ export function useGestures() {
       history.end();
       return;
     }
+    if (d.t === 'move' && d.moved) {
+      // what was dragged lands in the frame under the pointer, or in none; what is inside it comes along
+      const doc = docOf('freeform'), into = frameAt(doc, p, d.before, d.moving)?.id ?? null;
+      const top = [...d.moving].filter(id => { const s = findShape(doc, id); return s && !isLine(s) && !(s.parent && d.moving.has(s.parent)); });
+      const edits = reparent(top, into);
+      if (edits.length) apply(...edits);
+      useFreeUi.setState({ dropInto: null });
+    }
     if (d.moved) history.end();
   };
 
@@ -165,4 +195,24 @@ export function useGestures() {
   };
 
   return { onPointerDown, onPointerMove, onPointerUp, onDoubleClick };
+}
+
+const MIN = 16;
+/**
+ * A box after dragging one of its handles by dx, dy: the edges the handle touches move, the others stay. Edges land
+ * on the grid; with Shift a corner keeps the box's proportions.
+ */
+function resized(b: Box, h: Handle, dx: number, dy: number, keep: boolean): Box {
+  let left = b.x, top = b.y, right = b.x + b.width, bottom = b.y + b.height;
+  if (h.includes('w')) left = Math.min(snap(left + dx), right - MIN);
+  if (h.includes('e')) right = Math.max(snap(right + dx), left + MIN);
+  if (h.includes('n')) top = Math.min(snap(top + dy), bottom - MIN);
+  if (h.includes('s')) bottom = Math.max(snap(bottom + dy), top + MIN);
+  if (keep && h.length === 2 && b.width && b.height) {
+    // the larger change decides; the other side follows from the box's proportions
+    const ratio = b.width / b.height, w = right - left, hh = bottom - top;
+    if (w / ratio > hh) { const nh = w / ratio; if (h.includes('n')) top = bottom - nh; else bottom = top + nh; }
+    else { const nw = hh * ratio; if (h.includes('w')) left = right - nw; else right = left + nw; }
+  }
+  return { x: left, y: top, width: right - left, height: bottom - top };
 }

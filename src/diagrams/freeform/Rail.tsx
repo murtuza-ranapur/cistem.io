@@ -2,8 +2,10 @@
 import type { ShapeDefinition } from '../../core/model';
 import { outlinePathData } from '../../core/outline';
 import { catalogue } from '../../domain/freeform';
-import type { PaletteSection } from '../../palette/types';
+import type { PaletteItem, PaletteSection } from '../../palette/types';
 import { addLine, addShape } from './actions';
+import { docOf } from '../shared';
+import { boxesOf, frameAt } from './model';
 
 /** What the palette offers, in order, then a line. Sticky notes are already on every canvas. */
 const OFFERED: { id: string; about: string; aliases?: string[] }[] = [
@@ -25,13 +27,20 @@ const icon = (definition: ShapeDefinition) => (
 );
 
 export function usePalette(): PaletteSection[] {
-  return [{ title: 'Shapes', compact: true, items: OFFERED.flatMap(o => {
+  return [{ title: 'Shapes', compact: true, items: OFFERED.flatMap((o): PaletteItem[] => {
     const definition = catalogue.definitions[o.id]; if (!definition) return [];
     const size = definition.canContain ? { w: 320, h: 200 } : { w: 120, h: 60 };
     return [{
       key: o.id, label: definition.name, about: o.about, aliases: o.aliases ?? [], icon: icon(definition),
       attrs: { 'data-fftool': o.id },
-      place: { ...size, drop: (at: { x: number; y: number }) => addShape(o.id, at) },
+      place: {
+        ...size, drop: (at: { x: number; y: number }) => addShape(o.id, at),
+        // the frame it would land in lights up
+        preview: (at: { x: number; y: number }) => {
+          const doc = docOf('freeform'), frame = frameAt(doc, { x: at.x + size.w / 2, y: at.y + size.h / 2 }), b = frame && boxesOf(doc).get(frame.id);
+          return b ? { highlight: { box: { x: b.x, y: b.y, w: b.width, h: b.height }, label: `Into ${frame!.label ?? 'frame'}` } } : {};
+        },
+      },
       add: (at?: { x: number; y: number }) => addShape(o.id, at ? { x: at.x - size.w / 2, y: at.y - size.h / 2 } : undefined),
     }];
   }).concat([{

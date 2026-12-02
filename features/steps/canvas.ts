@@ -33,6 +33,7 @@ When('I move {string} by {int}, {int}', function (this: CoreWorld, name: string,
 When('I try to move {string} by {int}, {int}', function (this: CoreWorld, name: string, dx: number, dy: number) { this.attempt(move(name, dx, dy)); });
 
 When('I resize {string} to {int} by {int}', function (this: CoreWorld, name: string, w: number, h: number) { this.apply(resize(name, w, h)); });
+When('I resize {string} to {int} by {int}, starting at {int}, {int}', function (this: CoreWorld, name: string, w: number, h: number, x: number, y: number) { this.apply(resize(name, w, h, { x, y })); });
 When('I try to resize {string} to {int} by {int}', function (this: CoreWorld, name: string, w: number, h: number) { this.attempt(resize(name, w, h)); });
 
 When('I delete {string}', function (this: CoreWorld, name: string) { this.apply(remove(name)); });

@@ -38,6 +38,12 @@ Feature: Placing shapes on a canvas
     Then "Orders" is 200 wide and 80 high
     And "Orders" is at 100, 50
 
+  Scenario: Resize from the left edge: the right edge stays where it was
+    Given a "rectangle" called "Orders" at 100, 50
+    When I resize "Orders" to 200 by 60, starting at 20, 50
+    Then "Orders" is at 20, 50
+    And "Orders" is 200 wide and 60 high
+
   Scenario: Delete a shape
     Given a "rectangle" called "Orders" at 100, 50
     And a "diamond" called "Paid?" at 300, 50
