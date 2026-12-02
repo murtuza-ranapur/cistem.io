@@ -17,6 +17,7 @@ export function toOpen(l: Loaded): { open: OpenDoc; meta: Meta } {
   switch (l.kind) {
     case 'sequence': return { open: { kind: 'sequence', doc: l.seq }, meta: l.meta };
     case 'class': return { open: { kind: 'class', doc: l.cls }, meta: l.meta };
+    case 'freeform': return { open: { kind: 'freeform', doc: l.free }, meta: l.meta };
     default: return { open: { kind: 'system', doc: l.doc }, meta: l.meta };
   }
 }

@@ -2,8 +2,8 @@
  * Client for the cistem API. Same origin, cookie session (GitHub sign-in).
  * Every call can fail with AuthError when signed out; the app then works offline.
  */
-import type { DiagramFile, SequenceFile, ClassFile } from '../domain/document';
-type AnyFile = DiagramFile | SequenceFile | ClassFile;
+import type { DiagramFile, SequenceFile, ClassFile, FreeformFile } from '../domain/document';
+type AnyFile = DiagramFile | SequenceFile | ClassFile | FreeformFile;
 
 export interface Profile { id: string; login: string; name?: string; avatarUrl?: string }
 export interface Summary { id: string; title: string; kind: string; version: number; shared: boolean; projectId?: string; createdAt: string; updatedAt: string }

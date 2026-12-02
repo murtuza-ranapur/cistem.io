@@ -79,6 +79,7 @@ const NEW_ITEMS: { kind: DiagramKind; title: string; sub: string }[] = [
   { kind: 'system', title: 'System', sub: 'Components with capacity, environments, load' },
   { kind: 'sequence', title: 'Sequence', sub: 'Who calls whom, in order — drag between lifelines' },
   { kind: 'class', title: 'Class', sub: 'Types, fields, methods and how they relate' },
+  { kind: 'freeform', title: 'Free-form', sub: 'Early: plain shapes you can place, label and move. Lines are coming' },
 ];
 
 function NewTabButton() {
@@ -104,7 +105,7 @@ function NewMenu({ anchor }: { anchor: React.RefObject<HTMLButtonElement | null>
     <div id="newMenu" className="newmenu" role="menu" ref={menu}
       style={{ left: Math.max(12, Math.min(r?.left ?? 12, innerWidth - 412)), top: (r?.bottom ?? 40) + 6 }}
       onKeyDown={ev => {
-        if (/^[1-3]$/.test(ev.key)) { ev.preventDefault(); run(() => void newTab(NEW_ITEMS[+ev.key - 1].kind))(); }
+        if (/^[1-4]$/.test(ev.key)) { ev.preventDefault(); run(() => void newTab(NEW_ITEMS[+ev.key - 1].kind))(); }
         if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); moveFocus(menu.current!, '.nm-item, .nm-line, .chip', ev.key === 'ArrowDown' ? 1 : -1); }
       }}>
       <div className="nm-head">New in {useTabs.getState().project?.title ?? 'this project'}</div>

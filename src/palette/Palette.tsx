@@ -122,7 +122,7 @@ export function Palette() {
   return (
     <div id="palette" className="pal" ref={ref} aria-label="Add to the diagram">
       <div className="pal-head">
-        <span className="pal-title">{diagram(useEditor.getState().open.kind).kind === 'sequence' ? 'Tools' : 'Components'}</span>
+        <span className="pal-title">{{ sequence: 'Tools', freeform: 'Shapes' }[diagram(useEditor.getState().open.kind).kind as string] ?? 'Components'}</span>
         <button type="button" className="pal-min" id="palClose" title="Collapse" aria-label="Collapse the palette" onClick={() => setPaletteOpen(false)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
         </button>

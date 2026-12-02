@@ -3,7 +3,7 @@
  * menu) talks to the open diagram only through this, so adding a kind means adding one folder.
  */
 import type { ComponentType } from 'react';
-import type { DiagramKind, DiagramFile, SequenceFile, ClassFile } from '../domain/document';
+import type { DiagramKind, DiagramFile, SequenceFile, ClassFile, FreeformFile } from '../domain/document';
 import type { DocOf, Meta, Selection } from '../store/editor';
 import type { Box, Point } from '../store/viewport';
 import type { PaletteSection } from '../palette/types';
@@ -68,4 +68,4 @@ export interface MadeFrom {
   /** Other diagrams that can be made (e.g. a class diagram from a database's tables). */
   extra: { label: string; run(): void }[];
 }
-export type AnyFile = DiagramFile | SequenceFile | ClassFile;
+export type AnyFile = DiagramFile | SequenceFile | ClassFile | FreeformFile;

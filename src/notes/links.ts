@@ -21,10 +21,11 @@ export function linkTargets(): LinkTarget[] {
     }
     case 'sequence': return (open.doc as SeqDoc).participants.map(p => ({ kind: 'part', id: p.id, name: p.name || p.id, sub: 'Lifeline' }));
     case 'class': return (open.doc as ClassDoc).classes.map(c => ({ kind: 'class', id: c.name, name: c.name, sub: c.kind }));
+    case 'freeform': return open.doc.shapes.filter(s => s.label).map(s => ({ kind: 'shape', id: s.id, name: s.label!, sub: 'Shape' }));
   }
 }
 
-const KINDS: Record<string, SelectionType> = { node: 'node', container: 'container', part: 'part', class: 'class', edge: 'edge', rel: 'rel' };
+const KINDS: Record<string, SelectionType> = { node: 'node', container: 'container', part: 'part', class: 'class', edge: 'edge', rel: 'rel', shape: 'shape' };
 
 /** Clicking a `@` link selects what it points at (and brings it into view), when it's in this diagram. */
 export function openItem(kind: string, id: string) {

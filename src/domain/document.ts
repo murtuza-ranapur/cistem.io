@@ -14,10 +14,11 @@ import { adopt, isPaletteColor, customWidth, edgeCalls, qty, type Doc, type Node
 import { sanitizeSeq, type SeqDoc } from './seq';
 import { sanitizeCls, type ClassDoc } from './cls';
 import { itemNotes, noteToFile, sanitizeNotes, type CanvasNote, type NoteFile } from './notes';
+import { freeModel, readFreeModel, type FreeDoc } from './freeform';
 
 export const FORMAT_VERSION = 4;
-export type DiagramKind = 'system' | 'sequence' | 'class';
-export const KINDS_OF_DIAGRAM: DiagramKind[] = ['system', 'sequence', 'class'];
+export type DiagramKind = 'system' | 'sequence' | 'class' | 'freeform';
+export const KINDS_OF_DIAGRAM: DiagramKind[] = ['system', 'sequence', 'class', 'freeform'];
 
 export interface DiagramFile {
   version: number;
@@ -94,13 +95,35 @@ export function clsToFile(c: ClassDoc, meta?: Partial<DiagramFile['meta']>): Cla
     layout: { positions, ...notesParts(c.notes).layout },
   };
 }
+/** A free-form diagram on disk. `model` is the canvas as the core model saves it; it carries its own format version. */
+export interface FreeformFile {
+  version: number;
+  kind: 'freeform';
+  meta: DiagramFile['meta'];
+  model: Record<string, unknown>;
+  layout: { notes?: NoteFile['layout'] };
+}
+export function freeToFile(doc: FreeDoc, meta?: Partial<DiagramFile['meta']>): FreeformFile {
+  const now = new Date().toISOString(), notes = notesParts(doc.notes);
+  return {
+    version: FORMAT_VERSION, kind: 'freeform',
+    meta: { title: meta?.title ?? 'Untitled free-form', created: meta?.created ?? now, updated: now, ...(meta?.tags ? { tags: meta.tags } : {}) },
+    model: { ...freeModel(doc), ...notes.model },
+    layout: { ...notes.layout },
+  };
+}
 export type Loaded =
+  | { kind: 'freeform'; free: FreeDoc; meta: DiagramFile['meta'] }
   | { kind: 'class'; cls: ClassDoc; meta: DiagramFile['meta'] }
   | { kind: 'system'; doc: Doc; meta: DiagramFile['meta'] }
   | { kind: 'sequence'; seq: SeqDoc; meta: DiagramFile['meta'] };
 /** Read a file of any kind and version. */
 export function readAny(input: unknown): Loaded {
   const d: any = input;
+  if (d && typeof d === 'object' && d.kind === 'freeform') {
+    if (typeof d.version === 'number' && d.version > FORMAT_VERSION) throw new Error(`Document version ${d.version} is newer than this app understands (${FORMAT_VERSION})`);
+    return { kind: 'freeform', free: withNotes(readFreeModel(d.model), d), meta: cleanMeta(d.meta, 'Untitled free-form') };
+  }
   if (d && typeof d === 'object' && d.kind === 'class') {
     if (typeof d.version === 'number' && d.version > FORMAT_VERSION) throw new Error(`Document version ${d.version} is newer than this app understands (${FORMAT_VERSION})`);
     const m = d.model ?? {};
@@ -131,7 +154,7 @@ export function cleanMeta(raw: unknown, fallback: string): DiagramFile['meta'] {
     ...(Array.isArray(m.tags) ? { tags: m.tags.filter(t => typeof t === 'string') } : {}),
   };
 }
-export function kindOfFile(input: unknown): DiagramKind { const k = (input as any)?.kind; return k === 'sequence' || k === 'class' ? k : 'system'; }
+export function kindOfFile(input: unknown): DiagramKind { const k = (input as any)?.kind; return k === 'sequence' || k === 'class' || k === 'freeform' ? k : 'system'; }
 
 /** Accepts any version this app has ever written and returns an editor Doc. */
 export function fromFile(input: unknown): { doc: Doc; meta: DiagramFile['meta'] } {

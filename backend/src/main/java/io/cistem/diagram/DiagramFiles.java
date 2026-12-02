@@ -67,6 +67,9 @@ public final class DiagramFiles {
                 array(model, "participants"); array(model, "rows");
                 object(file, "layout");
             }
+            // a free-form model is a canvas of the new core model; it carries its own format version, and the
+            // browser upgrades it. The server stores it as it is.
+            case "freeform" -> { object(file, "model"); object(file, "layout"); }
             default -> Migrate.toCurrent(file);
         }
         return file;
