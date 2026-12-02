@@ -8,7 +8,7 @@ import { freeToFile } from '../../domain/document';
 import { primary } from '../../store/editor';
 import { hasMod } from '../../lib/browser';
 import type { DiagramModule } from '../types';
-import { copy, duplicate, nudge, paste, remove, selectAll, startLabel } from './actions';
+import { copy, duplicate, groupSelected, nudge, paste, pickedFromGroup, remove, selectAll, selectGroupOf, startLabel, ungroupSelected } from './actions';
 import { boxOfShape, freeBounds } from './model';
 import { Canvas } from './Canvas';
 import { Panel } from './Panel';
@@ -17,6 +17,10 @@ import { usePalette } from './Rail';
 function keydown(ev: KeyboardEvent): boolean {
   const id = primary('shape');
   if (ev.key === 'Enter' && id) { startLabel(id); return true; }
+  // ⌘G groups, ⇧⌘G ungroups
+  if (hasMod(ev) && ev.key.toLowerCase() === 'g') return ev.shiftKey ? ungroupSelected() : groupSelected();
+  // Escape from a member picked out of a group goes back to the group
+  if (ev.key === 'Escape' && id && pickedFromGroup()) { selectGroupOf(id); return true; }
   if (hasMod(ev) || ev.altKey) return false;
   const step = ev.shiftKey ? 32 : 8;
   const dirs: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };

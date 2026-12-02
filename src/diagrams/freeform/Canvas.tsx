@@ -17,11 +17,21 @@ export function Canvas() {
   const drawing = useFreeUi(s => s.drawing);
   const hover = useFreeUi(s => s.hover);
   const dropInto = useFreeUi(s => s.dropInto);
+  const marquee = useFreeUi(s => s.marquee), hold = useFreeUi(s => s.hold);
   const g = useGestures();
   // where everything is drawn: worked out from the document, never stored
   const boxes = useMemo(() => boxesOf(d), [d]);
-  // handles on the one selected line
+  // handles on the one selected shape or line
   const picked = selection?.type === 'shape' && selection.ids.length === 1 ? findShape(d, selection.ids[0]) : undefined;
+  // a dashed outline round the group of what is selected: the whole group, or the one a member was picked out of
+  const groupBox = useMemo(() => {
+    const first = selection?.type === 'shape' ? findShape(d, selection.ids[0]) : undefined;
+    if (!first?.groupId) return null;
+    const members = d.shapes.filter(s => s.groupId === first.groupId).map(s => boxes.get(s.id)).filter((b): b is NonNullable<typeof b> => !!b);
+    if (members.length < 2) return null;
+    const x = Math.min(...members.map(b => b.x)), y = Math.min(...members.map(b => b.y));
+    return { x, y, width: Math.max(...members.map(b => b.x + b.width)) - x, height: Math.max(...members.map(b => b.y + b.height)) - y };
+  }, [d, boxes, selection]);
 
   return (
     <>
@@ -41,6 +51,9 @@ export function Canvas() {
         })}
         {picked && isLine(picked) && <LineHandles points={pointsOf(d, picked, boxes)} k={k} />}
         {picked && !isLine(picked) && !drawing && !dropInto && boxes.get(picked.id) && <ResizeHandles box={boxes.get(picked.id)!} k={k} />}
+        {groupBox && <rect className={'ff-group' + (picked ? ' picked' : '')} x={groupBox.x - 6 / k} y={groupBox.y - 6 / k} width={groupBox.width + 12 / k} height={groupBox.height + 12 / k} />}
+        {hold && !marquee && <circle className="hold-ring" cx={hold.x} cy={hold.y} r={10 / k} />}
+        {marquee && <rect className="marquee" x={marquee.x} y={marquee.y} width={marquee.width} height={marquee.height} />}
         {drawing && <line className="ff-ghost" x1={drawing.from.x} y1={drawing.from.y} x2={drawing.to.x} y2={drawing.to.y} markerEnd="url(#ffArrow)" />}
       </Surface>
       {!d.shapes.length && (
