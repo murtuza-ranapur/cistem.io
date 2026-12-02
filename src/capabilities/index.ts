@@ -1,7 +1,7 @@
 /**
  * The capabilities: every type a property can have, by name. This is the mapping from a type's name to what
- * it can do. Here that is only the plain part the core needs (is this value acceptable?); each one gains its
- * editor when the app starts using them.
+ * it can do. Here that is only the plain part the core needs (the schema a value must fit); each one gains its
+ * editor when the app starts using them. A new type is a new file here, added to this list.
  */
 import type { Capabilities } from '../core/properties';
 import { text } from './text';

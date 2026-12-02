@@ -2,9 +2,10 @@
  * Properties: a kind of shape says which properties it has (the schema); each shape holds its own values.
  *
  * The core does not know what "json" or "avro" means. It knows a property's type by name only, and asks a
- * Capability whether a value is acceptable. Capabilities live in src/capabilities; adding one adds a type every
+ * Capability for the schema its values must fit. Capabilities live in src/capabilities; adding one adds a type every
  * kind of shape can use.
  */
+import * as z from 'zod';
 import type { Definitions, Project, PropertyDefinition, Shape, ShapeDefinition } from './model';
 
 /** The part of a capability the core needs. (Its editor is the app's business.) */
@@ -12,7 +13,8 @@ export interface Capability {
   type: string;
   /** What a value of this type is, for a sentence: "a number", "text". */
   called: string;
-  accepts(value: unknown): boolean;
+  /** What a value of this type must look like. Also exported as JSON Schema, so the server checks the same. */
+  schema: z.ZodType;
 }
 export type Capabilities = Readonly<Record<string, Capability>>;
 
@@ -53,7 +55,7 @@ function brokenValue(property: PropertyDefinition, value: unknown, where: string
 function brokenOne(property: PropertyDefinition, value: unknown, where: string, capabilities: Capabilities): string[] {
   if (property.type !== GROUP) {
     const capability = capabilities[property.type];
-    return capability && !capability.accepts(value) ? [`${where} must be ${capability.called}`] : [];
+    return capability && !capability.schema.safeParse(value).success ? [`${where} must be ${capability.called}`] : [];
   }
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return [`${where} must have named parts`];
   return Object.entries(value).flatMap(([part, inner]) => {
@@ -78,6 +80,18 @@ export function brokenSchema(definition: ShapeDefinition, capabilities: Capabili
     return broken;
   };
   return check(definition.properties, '');
+}
+
+/**
+ * The schema of a kind's property values, built from its property definitions and the capabilities: what a
+ * shape of this kind may hold. Exported as JSON Schema, it tells Claude's tools what each property takes.
+ */
+export function propertiesSchema(definition: ShapeDefinition, capabilities: Capabilities): z.ZodType {
+  const one = (p: PropertyDefinition): z.ZodType => {
+    const value = p.type === GROUP ? z.strictObject(Object.fromEntries(p.fields.map(f => [f.name, one(f).optional()]))) : capabilities[p.type]?.schema ?? z.unknown();
+    return p.many ? z.array(value) : value;
+  };
+  return z.strictObject(Object.fromEntries(definition.properties.map(p => [p.name, one(p).optional()])));
 }
 
 const article = (name: string) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name.toLowerCase()}`;
