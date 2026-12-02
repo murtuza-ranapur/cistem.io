@@ -5,7 +5,7 @@
  * lets the same edit come from the mouse, from Claude or over the network. How a command changes a canvas
  * lives here, one function per command.
  */
-import type { Canvas, Connection, ConnectorShape, Point, Shape, Size } from './model';
+import type { Canvas, Connection, ConnectorShape, Point, Reference, Shape, Size } from './model';
 import { insideOf, isLine, movesWith, shapeById } from './model';
 import { endPoint, type LineEnd } from './geometry';
 
@@ -26,6 +26,13 @@ type Apply = (canvas: Canvas, edit: Edit) => void;
 const target = (canvas: Canvas, edit: Edit) => {
   const shape = edit.shapeId === undefined ? undefined : shapeById(canvas, edit.shapeId);
   if (!shape) throw new Refused(`there is no shape called "${edit.shapeId}"`);
+  return shape;
+};
+
+/** A shape that stands for another shows that shape's label, logo and properties, so they cannot be changed here. */
+const own = (canvas: Canvas, edit: Edit, what: string): Shape => {
+  const shape = target(canvas, edit);
+  if (shape.reference) throw new Refused(`"${shape.id}" stands for "${shape.reference.shapeId}", so its ${what} changed there`);
   return shape;
 };
 
@@ -84,10 +91,34 @@ const commands: Record<string, Apply> = {
   },
   /** Set one property of a shape. A value of null clears it, so the kind's default shows again. */
   setProperty(canvas, edit) {
-    const shape = target(canvas, edit), { name, value } = edit.values as { name: string; value: unknown };
+    const shape = own(canvas, edit, 'properties are'), { name, value } = edit.values as { name: string; value: unknown };
     const properties = { ...shape.properties };
     if (value === null || value === undefined) delete properties[name]; else properties[name] = value;
     if (Object.keys(properties).length) shape.properties = properties; else delete shape.properties;
+  },
+  /** Give a shape its own logo, or (null) go back to its kind's. */
+  setLogo(canvas, edit) {
+    const shape = own(canvas, edit, 'logo is'), { logo } = edit.values as { logo: string | null };
+    if (logo === null) delete shape.logo; else shape.logo = logo;
+  },
+  /** Point a shape at another one. Its own label, logo and properties are kept but not shown while it does. */
+  setReference(canvas, edit) {
+    const shape = target(canvas, edit), { reference } = edit.values as { reference: Reference };
+    shape.reference = { canvasId: reference.canvasId, shapeId: reference.shapeId, ...(reference.lastSeen && { lastSeen: reference.lastSeen }) };
+  },
+  /**
+   * Stop standing for another shape. The shape keeps what it last saw: the label and logo always, and the
+   * properties when it is the same kind of shape as its target (another kind's properties would not fit it).
+   */
+  unlink(canvas, edit) {
+    const shape = target(canvas, edit), last = shape.reference?.lastSeen;
+    if (!shape.reference) throw new Refused(`"${shape.id}" does not stand for another shape`);
+    delete shape.reference;
+    if (!last) return;
+    if (last.label !== undefined) shape.label = last.label; else delete shape.label;
+    const { keepLogo } = edit.values as { keepLogo?: boolean };
+    if (keepLogo && last.logo !== undefined) shape.logo = last.logo;
+    if (last.definition === shape.definition) { if (last.properties) shape.properties = { ...last.properties }; else delete shape.properties; }
   },
   /** Give several shapes one group id, so they move together. A shape already in a group leaves it for this one. */
   group(canvas, edit) {
@@ -109,7 +140,7 @@ const commands: Record<string, Apply> = {
   },
   /** Change a shape's label. An empty label removes it. */
   setLabel(canvas, edit) {
-    const shape = target(canvas, edit), { label } = edit.values as { label: string };
+    const shape = own(canvas, edit, 'label is'), { label } = edit.values as { label: string };
     if (label === '') delete shape.label; else shape.label = label;
   },
   resize(canvas, edit) {
@@ -193,3 +224,4 @@ export const bend = (shapeId: string, bends: Point[]): Edit => ({ command: 'setB
 export const setProperty = (shapeId: string, name: string, value: unknown): Edit => ({ command: 'setProperty', shapeId, values: { name, value } });
 export const clearProperty = (shapeId: string, name: string): Edit => ({ command: 'setProperty', shapeId, values: { name, value: null } });
 export const setLabel = (shapeId: string, label: string): Edit => ({ command: 'setLabel', shapeId, values: { label } });
+export const setLogo = (shapeId: string, logo: string | null): Edit => ({ command: 'setLogo', shapeId, values: { logo } });

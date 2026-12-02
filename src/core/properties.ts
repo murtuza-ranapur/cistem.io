@@ -5,7 +5,7 @@
  * Capability whether a value is acceptable. Capabilities live in src/capabilities; adding one adds a type every
  * kind of shape can use.
  */
-import type { Definitions, PropertyDefinition, Shape, ShapeDefinition } from './model';
+import type { Definitions, Project, PropertyDefinition, Shape, ShapeDefinition } from './model';
 
 /** The part of a capability the core needs. (Its editor is the app's business.) */
 export interface Capability {
@@ -20,6 +20,8 @@ export type Capabilities = Readonly<Record<string, Capability>>;
 export interface Catalogue {
   definitions: Definitions;
   capabilities: Capabilities;
+  /** The saved canvases, for the rules about references between them. Without it those rules are not checked. */
+  project?: Project;
 }
 
 /** A group is the one type the core understands itself: a value with named parts. */

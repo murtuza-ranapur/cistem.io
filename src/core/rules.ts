@@ -6,21 +6,27 @@
  */
 import { isLine, shapeById, type Canvas, type ConnectorShape, type Definitions, type Shape } from './model';
 import { brokenProperties, type Catalogue } from './properties';
+import { brokenReferences } from './project';
 
-export function brokenRules(canvas: Canvas, { definitions, capabilities }: Catalogue): string[] {
+export function brokenRules(canvas: Canvas, catalogue: Catalogue): string[] {
+  const { definitions, capabilities } = catalogue;
   const broken: string[] = [], seen = new Set<string>();
   for (const s of canvas.shapes) {
     if (seen.has(s.id)) broken.push(`there is already a shape called "${s.id}"`);
     seen.add(s.id);
     const definition = definitions[s.definition];
     if (!definition) broken.push(`"${s.definition}" is not a kind of shape`);
-    else broken.push(...brokenProperties(s, definition, capabilities));
+    else {
+      broken.push(...brokenProperties(s, definition, capabilities));
+      if (s.logo !== undefined && !definition.canHaveLogo) broken.push(`${/^[aeiou]/i.test(definition.name) ? 'an' : 'a'} ${definition.name.toLowerCase()} cannot have a logo`);
+    }
     if (s.size.width < 0 || s.size.height < 0) broken.push(`"${s.id}" cannot have a negative size`);
     if (s.parent !== undefined) broken.push(...containerRules(canvas, definitions, s, s.parent));
     // The list is the drawing order, so a shape listed before its container would be hidden behind it.
     if (s.parent !== undefined && seen.has(s.parent) === false && shapeById(canvas, s.parent)) broken.push(`"${s.id}" must be drawn in front of "${s.parent}", which it is inside`);
     if (isLine(s)) broken.push(...lineRules(canvas, definitions, s));
   }
+  broken.push(...brokenReferences(canvas, catalogue));
   return broken;
 }
 
