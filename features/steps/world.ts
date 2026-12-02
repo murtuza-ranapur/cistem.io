@@ -2,16 +2,20 @@
 import { setWorldConstructor, World } from '@cucumber/cucumber';
 import { openEditor, change, type Editor } from '../../src/core/editor';
 import { Refused, type Edit } from '../../src/core/edits';
-import { emptyCanvas, shapeById, type Definitions, type Shape } from '../../src/core/model';
+import { emptyCanvas, shapeById, type Definitions, type Project, type Shape } from '../../src/core/model';
+import type { Catalogue } from '../../src/core/properties';
 import { capabilities } from '../../src/capabilities';
 
 export class CoreWorld extends World {
   editor: Editor = openEditor(emptyCanvas('canvas'));
   definitions: Definitions = {};
   refusal: string | null = null;
+  project: Project = { id: 'project', name: 'Project', canvases: [] };
+
+  get catalogue(): Catalogue { return { definitions: this.definitions, capabilities, project: this.project }; }
 
   /** Apply an edit that the scenario expects to work. */
-  apply(edit: Edit) { this.editor = change(this.editor, edit, { definitions: this.definitions, capabilities }); }
+  apply(edit: Edit) { this.editor = change(this.editor, edit, this.catalogue); }
 
   /** Apply an edit that may be refused, remembering why. */
   attempt(edit: Edit) {

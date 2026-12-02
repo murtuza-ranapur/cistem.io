@@ -81,12 +81,35 @@ export interface ShapeDefinition {
   canContain: boolean;
   /** Whether a line can be attached to a shape of this kind. A sticky note says no; so does a line. */
   connectable: boolean;
+  /** Whether a shape of this kind can carry a logo, and the one it has until it is given its own. */
+  canHaveLogo: boolean;
+  defaultLogo?: string;
   /** The schema: which properties a shape of this kind has. The values are on each Shape. */
   properties: PropertyDefinition[];
 }
 
 /** The kinds a canvas may use, by id. */
 export type Definitions = Readonly<Record<string, ShapeDefinition>>;
+
+/** What a referencing shape last saw of its target: enough to go on drawing it if the target cannot be found. */
+export interface Seen {
+  /** The target's kind, so its properties can still be read with the right schema. */
+  definition: string;
+  label?: string;
+  logo?: string;
+  properties?: Record<string, unknown>;
+}
+
+/**
+ * A pointer from one shape to another, in the same canvas or a different one: a sequence participant that IS
+ * the payments-api component of the system diagram. The label, logo and properties shown come from the target.
+ */
+export interface Reference {
+  canvasId: string;
+  shapeId: string;
+  /** Kept up to date whenever the target is found; shown, with a "link missing" mark, when it is not. */
+  lastSeen?: Seen;
+}
 
 /** One thing on a canvas. `location` and `size` are what the user chose; nothing overwrites them. */
 export interface Shape {
@@ -101,6 +124,10 @@ export interface Shape {
   parent?: string;
   /** Values for this kind's properties, by name. Only what this shape sets itself: the rest come from the kind's defaults. */
   properties?: Record<string, unknown>;
+  /** An image shown on the shape, where its kind allows one. */
+  logo?: string;
+  /** Set when this shape stands for another one. Its label, logo and properties then come from that shape. */
+  reference?: Reference;
   /** Shapes with the same groupId move together. One group per shape; a group is nothing more than this id. */
   groupId?: string;
 }
@@ -161,4 +188,12 @@ export function movesWith(canvas: Canvas, id: string): Shape[] {
   if (!shape) return [];
   const together = shape.groupId === undefined ? [shape] : canvas.shapes.filter(s => s.groupId === shape.groupId);
   return [...new Set(together.flatMap(s => [s, ...insideOf(canvas, s.id)]))];
+}
+
+/** Everything saved: a named set of canvases. An open canvas is edited as a working copy and saved back here. */
+export interface Project {
+  id: string;
+  name: string;
+  /** The last saved version of each canvas. References between canvases are followed through these. */
+  canvases: Canvas[];
 }

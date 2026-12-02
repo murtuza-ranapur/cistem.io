@@ -6,7 +6,7 @@ import type { ShapeDefinition } from '../core/model';
 import { arc, area, at, close, curve, inset, line, move, path } from './outline';
 
 const plain = (id: string, name: string, outline: ShapeDefinition['outline'], more: Partial<ShapeDefinition> = {}): ShapeDefinition =>
-  ({ id, version: 1, name, outline, contentArea: inset(8), canContain: false, connectable: true, properties: [], ...more });
+  ({ id, version: 1, name, outline, contentArea: inset(8), canContain: false, connectable: true, canHaveLogo: false, properties: [], ...more });
 
 export const rectangle = plain('rectangle', 'Rectangle', path(move(0, 0), line(1, 0), line(1, 1), line(0, 1), close()));
 
