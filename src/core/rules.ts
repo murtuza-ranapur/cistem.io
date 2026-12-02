@@ -5,13 +5,16 @@
  * Each rule returns a sentence a person can read; an empty list means the canvas is valid.
  */
 import { isLine, shapeById, type Canvas, type ConnectorShape, type Definitions, type Shape } from './model';
+import { brokenProperties, type Catalogue } from './properties';
 
-export function brokenRules(canvas: Canvas, definitions: Definitions): string[] {
+export function brokenRules(canvas: Canvas, { definitions, capabilities }: Catalogue): string[] {
   const broken: string[] = [], seen = new Set<string>();
   for (const s of canvas.shapes) {
     if (seen.has(s.id)) broken.push(`there is already a shape called "${s.id}"`);
     seen.add(s.id);
-    if (!definitions[s.definition]) broken.push(`"${s.definition}" is not a kind of shape`);
+    const definition = definitions[s.definition];
+    if (!definition) broken.push(`"${s.definition}" is not a kind of shape`);
+    else broken.push(...brokenProperties(s, definition, capabilities));
     if (s.size.width < 0 || s.size.height < 0) broken.push(`"${s.id}" cannot have a negative size`);
     if (s.parent !== undefined) broken.push(...containerRules(canvas, definitions, s, s.parent));
     // The list is the drawing order, so a shape listed before its container would be hidden behind it.

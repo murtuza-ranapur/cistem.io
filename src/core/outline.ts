@@ -5,6 +5,7 @@
  * size and its properties. The result is plain numbers on the canvas, and can be written as SVG path data.
  */
 import type { Measure, Path, PathStep, Point, Shape, ShapeDefinition, Size } from './model';
+import { propertyValue } from './properties';
 
 /** One step with its Measures worked out. Radii for an arc, control points for a curve. */
 export interface DrawnStep {
@@ -15,20 +16,17 @@ export interface DrawnStep {
   clockwise?: boolean;
 }
 
-const numberProperty = (shape: Shape, name: string): number => {
-  const v = shape.properties?.[name];
-  return typeof v === 'number' ? v : 0;
-};
-
 /** A Measure along one axis of a shape, as a distance from the shape's own corner. */
-export function measure(m: Measure, extent: number, shape: Shape): number {
-  return m.fraction * extent + m.offset + (m.offsetFrom === undefined ? 0 : (m.offsetTimes ?? 1) * numberProperty(shape, m.offsetFrom));
+export function measure(m: Measure, extent: number, shape: Shape, definition?: ShapeDefinition): number {
+  if (m.offsetFrom === undefined) return m.fraction * extent + m.offset;
+  const value = propertyValue(shape, definition, m.offsetFrom);
+  return m.fraction * extent + m.offset + (m.offsetTimes ?? 1) * (typeof value === 'number' ? value : 0);
 }
 
 /** The outline of one shape, on the canvas. */
 export function drawnOutline(shape: Shape, definition: ShapeDefinition): DrawnStep[] {
   const { x: left, y: top } = shape.location, { width, height } = shape.size;
-  const across = (m: Measure) => measure(m, width, shape), down = (m: Measure) => measure(m, height, shape);
+  const across = (m: Measure) => measure(m, width, shape, definition), down = (m: Measure) => measure(m, height, shape, definition);
   return definition.outline.steps.map((step): DrawnStep => {
     const to = { x: left + across(step.x), y: top + down(step.y) }, c = step.controls;
     if (step.kind === 'curve') return { kind: 'curve', to, controls: [{ x: left + across(c[0]), y: top + down(c[1]) }, { x: left + across(c[2]), y: top + down(c[3]) }] };

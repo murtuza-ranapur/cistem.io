@@ -59,10 +59,9 @@ Feature: Outlines
       Then the outline of "Card" starts at 20, 0
       And the outline of "Card" includes "A 20 20 0 0 1 120 20"
 
-    Scenario: With no radius the corners are square
-      # Properties get default values in the next part; until then a missing number counts as 0.
+    Scenario: A rounded box that sets no radius has the kind's default, 10
       Given a "rounded-box" called "Card" at 0, 0
-      Then the outline of "Card" starts at 0, 0
+      Then the outline of "Card" starts at 10, 0
 
     Scenario: A cylinder is two pieces: the body and the front of the rim
       Given a "cylinder" called "Orders DB" at 0, 0
