@@ -8,8 +8,12 @@
  * a migration is added here; an older file is upgraded one step at a time as it is opened. Anything in a file
  * that this version does not know about is kept and written back, so opening a newer file's extras in an older
  * app does not destroy them.
+ *
+ * After upgrading, the file is checked against the canvas schema (src/core/schema.ts). A file that doesn't fit
+ * is refused with a sentence that says which shape and which field.
  */
 import { FORMAT_VERSION, type Canvas } from './model';
+import { canvas as canvasSchema, problem } from './schema';
 import { Refused } from './edits';
 import { brokenRules } from './rules';
 import type { Catalogue } from './properties';
@@ -55,6 +59,8 @@ export function load(text: string, catalogue: Catalogue, { current = FORMAT_VERS
   }
   if (written < current) notes.push(`upgraded from format ${written} to ${current}`);
   if (!Array.isArray(file.shapes) || typeof file.id !== 'string') throw new Refused('this is not a cistem canvas file');
+  const checked = canvasSchema.safeParse(file);
+  if (!checked.success) throw new Refused(`this file is damaged: ${problem(checked.error, path => named(file, path))}`);
 
   // `kinds` belongs to the file, not the canvas: it is worked out again on every save
   const { kinds, ...canvas } = file as unknown as CanvasFile;
@@ -64,4 +70,11 @@ export function load(text: string, catalogue: Catalogue, { current = FORMAT_VERS
   }
   notes.push(...new Set(brokenRules(canvas, catalogue)));
   return { canvas, notes };
+}
+
+/** A shape in a file is named by its id when it has one: `shape "Orders"`, else by its place: `shape 3`. */
+function named(file: Record<string, unknown>, path: PropertyKey[]): { where: string; rest: PropertyKey[] } {
+  if (path[0] !== 'shapes' || typeof path[1] !== 'number') return { where: '', rest: path };
+  const id = (file.shapes as { id?: unknown }[])[path[1]]?.id;
+  return { where: typeof id === 'string' ? `shape "${id}"` : `shape ${path[1] + 1}`, rest: path.slice(2) };
 }
