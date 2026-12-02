@@ -7,10 +7,12 @@
 import { isLine, shapeById, type Canvas, type ConnectorShape, type Definitions, type Shape } from './model';
 import { brokenProperties, type Catalogue } from './properties';
 import { brokenReferences } from './project';
+import { brokenStyle, canvasStyleFields, styleFields } from './style';
 
 export function brokenRules(canvas: Canvas, catalogue: Catalogue): string[] {
-  const { definitions, capabilities } = catalogue;
+  const { definitions, capabilities, styles } = catalogue;
   const broken: string[] = [], seen = new Set<string>();
+  if (styles) broken.push(...brokenStyle(canvas.style, canvasStyleFields(styles), 'the canvas', styles));
   for (const s of canvas.shapes) {
     if (seen.has(s.id)) broken.push(`there is already a shape called "${s.id}"`);
     seen.add(s.id);
@@ -18,6 +20,7 @@ export function brokenRules(canvas: Canvas, catalogue: Catalogue): string[] {
     if (!definition) broken.push(`"${s.definition}" is not a kind of shape`);
     else {
       broken.push(...brokenProperties(s, definition, capabilities));
+      if (styles) broken.push(...brokenStyle(s.style, styleFields(definition, styles), `"${s.id}"`, styles));
       if (s.logo !== undefined && !definition.canHaveLogo) broken.push(`${/^[aeiou]/i.test(definition.name) ? 'an' : 'a'} ${definition.name.toLowerCase()} cannot have a logo`);
     }
     if (s.size.width < 0 || s.size.height < 0) broken.push(`"${s.id}" cannot have a negative size`);

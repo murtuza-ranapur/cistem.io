@@ -5,6 +5,7 @@
  */
 import { emptyCanvas, type Canvas } from '../core/model';
 import type { Catalogue } from '../core/properties';
+import { styles } from '../styles';
 import { load, save } from '../core/file';
 import { Refused } from '../core/edits';
 import { capabilities } from '../capabilities';
@@ -15,7 +16,7 @@ import type { CanvasNote } from './notes';
 export type FreeDoc = Canvas & { notes?: CanvasNote[] };
 
 /** The kinds of shape free-form offers, and the types their properties can have. */
-export const catalogue: Catalogue = { definitions: Object.fromEntries(plainShapes.map(d => [d.id, d])), capabilities };
+export const catalogue: Catalogue = { definitions: Object.fromEntries(plainShapes.map(d => [d.id, d])), capabilities, styles };
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 export const blankFree = (): FreeDoc => emptyCanvas('canvas-' + newId());

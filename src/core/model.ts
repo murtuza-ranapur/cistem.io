@@ -86,6 +86,10 @@ export interface ShapeDefinition {
   defaultLogo?: string;
   /** The schema: which properties a shape of this kind has. The values are on each Shape. */
   properties: PropertyDefinition[];
+  /** The style sets this kind takes besides "common" (fill, line). */
+  styleSets?: string[];
+  /** This kind's own style defaults: a sticky note is amber. Above the canvas's, below the shape's own. */
+  defaultStyle?: Record<string, unknown>;
 }
 
 /** The kinds a canvas may use, by id. */
@@ -130,6 +134,8 @@ export interface Shape {
   reference?: Reference;
   /** Shapes with the same groupId move together. One group per shape; a group is nothing more than this id. */
   groupId?: string;
+  /** Only the style fields set on this shape; the rest are inherited (see core/style.ts). Never from a reference. */
+  style?: Record<string, unknown>;
 }
 
 export type Surface = 'left' | 'right' | 'top' | 'bottom';
@@ -161,6 +167,8 @@ export interface Canvas {
   id: string;
   /** Which shape of this model wrote the canvas. Not an undo version: those live in the Editor. */
   formatVersion: number;
+  /** The canvas's own style (its background) and defaults for its shapes; only what was set. */
+  style?: Record<string, unknown>;
   /** In drawing order: the last shape is on top. */
   shapes: Shape[];
 }
