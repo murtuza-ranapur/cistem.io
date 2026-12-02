@@ -60,6 +60,13 @@ Feature: Shapes inside other shapes
     And "Subnet" is at 140, 40
     And "API" is at 160, 60
 
+  Scenario: Resizing a container from its left edge leaves what is inside it where it is
+    Given an "environment" called "AWS" at 0, 0
+    And a "rectangle" called "API" at 40, 40 inside "AWS"
+    When I resize "AWS" to 300 by 200, starting at -100, 0
+    Then "AWS" is at -100, 0
+    And "API" is at 40, 40
+
   Scenario: Undoing a container's move puts everything back
     Given an "environment" called "AWS" at 0, 0
     And a "rectangle" called "API" at 40, 40 inside "AWS"

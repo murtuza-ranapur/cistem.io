@@ -879,3 +879,7 @@ body.pal-dragging,body.pal-dragging *{cursor:grabbing!important;user-select:none
 .ff-handles circle{stroke:var(--sel);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .ff-end,.ff-bend{fill:var(--panel);cursor:move}
 .ff-add-bend{fill:var(--sel);fill-opacity:.35;cursor:copy}
+.ff-resize rect{fill:var(--panel);stroke:var(--sel);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.ff-resize .h-nw,.ff-resize .h-se{cursor:nwse-resize}.ff-resize .h-ne,.ff-resize .h-sw{cursor:nesw-resize}
+.ff-resize .h-n,.ff-resize .h-s{cursor:ns-resize}.ff-resize .h-e,.ff-resize .h-w{cursor:ew-resize}
+.ff-shape.holds.target .ff-body{fill-opacity:.7;stroke:var(--sel);stroke-dasharray:none}

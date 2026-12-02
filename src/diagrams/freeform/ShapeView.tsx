@@ -40,7 +40,25 @@ const SIDES: [Surface, number, number][] = [['top', 0.5, 0], ['right', 1, 0.5], 
  * Drawn above everything, so a line already attached to a side never hides its dot.
  */
 export function Ports({ id, box, k }: { id: string; box: Box; k: number }) {
-  return <g className="ff-ports">{SIDES.map(([side, fx, fy]) => <circle key={side} className="ff-port" data-port={`${id}:${side}`} cx={box.x + box.width * fx} cy={box.y + box.height * fy} r={5 / k} />)}</g>;
+  // a little outside each side, so they never sit on a resize handle; the line still starts on the side itself
+  const out = 14 / k;
+  return <g className="ff-ports">{SIDES.map(([side, fx, fy]) => <circle key={side} className="ff-port" data-port={`${id}:${side}`}
+    cx={box.x + box.width * fx + (fx === 0 ? -out : fx === 1 ? out : 0)} cy={box.y + box.height * fy + (fy === 0 ? -out : fy === 1 ? out : 0)} r={5 / k} />)}</g>;
+}
+
+/** The eight handles a selected shape is resized by. Their names are compass points: nw is the top-left corner. */
+export const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const;
+export type Handle = typeof HANDLES[number];
+export function ResizeHandles({ box, k }: { box: Box; k: number }) {
+  const size = 8 / k;
+  return (
+    <g className="ff-resize">
+      {HANDLES.map(h => {
+        const x = box.x + box.width * (h.includes('w') ? 0 : h.includes('e') ? 1 : 0.5), y = box.y + box.height * (h.includes('n') ? 0 : h.includes('s') ? 1 : 0.5);
+        return <rect key={h} data-resize={h} className={'h-' + h} x={x - size / 2} y={y - size / 2} width={size} height={size} />;
+      })}
+    </g>
+  );
 }
 
 /** A line: straight from point to point (start, bends, end), with its label halfway along. */

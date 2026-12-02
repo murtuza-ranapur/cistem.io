@@ -9,6 +9,8 @@ interface FreeUi {
   drawing: { from: Point; to: Point; over: string | null } | null;
   /** The shape under the pointer, whose dots are shown. */
   hover: string | null;
+  /** The frame a dragged shape would land in, lit up while dragging. */
+  dropInto: string | null;
 }
 
-export const useFreeUi = create<FreeUi>(() => ({ editing: null, drawing: null, hover: null }));
+export const useFreeUi = create<FreeUi>(() => ({ editing: null, drawing: null, hover: null, dropInto: null }));

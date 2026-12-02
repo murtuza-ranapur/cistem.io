@@ -2,7 +2,7 @@
  * How the app sees a free-form canvas: where each shape is drawn, and how big its label is.
  * Everything here is worked out from the document; nothing is stored.
  */
-import { drawnBoxes, type Measurer } from '../../core/box';
+import { containerAt, drawnBoxes, type Measurer } from '../../core/box';
 import { isLine, type Box as DrawnBox, type ConnectorShape, type Point, type Shape, type Surface } from '../../core/model';
 import { linePoints } from '../../core/geometry';
 import { catalogue, type FreeDoc } from '../../domain/freeform';
@@ -72,3 +72,10 @@ export function midpoint(points: Point[]): Point {
   }
   return points[0];
 }
+
+/**
+ * The frame a shape would land in at a point: the deepest one there. `before` should be the boxes from before a
+ * drag began (a frame grows to follow what is dragged inside it); `moving` can't be dropped into themselves.
+ */
+export const frameAt = (doc: FreeDoc, p: Point, before = boxesOf(doc), moving: ReadonlySet<string> = new Set()) =>
+  containerAt(doc, catalogue, before, p, moving);
