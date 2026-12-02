@@ -107,6 +107,11 @@ const commands: Record<string, Apply> = {
   reorder(canvas, edit) {
     restack(canvas, target(canvas, edit).id, (edit.values as { to: Layer }).to);
   },
+  /** Change a shape's label. An empty label removes it. */
+  setLabel(canvas, edit) {
+    const shape = target(canvas, edit), { label } = edit.values as { label: string };
+    if (label === '') delete shape.label; else shape.label = label;
+  },
   resize(canvas, edit) {
     const shape = target(canvas, edit), to = edit.values as { width: number; height: number };
     shape.size = { width: to.width, height: to.height };
@@ -187,3 +192,4 @@ export const free = (shapeId: string, which: LineEnd, at: Point): Edit => ({ com
 export const bend = (shapeId: string, bends: Point[]): Edit => ({ command: 'setBends', shapeId, values: { bends } });
 export const setProperty = (shapeId: string, name: string, value: unknown): Edit => ({ command: 'setProperty', shapeId, values: { name, value } });
 export const clearProperty = (shapeId: string, name: string): Edit => ({ command: 'setProperty', shapeId, values: { name, value: null } });
+export const setLabel = (shapeId: string, label: string): Edit => ({ command: 'setLabel', shapeId, values: { label } });

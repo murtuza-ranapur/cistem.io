@@ -4,14 +4,15 @@ import { add, move, resize, remove, putInside, takeOut, group, ungroup, reorder 
 import { undo, redo, openEditor } from '../../src/core/editor';
 import { emptyCanvas, shapeById } from '../../src/core/model';
 import type { CoreWorld } from './world';
+import { kind } from './kinds';
 
 Given('an empty canvas', function (this: CoreWorld) { this.editor = openEditor(emptyCanvas('canvas')); });
 
 Given('the kinds of shape {string} and {string}', function (this: CoreWorld, a: string, b: string) {
-  this.definitions = { ...this.definitions, ...Object.fromEntries([a, b].map(id => [id, { id, version: 1, name: id, outline: { steps: [] }, canContain: false, connectable: true, properties: [] }])) };
+  this.definitions = { ...this.definitions, ...Object.fromEntries([a, b].map(id => [id, kind(id)])) };
 });
 Given('the kind of shape {string}, which can contain other shapes', function (this: CoreWorld, id: string) {
-  this.definitions = { ...this.definitions, [id]: { id, version: 1, name: id, outline: { steps: [] }, canContain: true, connectable: true, properties: [] } };
+  this.definitions = { ...this.definitions, [id]: kind(id, { canContain: true }) };
 });
 
 // "Given a …" and "When I add a …" do the same thing; the first reads better when setting a scene.

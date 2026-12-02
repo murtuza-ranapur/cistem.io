@@ -35,6 +35,16 @@ export function change(editor: Editor, edit: Edit, catalogue: Catalogue): Editor
   return { current: next, past: [...editor.past, editor.current], future: [] };
 }
 
+/**
+ * Apply several edits as ONE step: a drag that moves a shape and takes it out of its container is undone
+ * in one go. If any of them is refused, none is applied.
+ */
+export function changeAll(editor: Editor, edits: Edit[], catalogue: Catalogue): Editor {
+  let next = editor;
+  for (const edit of edits) next = change(next, edit, catalogue);
+  return next.current === editor.current ? editor : { current: next.current, past: [...editor.past, editor.current], future: [] };
+}
+
 export function undo(editor: Editor): Editor {
   const previous = editor.past.at(-1);
   if (!previous) return editor;

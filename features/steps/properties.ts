@@ -5,6 +5,7 @@ import { brokenSchema, propertyValue } from '../../src/core/properties';
 import type { PropertyDefinition } from '../../src/core/model';
 import { capabilities } from '../../src/capabilities';
 import type { CoreWorld } from './world';
+import { kind } from './kinds';
 
 /** A cell of a table, as a value: 6 → a number, yes / no → true / false, anything else → text. Blank → nothing. */
 const cell = (text: string | undefined): unknown => {
@@ -19,7 +20,7 @@ const fromRows = (table: DataTable): PropertyDefinition[] => table.hashes().map(
 });
 
 Given('the kind of shape {string} with these properties:', function (this: CoreWorld, id: string, table: DataTable) {
-  this.definitions = { ...this.definitions, [id]: { id, version: 1, name: id, outline: { steps: [] }, canContain: false, connectable: true, properties: fromRows(table) } };
+  this.definitions = { ...this.definitions, [id]: kind(id, { properties: fromRows(table) }) };
 });
 Given('a(n) {string} also has a list of {string}, each with:', function (this: CoreWorld, id: string, name: string, table: DataTable) {
   const d = this.definitions[id];

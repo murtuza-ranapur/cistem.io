@@ -46,6 +46,12 @@ export interface PathStep {
 
 export interface Path { steps: PathStep[] }
 
+/** Where a shape's content (its label, or what a renderer draws) sits inside its outline: four Measures. */
+export interface ContentArea { left: Measure; top: Measure; right: Measure; bottom: Measure }
+
+/** A rectangle on the canvas. */
+export interface Box { x: number; y: number; width: number; height: number }
+
 /**
  * One property a kind of shape has: its name, and what sort of value it holds.
  * `type` names a capability (text, number, json…), which knows whether a value is acceptable and, in the app,
@@ -69,6 +75,8 @@ export interface ShapeDefinition {
   name: string;
   /** What a shape of this kind looks like, as data. Empty for a kind that is not drawn from an outline (a line). */
   outline: Path;
+  /** Where content sits inside the outline. A diamond's is the middle half; a frame's leaves room for its title. */
+  contentArea: ContentArea;
   /** Whether other shapes can be put inside a shape of this kind (an environment, a frame). */
   canContain: boolean;
   /** Whether a line can be attached to a shape of this kind. A sticky note says no; so does a line. */

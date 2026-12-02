@@ -4,6 +4,7 @@ import { connect, attach, free, bend, type LineEndValue } from '../../src/core/e
 import { endPoint, linePoints, type LineEnd } from '../../src/core/geometry';
 import { isLine, type ConnectorShape, type Point, type Surface } from '../../src/core/model';
 import type { CoreWorld } from './world';
+import { kind } from './kinds';
 
 defineParameterType({ name: 'side', regexp: /left|right|top|bottom/, transformer: s => s as Surface });
 defineParameterType({ name: 'lineEnd', regexp: /start|end/, transformer: s => s as LineEnd });
@@ -18,10 +19,10 @@ function theLine(world: CoreWorld, name: string): ConnectorShape {
 }
 
 Given('the kind of shape {string}, which cannot be connected to', function (this: CoreWorld, id: string) {
-  this.definitions = { ...this.definitions, [id]: { id, version: 1, name: id, outline: { steps: [] }, canContain: false, connectable: false, properties: [] } };
+  this.definitions = { ...this.definitions, [id]: kind(id, { connectable: false }) };
 });
 Given('the kind of line {string}', function (this: CoreWorld, id: string) {
-  this.definitions = { ...this.definitions, [id]: { id, version: 1, name: id, outline: { steps: [] }, canContain: false, connectable: false, properties: [] } };
+  this.definitions = { ...this.definitions, [id]: kind(id, { connectable: false }) };
 });
 
 // drawing: from a shape or a place, to a shape or a place. A line leaves the right side and arrives on the left unless told otherwise.
