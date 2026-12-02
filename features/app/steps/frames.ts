@@ -17,7 +17,8 @@ async function dragTo(w: AppWorld, from: { x: number; y: number }, to: { x: numb
 
 Given('a free-form diagram with:', async function (this: AppWorld, table: DataTable) {
   const rows = table.hashes(), id = (label: string) => 's' + rows.findIndex(r => r.label === label);
-  const shapes = rows.map((r, i) => ({ id: 's' + i, definition: r.kind, location: { x: +r.x, y: +r.y }, size: { width: +r.width, height: +r.height }, label: r.label, ...(r.inside && { parent: id(r.inside) }) }));
+  const shapes = rows.map((r, i) => ({ id: 's' + i, definition: r.kind, location: { x: +r.x, y: +r.y }, size: { width: +r.width, height: +r.height }, label: r.label,
+    ...(r.inside && { parent: id(r.inside) }), ...(r.group && { groupId: r.group }) }));
   const file = { version: 4, kind: 'freeform', meta: { title: 'Frames' }, layout: {}, model: { formatVersion: 1, id: 'c', shapes } };
   await this.page.goto(this.base + '/app');
   await this.page.click('#ioBtn'); await this.page.fill('#json', JSON.stringify(file)); await this.page.click('#loadJson');

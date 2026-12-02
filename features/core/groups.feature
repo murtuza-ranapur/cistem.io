@@ -28,6 +28,21 @@ Feature: Grouping shapes
     Then "Orders" is at -50, 0
     And "Paid?" is at 150, 0
 
+  Scenario: One shape of a group can be moved on its own
+    Given I group "Orders, Paid?"
+    When I move "Orders" by 10, 20 on its own
+    Then "Orders" is at 10, 20
+    And "Paid?" is at 200, 0
+    And "Orders" and "Paid?" are in the same group
+
+  Scenario: A frame moved on its own out of a group still brings what is inside it
+    Given an "environment" called "AWS" at 0, 200
+    And a "rectangle" called "API" at 40, 240 inside "AWS"
+    And I group "Orders, AWS"
+    When I move "AWS" by 100, 0 on its own
+    Then "API" is at 140, 240
+    And "Orders" is at 0, 0
+
   Scenario: Ungroup
     Given I group "Orders, Paid?"
     When I ungroup "Orders"

@@ -1,6 +1,6 @@
 /** The free-form editor's own interface state: a label being typed in place, a line being drawn. */
 import { create } from 'zustand';
-import type { Point } from '../../core/model';
+import type { Box, Point } from '../../core/model';
 
 interface FreeUi {
   /** The shape (or line) whose label is being typed. */
@@ -11,6 +11,9 @@ interface FreeUi {
   hover: string | null;
   /** The frame a dragged shape would land in, lit up while dragging. */
   dropInto: string | null;
+  /** A selection box being dragged out, and where a press-and-hold began (shown as a ring until the drag). */
+  marquee: Box | null;
+  hold: Point | null;
 }
 
-export const useFreeUi = create<FreeUi>(() => ({ editing: null, drawing: null, hover: null, dropInto: null }));
+export const useFreeUi = create<FreeUi>(() => ({ editing: null, drawing: null, hover: null, dropInto: null, marquee: null, hold: null }));

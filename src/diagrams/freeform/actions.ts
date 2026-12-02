@@ -4,9 +4,9 @@
  * refuses changes nothing and tells the user why.
  */
 import { changeAll, openEditor } from '../../core/editor';
-import { add, attach, bend, connect, free, move, putInside, remove as removeEdit, reorder, resize, setLabel, takeOut, Refused, type Edit, type Layer } from '../../core/edits';
+import { add, attach, bend, connect, free, group as groupEdit, move, putInside, remove as removeEdit, reorder, resize, setLabel, takeOut, ungroup as ungroupEdit, Refused, type Edit, type Layer } from '../../core/edits';
 import type { LineEnd } from '../../core/geometry';
-import { childrenOf, isLine, movesWith, type Box, type Point as CorePoint, type Shape, type Surface } from '../../core/model';
+import { childrenOf, insideOf, isLine, movesWith, type Box, type Point as CorePoint, type Shape, type Surface } from '../../core/model';
 import { catalogue, type FreeDoc } from '../../domain/freeform';
 import { change, select, selectedIds, selectOne } from '../../store/editor';
 import * as history from '../../store/history';
@@ -34,6 +34,45 @@ export function apply(...edits: Edit[]): boolean {
 }
 
 export const selectedShapes = (): string[] => selectedIds('shape').filter(id => !!findShape(doc(), id));
+
+// ---------- groups ----------
+/** A shape's group: every shape that shares its group id (just the shape, when it has none). */
+export function groupOf(id: string): string[] {
+  const s = findShape(doc(), id);
+  return s?.groupId === undefined ? [id] : doc().shapes.filter(x => x.groupId === s.groupId).map(x => x.id);
+}
+/** True when `ids` are exactly one whole group (of two or more). */
+export function isWholeGroup(ids: string[]): boolean {
+  if (ids.length < 2) return false;
+  const members = groupOf(ids[0]);
+  return members.length === ids.length && members.every(m => ids.includes(m));
+}
+/**
+ * True when one member of a group is selected on its own (picked out with a second click or ⌘-click). It then
+ * moves, resizes and deletes on its own; Escape goes back to its group.
+ */
+export function pickedFromGroup(ids = selectedShapes()): boolean {
+  return ids.length === 1 && findShape(doc(), ids[0])?.groupId !== undefined && groupOf(ids[0]).length > 1;
+}
+/** Select a shape's whole group, with that shape first (the panel shows it). */
+export function selectGroupOf(id: string) {
+  const members = groupOf(id);
+  select({ type: 'shape', ids: [id, ...members.filter(m => m !== id)] });
+}
+/** Group the selected shapes (two or more), and keep them selected. */
+export function groupSelected(): boolean {
+  const ids = selectedShapes(); if (ids.length < 2) return false;
+  if (isWholeGroup(ids)) return true;
+  apply(groupEdit(ids, 'g' + Math.random().toString(36).slice(2, 9)));
+  return true;
+}
+/** Ungroup every group the selection touches; the shapes stay selected. */
+export function ungroupSelected(): boolean {
+  const groups = [...new Set(selectedShapes().map(id => findShape(doc(), id)?.groupId).filter((g): g is string => g !== undefined))];
+  if (!groups.length) return false;
+  apply(...groups.map(ungroupEdit));
+  return true;
+}
 
 // ---------- adding ----------
 /** The free spot nearest the middle of the view for a box of w × h: one that touches no other shape. */
@@ -93,6 +132,8 @@ export const label = (id: string, text: string) => apply(setLabel(id, text.trim(
  * inside it, so anything one of the others brings along is not moved a second time.
  */
 export function moves(ids: string[], dx: number, dy: number): Edit[] {
+  // a member picked out of its group moves on its own
+  if (pickedFromGroup(ids)) return [move(ids[0], dx, dy, true)];
   const edits: Edit[] = [], taken = new Set<string>();
   for (const id of ids) {
     if (taken.has(id)) continue;
@@ -100,6 +141,11 @@ export function moves(ids: string[], dx: number, dy: number): Edit[] {
     for (const s of movesWith(doc(), id)) taken.add(s.id);
   }
   return edits;
+}
+/** Everything that moves when `ids` are dragged: their groups (unless one member was picked out) and what is inside them. */
+export function movingWith(ids: string[]): Set<string> {
+  const d = doc(), lead = pickedFromGroup(ids) ? ids.map(id => findShape(d, id)!).filter(Boolean) : ids.flatMap(id => movesWith(d, id));
+  return new Set(lead.flatMap(m => [m.id, ...insideOf(d, m.id).map(x => x.id)]));
 }
 export function nudge(dx: number, dy: number): boolean {
   const ids = selectedShapes(); if (!ids.length) return false;

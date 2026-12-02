@@ -30,6 +30,7 @@ When('I try to put {string} inside {string}', function (this: CoreWorld, name: s
 When('I take {string} out of its container', function (this: CoreWorld, name: string) { this.apply(takeOut(name)); });
 
 When('I move {string} by {int}, {int}', function (this: CoreWorld, name: string, dx: number, dy: number) { this.apply(move(name, dx, dy)); });
+When('I move {string} by {int}, {int} on its own', function (this: CoreWorld, name: string, dx: number, dy: number) { this.apply(move(name, dx, dy, true)); });
 When('I try to move {string} by {int}, {int}', function (this: CoreWorld, name: string, dx: number, dy: number) { this.attempt(move(name, dx, dy)); });
 
 When('I resize {string} to {int} by {int}', function (this: CoreWorld, name: string, w: number, h: number) { this.apply(resize(name, w, h)); });

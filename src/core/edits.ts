@@ -65,9 +65,10 @@ const commands: Record<string, Apply> = {
   move(canvas, edit) {
     // Every location is measured from the canvas, so what is inside a moved shape has to move with it.
     // The rest of its group moves too.
-    const shape = target(canvas, edit), by = edit.values as { dx: number; dy: number };
+    // `alone`: just this shape (and what is inside it), not the rest of its group: a member picked out of a group
+    const shape = target(canvas, edit), by = edit.values as { dx: number; dy: number; alone?: boolean };
     const shift = (p: Point): Point => ({ x: p.x + by.dx, y: p.y + by.dy });
-    const moved = new Set(movesWith(canvas, shape.id).map(s => s.id));
+    const moved = new Set((by.alone ? [shape, ...insideOf(canvas, shape.id)] : movesWith(canvas, shape.id)).map(s => s.id));
     for (const s of canvas.shapes) {
       if (!isLine(s)) { if (moved.has(s.id)) s.location = shift(s.location); continue; }
       // A line that is moved takes its free ends and bends along; its attached ends stay on their shapes.
@@ -214,7 +215,8 @@ export function applyEdit(canvas: Canvas, edit: Edit): void {
 
 // The edits, as plain records. The UI and tests build edits with these instead of spelling the records out.
 export const add = (shapeId: string, definition: string, location: Point, more: { size?: Size; label?: string; parent?: string; properties?: Record<string, unknown> } = {}): Edit => ({ command: 'add', shapeId, values: { definition, location, ...more } });
-export const move = (shapeId: string, dx: number, dy: number): Edit => ({ command: 'move', shapeId, values: { dx, dy } });
+/** Move a shape, with its group and what is inside it; `alone` leaves the rest of its group where it is. */
+export const move = (shapeId: string, dx: number, dy: number, alone = false): Edit => ({ command: 'move', shapeId, values: alone ? { dx, dy, alone } : { dx, dy } });
 export const resize = (shapeId: string, width: number, height: number, at?: Point): Edit => ({ command: 'resize', shapeId, values: { width, height, ...(at && { x: at.x, y: at.y }) } });
 /** Delete a shape. What is inside it is kept and moves up one level, unless `withContents` asks for it to go too. */
 export const remove = (shapeId: string, withContents = false): Edit => ({ command: 'delete', shapeId, values: withContents ? { withContents } : {} });

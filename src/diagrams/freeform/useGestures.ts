@@ -6,26 +6,33 @@
  *   - double-click a shape or a line to type its label; double-click a bend to remove it
  */
 import { useRef } from 'react';
-import { insideOf, isLine, movesWith, type Box, type Point, type Surface } from '../../core/model';
+import { hasMod } from '../../lib/browser';
+import { isLine, type Box, type Point, type Surface } from '../../core/model';
 import type { LineEnd } from '../../core/geometry';
-import { editor, select, makePrimary, toggleSelected, setView } from '../../store/editor';
+import { editor, select, makePrimary, setView } from '../../store/editor';
 import * as history from '../../store/history';
 import { toWorld } from '../../store/viewport';
 import { hint } from '../../store/ui';
 import { docOf } from '../shared';
-import { apply, attachEnd, drawLine, freeEnd, moves, reparent, resizeTo, selectedShapes, setBends, startLabel, stopLabel } from './actions';
+import { apply, attachEnd, drawLine, freeEnd, groupOf, isWholeGroup, moves, movingWith, reparent, resizeTo, selectGroupOf, selectedShapes, setBends, startLabel, stopLabel } from './actions';
 import { attachPoint } from '../../core/geometry';
 import { boxesOf, connectableAt, findShape, frameAt, pointsOf, sideFacing, snap } from './model';
+import { catalogue } from '../../domain/freeform';
+const catalogueKind = (id: string) => catalogue.definitions[id];
 import type { Handle } from './ShapeView';
 import { useFreeUi } from './ui';
 
 type Drag =
   | { t: 'pan'; sx: number; sy: number; vx: number; vy: number; moved: boolean }
+  /** a selection box from `origin`; `base` is what was selected before it, when adding to the selection */
+  | { t: 'marquee'; origin: Point; base: string[] }
   /**
    * `at` is where the dragged shape started; `done` is how far it has been moved so far. `before` is where
    * everything was drawn when the drag began (frames are judged by it), `moving` everything that moves along.
    */
-  | { t: 'move'; ids: string[]; sx: number; sy: number; at: Point; done: Point; moved: boolean; before: Map<string, Box>; moving: Set<string> }
+  | { t: 'move'; ids: string[]; sx: number; sy: number; at: Point; done: Point; moved: boolean; before: Map<string, Box>; moving: Set<string>;
+      /** a click (no drag) on a shape of the selected group picks this shape out of it */
+      pickOut?: string }
   | { t: 'resize'; id: string; handle: Handle; sx: number; sy: number; start: Box; moved: boolean }
   | { t: 'draw'; from: string; side: Surface; start: Point; sx: number; sy: number; moved: boolean }
   | { t: 'end'; line: string; which: LineEnd; moved: boolean }
@@ -34,8 +41,25 @@ type Drag =
 
 const shapeUnder = (p: Point, except?: string) => { const s = connectableAt(docOf('freeform'), p); return s && s.id !== except ? s : undefined; };
 
+const HOLD_MS = 350;
+
 export function useGestures() {
   const drag = useRef<Drag | null>(null);
+  const holdTimer = useRef<number>(undefined);
+
+  /** Press and hold still on empty canvas, then drag: a selection box. A quick drag still pans. */
+  const holdToSelect = (origin: Point) => {
+    clearTimeout(holdTimer.current);
+    holdTimer.current = window.setTimeout(() => {
+      const g = drag.current;
+      // on empty canvas, or on a frame's own empty space (a press on a frame that hasn't moved yet)
+      const onFrame = g?.t === 'move' && !g.moved && g.ids.length === 1 && frameAtCheck(g.ids[0]);
+      if (!g || !(g.t === 'pan' || onFrame) || g.moved) return;
+      select(null);
+      drag.current = { t: 'marquee', origin, base: [] };
+      useFreeUi.setState({ hold: origin });
+    }, HOLD_MS);
+  };
 
   const onPointerDown = (ev: React.PointerEvent<SVGSVGElement>) => {
     if (ev.button !== 0) return;
@@ -68,19 +92,31 @@ export function useGestures() {
 
     const hit = t.closest<SVGElement>('[data-shape]');
     if (hit) {
-      const id = hit.dataset.shape!;
-      if (ev.shiftKey) { toggleSelected('shape', id); return; }
-      makePrimary('shape', id);
-      const shape = findShape(docOf('freeform'), id); if (!shape) return;
+      const id = hit.dataset.shape!, doc = docOf('freeform'), shape = findShape(doc, id); if (!shape) return;
+      const members = groupOf(id), was = selectedShapes();
+      // Shift adds a shape (its whole group) to the selection, or takes it out
+      if (ev.shiftKey) {
+        const on = members.every(m => was.includes(m));
+        select({ type: 'shape', ids: on ? was.filter(x => !members.includes(x)) : [id, ...was.filter(x => !members.includes(x)), ...members.filter(m => m !== id)] });
+        return;
+      }
+      let pickOut: string | undefined;
+      if (hasMod(ev as unknown as KeyboardEvent)) select({ type: 'shape', ids: [id] });                // ⌘/Ctrl-click: straight to the shape
+      else if (members.length > 1 && isWholeGroup(was) && was.includes(id)) pickOut = id;               // its group is selected: a click picks it out
+      else if (members.length > 1 && !was.includes(id)) selectGroupOf(id);                              // first click on a grouped shape: the group
+      else makePrimary('shape', id);
       capture();
-      const doc = docOf('freeform'), ids = selectedShapes();
-      const moving = new Set(ids.flatMap(i => movesWith(doc, i).flatMap(m => [m.id, ...insideOf(doc, m.id).map(x => x.id)])));
-      drag.current = { t: 'move', ids, sx: p.x, sy: p.y, at: { ...shape.location }, done: { x: 0, y: 0 }, moved: false, before: boxesOf(doc), moving };
+      const ids = selectedShapes();
+      drag.current = { t: 'move', ids, sx: p.x, sy: p.y, at: { ...shape.location }, done: { x: 0, y: 0 }, moved: false, before: boxesOf(doc), moving: movingWith(ids), pickOut };
+      if (frameAtCheck(id)) holdToSelect(p);           // press and hold inside a frame selects what is in it, as on empty canvas
       return;
     }
     capture();
+    // Shift-drag on empty canvas: a selection box that adds to the selection
+    if (ev.shiftKey) { drag.current = { t: 'marquee', origin: p, base: selectedShapes() }; return; }
     const v = editor().view;
     drag.current = { t: 'pan', sx: ev.clientX, sy: ev.clientY, vx: v.x, vy: v.y, moved: false };
+    holdToSelect(p);
   };
 
   const onPointerMove = (ev: React.PointerEvent<SVGSVGElement>) => {
@@ -95,8 +131,14 @@ export function useGestures() {
     if (d.t === 'pan') {
       const dx = ev.clientX - d.sx, dy = ev.clientY - d.sy;
       if (!d.moved && Math.hypot(dx, dy) < 4) return;
-      d.moved = true;
+      d.moved = true; clearTimeout(holdTimer.current);
       setView({ ...editor().view, x: d.vx + dx, y: d.vy + dy });
+      return;
+    }
+    if (d.t === 'marquee') {
+      const box = { x: Math.min(d.origin.x, p.x), y: Math.min(d.origin.y, p.y), width: Math.abs(p.x - d.origin.x), height: Math.abs(p.y - d.origin.y) };
+      useFreeUi.setState({ marquee: box });
+      select({ type: 'shape', ids: [...new Set([...d.base, ...inBox(box)])] });
       return;
     }
     if (d.t === 'draw') {
@@ -132,7 +174,7 @@ export function useGestures() {
     }
     const dx = p.x - d.sx, dy = p.y - d.sy;
     if (!d.moved && Math.hypot(dx, dy) < 4 / editor().view.k) return;
-    if (!d.moved) { d.moved = true; history.begin(); }            // the whole drag is one undo step
+    if (!d.moved) { d.moved = true; clearTimeout(holdTimer.current); history.begin(); }            // the whole drag is one undo step
     // the frame it would land in, judged by where frames were before the drag
     const into = frameAt(docOf('freeform'), p, d.before, d.moving)?.id ?? null;
     if (into !== useFreeUi.getState().dropInto) useFreeUi.setState({ dropInto: into });
@@ -148,7 +190,10 @@ export function useGestures() {
     if (!d) return;
     const p = toWorld(ev.clientX, ev.clientY);
     hint(null);
+    clearTimeout(holdTimer.current);
+    if (d.t === 'marquee') { useFreeUi.setState({ marquee: null, hold: null }); return; }
     if (d.t === 'pan') { if (!d.moved) select(null); return; }
+    if (d.t === 'move' && !d.moved && d.pickOut) { select({ type: 'shape', ids: [d.pickOut] }); return; }
     if (d.t === 'draw') {
       useFreeUi.setState({ drawing: null });
       if (!d.moved) return;
@@ -216,3 +261,19 @@ function resized(b: Box, h: Handle, dx: number, dy: number, keep: boolean): Box 
   }
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
+
+/**
+ * What a selection box takes: every shape and line it touches, except a frame it doesn't wholly cover (dragging
+ * a box inside a frame shouldn't take the frame). A grouped shape brings its whole group.
+ */
+function inBox(box: Box): string[] {
+  const doc = docOf('freeform'), boxes = boxesOf(doc), hits: string[] = [];
+  for (const s of doc.shapes) {
+    const b = boxes.get(s.id); if (!b) continue;
+    const touches = b.x <= box.x + box.width && b.x + b.width >= box.x && b.y <= box.y + box.height && b.y + b.height >= box.y;
+    const covers = b.x >= box.x && b.y >= box.y && b.x + b.width <= box.x + box.width && b.y + b.height <= box.y + box.height;
+    if (frameAtCheck(s.id) ? covers : touches) hits.push(...groupOf(s.id));
+  }
+  return [...new Set(hits)];
+}
+const frameAtCheck = (id: string) => { const s = findShape(docOf('freeform'), id); return !!s && !isLine(s) && !!catalogueKind(s.definition)?.canContain; };
