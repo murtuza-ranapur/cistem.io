@@ -30,7 +30,10 @@ export const openEditor = (canvas: Canvas): Editor => ({ current: canvas, past: 
 export function change(editor: Editor, edit: Edit, catalogue: Catalogue): Editor {
   const next = produce(editor.current, draft => applyEdit(draft, edit));
   if (next === editor.current) return editor;                // nothing changed, so there is nothing to undo
-  const broken = brokenRules(next, catalogue);
+  // An edit may not make things worse. A canvas can arrive already broken (a file that uses a kind of shape this
+  // app does not have); that must not stop the user moving or deleting everything else on it.
+  const already = new Set(brokenRules(editor.current, catalogue));
+  const broken = brokenRules(next, catalogue).filter(problem => !already.has(problem));
   if (broken.length) throw new Refused(broken[0]);
   return { current: next, past: [...editor.past, editor.current], future: [] };
 }

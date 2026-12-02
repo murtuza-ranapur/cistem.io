@@ -1,0 +1,67 @@
+/**
+ * Saving and loading a canvas.
+ *
+ * A saved canvas is the canvas itself as JSON, plus `kinds`: which version of each kind of shape it was made
+ * with. Undo history is never saved.
+ *
+ * `formatVersion` says which shape of this model wrote the file. When the model changes, the number goes up and
+ * a migration is added here; an older file is upgraded one step at a time as it is opened. Anything in a file
+ * that this version does not know about is kept and written back, so opening a newer file's extras in an older
+ * app does not destroy them.
+ */
+import { FORMAT_VERSION, type Canvas } from './model';
+import { Refused } from './edits';
+import { brokenRules } from './rules';
+import type { Catalogue } from './properties';
+
+/** What is on disk: a canvas, and the version of every kind of shape it uses. */
+export interface CanvasFile extends Canvas {
+  kinds: Record<string, number>;
+}
+
+/** Upgrades a file from one format to the next. Keyed by the format it upgrades FROM. */
+export type Migrations = Readonly<Record<number, (file: Record<string, unknown>) => Record<string, unknown>>>;
+
+/** None yet: format 1 is the first. The first change to the model adds `1: file => …` here. */
+export const migrations: Migrations = {};
+
+export function save(canvas: Canvas, catalogue: Catalogue): CanvasFile {
+  const kinds: Record<string, number> = {};
+  for (const s of canvas.shapes) { const d = catalogue.definitions[s.definition]; if (d) kinds[d.id] = d.version; }
+  return { ...canvas, formatVersion: FORMAT_VERSION, kinds };
+}
+
+export interface Loaded {
+  canvas: Canvas;
+  /** Things the person opening the file should know. The canvas opens all the same. */
+  notes: string[];
+}
+
+export interface LoadOptions { current?: number; migrations?: Migrations }
+
+/** Open a saved canvas. Throws Refused when it is not a canvas this app can read at all. */
+export function load(text: string, catalogue: Catalogue, { current = FORMAT_VERSION, migrations: steps = migrations }: LoadOptions = {}): Loaded {
+  let file: Record<string, unknown>;
+  try { file = JSON.parse(text); } catch { throw new Refused('this is not a cistem canvas file'); }
+  if (typeof file !== 'object' || file === null || typeof file.formatVersion !== 'number') throw new Refused('this is not a cistem canvas file');
+
+  const written = file.formatVersion;
+  if (written > current) throw new Refused(`this file was saved by a newer cistem (format ${written}); this one reads up to format ${current}`);
+  const notes: string[] = [];
+  for (let from = written; from < current; from++) {
+    const upgrade = steps[from];
+    if (!upgrade) throw new Refused(`this file is in format ${written}, which this cistem can no longer read`);
+    file = { ...upgrade(file), formatVersion: from + 1 };
+  }
+  if (written < current) notes.push(`upgraded from format ${written} to ${current}`);
+  if (!Array.isArray(file.shapes) || typeof file.id !== 'string') throw new Refused('this is not a cistem canvas file');
+
+  // `kinds` belongs to the file, not the canvas: it is worked out again on every save
+  const { kinds, ...canvas } = file as unknown as CanvasFile;
+  for (const [id, version] of Object.entries(kinds ?? {})) {
+    const now = catalogue.definitions[id];
+    if (now && now.version !== version) notes.push(`"${now.name}" has changed since this was saved (version ${version} then, ${now.version} now)`);
+  }
+  notes.push(...new Set(brokenRules(canvas, catalogue)));
+  return { canvas, notes };
+}
