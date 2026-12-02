@@ -40,14 +40,14 @@ export function slash(pointer: { x: number; y: number } | null) {
   openQuickAdd(pointer?.x ?? st.left + st.width / 2, pointer?.y ?? st.top + st.height / 2);
 }
 
-function Tile({ it }: { it: PaletteItem }) {
+function Tile({ it, compact }: { it: PaletteItem; compact?: boolean }) {
   const dragging = useDrag(s => s.item?.key === it.key);
   return (
-    <button type="button" className={'pal-tile' + (it.active ? ' active' : '') + (it.sticky ? ' sticky' : '') + (it.place ? ' placeable' : '') + (dragging ? ' lifted' : '')}
-      title={it.about ? `${it.label}: ${it.about}` : it.label}
+    <button type="button" className={'pal-tile' + (compact ? ' compact' : '') + (it.active ? ' active' : '') + (it.sticky ? ' sticky' : '') + (it.place ? ' placeable' : '') + (dragging ? ' lifted' : '')}
+      title={compact || !it.about ? it.label : `${it.label}: ${it.about}`} aria-label={compact ? it.label : undefined}
       {...it.attrs} onPointerDown={it.place ? e => pressTile(e, it) : undefined}
       onClick={() => { if (!consumeDragClick()) use(it); }}>
-      {it.icon}<span>{it.label}</span>
+      {it.icon}{!compact && <span>{it.label}</span>}
     </button>
   );
 }
@@ -122,7 +122,7 @@ export function Palette() {
   return (
     <div id="palette" className="pal" ref={ref} aria-label="Add to the diagram">
       <div className="pal-head">
-        <span className="pal-title">{diagram(useEditor.getState().open.kind).kind === 'sequence' ? 'Tools' : 'Components'}</span>
+        <span className="pal-title">{{ sequence: 'Tools', freeform: 'Shapes' }[diagram(useEditor.getState().open.kind).kind as string] ?? 'Components'}</span>
         <button type="button" className="pal-min" id="palClose" title="Collapse" aria-label="Collapse the palette" onClick={() => setPaletteOpen(false)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
         </button>
@@ -139,7 +139,7 @@ export function Palette() {
           : sections.map(s => (
             <section key={s.title} className="pal-sec">
               <h4>{s.title}</h4>
-              <div className="pal-grid">{s.items.map(it => <Tile key={it.key} it={it} />)}</div>
+              <div className={'pal-grid' + (s.compact ? ' compact' : '')}>{s.items.map(it => <Tile key={it.key} it={it} compact={s.compact} />)}</div>
             </section>
           ))}
       </div>

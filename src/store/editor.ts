@@ -10,6 +10,7 @@ import type { Doc } from '../domain/model';
 import type { SeqDoc } from '../domain/seq';
 import type { ClassDoc } from '../domain/cls';
 import type { DiagramFile, DiagramKind } from '../domain/document';
+import type { FreeDoc } from '../domain/freeform';
 import * as history from './history';
 
 export type Meta = DiagramFile['meta'];
@@ -19,11 +20,12 @@ export interface View { x: number; y: number; k: number }
 export type OpenDoc =
   | { kind: 'system'; doc: Doc }
   | { kind: 'sequence'; doc: SeqDoc }
-  | { kind: 'class'; doc: ClassDoc };
+  | { kind: 'class'; doc: ClassDoc }
+  | { kind: 'freeform'; doc: FreeDoc };
 export type DocOf<K extends DiagramKind> = Extract<OpenDoc, { kind: K }>['doc'];
 
-/** What's selected. System: nodes, an edge or an environment. Sequence: rows or a lifeline. Class: classes or a relation. Any kind: canvas notes. */
-export type SelectionType = 'node' | 'edge' | 'container' | 'row' | 'part' | 'class' | 'rel' | 'note';
+/** What's selected. System: nodes, an edge or an environment. Sequence: rows or a lifeline. Class: classes or a relation. Free-form: shapes. Any kind: canvas notes. */
+export type SelectionType = 'node' | 'edge' | 'container' | 'row' | 'part' | 'class' | 'rel' | 'shape' | 'note';
 /** `ids[0]` is the primary item (the one the panel shows); the rest are selected alongside it. */
 export interface Selection { type: SelectionType; ids: string[] }
 
@@ -103,7 +105,7 @@ function keepSelection(sel: Selection | null, doc: OpenDoc['doc']): Selection | 
   return ids.length ? { type: sel.type, ids } : null;
 }
 function idsIn(doc: OpenDoc['doc'], type: SelectionType): Set<string> {
-  const d = doc as Partial<Doc & SeqDoc & ClassDoc>;
+  const d = doc as Partial<Doc & SeqDoc & ClassDoc> & { shapes?: { id: string }[] };
   switch (type) {
     case 'node': return new Set(d.nodes?.map(n => n.id));
     case 'edge': return new Set(d.edges?.map(e => e.id));
@@ -112,6 +114,7 @@ function idsIn(doc: OpenDoc['doc'], type: SelectionType): Set<string> {
     case 'part': return new Set(d.participants?.map(p => p.id));
     case 'class': return new Set(d.classes?.map(c => c.name));
     case 'rel': return new Set(d.relations?.map(r => r.id));
+    case 'shape': return new Set(d.shapes?.map(s => s.id));
     case 'note': return new Set(d.notes?.map(n => n.id));
   }
 }

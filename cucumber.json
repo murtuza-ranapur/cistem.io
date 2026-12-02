@@ -1,7 +1,24 @@
 {
   "default": {
-    "paths": ["features/**/*.feature"],
-    "import": ["features/steps/**/*.ts"],
-    "format": ["progress"]
+    "paths": [
+      "features/core/**/*.feature"
+    ],
+    "import": [
+      "features/steps/**/*.ts"
+    ],
+    "format": [
+      "progress"
+    ]
+  },
+  "app": {
+    "paths": [
+      "features/app/**/*.feature"
+    ],
+    "import": [
+      "features/app/steps/**/*.ts"
+    ],
+    "format": [
+      "progress"
+    ]
   }
 }

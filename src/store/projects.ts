@@ -169,7 +169,7 @@ export async function openSharedDiagram(token: string): Promise<boolean> {
     return true;
   } catch { toast('That share link no longer works', 4000); return false; }
 }
-const diagramKind = (k: string) => (k === 'sequence' || k === 'class' ? k : 'system');
+const diagramKind = (k: string) => (k === 'sequence' || k === 'class' || k === 'freeform' ? k : 'system');
 
 /** Copy what a shared link shows into a new project of your own, and open it. */
 export async function copyView() {

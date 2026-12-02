@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "types": ["bun"] },
-  "include": ["steps", "../src/core", "../src/shapes", "../src/capabilities"]
+  "include": ["steps", "app/steps", "../src/core", "../src/shapes", "../src/capabilities"]
 }
