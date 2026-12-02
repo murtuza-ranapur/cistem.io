@@ -3,9 +3,9 @@ import type { ShapeDefinition } from '../../core/model';
 import { outlinePathData } from '../../core/outline';
 import { catalogue } from '../../domain/freeform';
 import type { PaletteSection } from '../../palette/types';
-import { addShape } from './actions';
+import { addLine, addShape } from './actions';
 
-/** What the palette offers, in order. Sticky notes are already on every canvas; lines arrive with the next slice. */
+/** What the palette offers, in order, then a line. Sticky notes are already on every canvas. */
 const OFFERED: { id: string; about: string; aliases?: string[] }[] = [
   { id: 'rectangle', about: 'A plain box', aliases: ['box', 'square', 'process'] },
   { id: 'rounded-box', about: 'A box with round corners', aliases: ['rounded', 'start', 'end', 'terminator'] },
@@ -34,5 +34,11 @@ export function usePalette(): PaletteSection[] {
       place: { ...size, drop: (at: { x: number; y: number }) => addShape(o.id, at) },
       add: (at?: { x: number; y: number }) => addShape(o.id, at ? { x: at.x - size.w / 2, y: at.y - size.h / 2 } : undefined),
     }];
-  }) }];
+  }).concat([{
+    key: 'line', label: 'Line', about: 'An arrow: drag its ends onto shapes', aliases: ['arrow', 'connector', 'edge', 'link'],
+    icon: <svg className="ff-ico" viewBox="0 0 30 22" aria-hidden="true"><path d="M3 18L25 5" /><path d="M19 5h6v6" /></svg>,
+    attrs: { 'data-fftool': 'line' },
+    place: { w: 160, h: 8, drop: (at: { x: number; y: number }) => addLine({ x: at.x + 80, y: at.y }) },
+    add: (at?: { x: number; y: number }) => addLine(at),
+  }]) }];
 }

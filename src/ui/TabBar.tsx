@@ -79,7 +79,7 @@ const NEW_ITEMS: { kind: DiagramKind; title: string; sub: string }[] = [
   { kind: 'system', title: 'System', sub: 'Components with capacity, environments, load' },
   { kind: 'sequence', title: 'Sequence', sub: 'Who calls whom, in order — drag between lifelines' },
   { kind: 'class', title: 'Class', sub: 'Types, fields, methods and how they relate' },
-  { kind: 'freeform', title: 'Free-form', sub: 'Early: plain shapes you can place, label and move. Lines are coming' },
+  { kind: 'freeform', title: 'Free-form', sub: 'Shapes and lines, placed by hand. Early: more is coming' },
 ];
 
 function NewTabButton() {

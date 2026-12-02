@@ -1,4 +1,14 @@
-/** The free-form editor's own interface state: which shape's label is being typed in place. */
+/** The free-form editor's own interface state: a label being typed in place, a line being drawn. */
 import { create } from 'zustand';
+import type { Point } from '../../core/model';
 
-export const useFreeUi = create(() => ({ editing: null as string | null }));
+interface FreeUi {
+  /** The shape (or line) whose label is being typed. */
+  editing: string | null;
+  /** A line being dragged out of a shape's dot: where it starts, where the pointer is, and the shape it would join. */
+  drawing: { from: Point; to: Point; over: string | null } | null;
+  /** The shape under the pointer, whose dots are shown. */
+  hover: string | null;
+}
+
+export const useFreeUi = create<FreeUi>(() => ({ editing: null, drawing: null, hover: null }));
