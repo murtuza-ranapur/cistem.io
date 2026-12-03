@@ -121,6 +121,16 @@ Feature: Style
       When I set the style of "Caption" to "textColor: red, font: hand, textSize: large"
       Then the "font" of "Caption" is drawn "hand", from the shape itself
 
+  Rule: Text comes in five sizes
+
+    Scenario: Huge text, for a title or a hand-drawn label
+      When I set the style of "Orders" to "textSize: huge"
+      Then the "textSize" of "Orders" is drawn "huge", from the shape itself
+
+    Scenario: A size must be one of the five
+      When I try to set the style of "Orders" to "textSize: giant"
+      Then the edit is refused because 'the "textSize" of "Orders" must be one of small, medium, large, x-large, huge'
+
   Rule: A style must fit what the shape takes
 
     Scenario: A rectangle has no line ends

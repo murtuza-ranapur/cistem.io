@@ -37,6 +37,12 @@ Feature: Styling shapes, lines and the canvas
       And "Orders" stores the style "lineWidth" "thick"
       And the border of "Orders" is dashed
 
+    Scenario: Huge text, and the shape grows to fit it
+      When I click "Orders"
+      And I choose "huge" for "textSize"
+      Then "Orders" stores the style "textSize" "huge"
+      And the label of "Orders" is drawn at 30 px
+
     Scenario: A bold label in a large serif
       When I click "Orders"
       And I choose "true" for "bold"

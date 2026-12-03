@@ -8,6 +8,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isLine } from '../../core/model';
 import { styleFields } from '../../core/style';
 import { catalogue } from '../../domain/freeform';
+import { size } from '../../styles/types';
 import { useEditor } from '../../store/editor';
 import { useDoc } from '../shared';
 import { styleShapes } from './actions';
@@ -94,7 +95,7 @@ export function StyleBar() {
       <Popover label="Text" opens="font textSize align labelPosition" button={<span className="sb-aa">Aa</span>}>
         {() => <div className="sb-rows">
           <Choices field="font" value={value('font')} options={['sans', 'serif', 'mono', 'comic', 'hand']} pick={v => set({ font: v })} glyph={v => <span className={'sb-font f-' + v}>Aa</span>} />
-          <Choices field="textSize" value={value('textSize')} options={['small', 'medium', 'large']} pick={v => set({ textSize: v })} glyph={v => <span className="sb-size">{v[0].toUpperCase()}</span>} />
+          <Choices field="textSize" value={value('textSize')} options={size.choices} pick={v => set({ textSize: v })} glyph={v => <span className="sb-size">{v[0].toUpperCase()}</span>} />
           <Choices field="align" value={value('align')} options={['left', 'centre', 'right']} pick={v => set({ align: v })} glyph={v => <AlignGlyph align={v} />} />
           {takes('labelPosition') && !hasEnds && <Choices field="labelPosition" value={value('labelPosition')} options={['above', 'top', 'middle', 'bottom', 'below']} pick={v => set({ labelPosition: v })} glyph={v => <PlaceGlyph at={v} />} />}
         </div>}

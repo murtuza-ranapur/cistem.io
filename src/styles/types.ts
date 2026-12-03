@@ -26,7 +26,7 @@ export const font = choice('font', ['sans', 'serif', 'mono', 'comic', 'hand']);
 export const look = choice('look', ['clean', 'sketch']);
 /** How a hand-drawn shape is filled. */
 export const sketchFill = choice('sketch-fill', ['hatch', 'cross-hatch', 'dots', 'zigzag', 'solid']);
-export const size = choice('size', ['small', 'medium', 'large']);
+export const size = choice('size', ['small', 'medium', 'large', 'x-large', 'huge']);
 export const align = choice('align', ['left', 'centre', 'right']);
 export const fillMode = choice('fill-mode', ['tint', 'solid', 'outline']);
 export const marker = choice('marker', ['none', 'arrow', 'open-arrow', 'diamond', 'filled-diamond', 'circle', 'crows-foot']);
