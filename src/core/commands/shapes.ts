@@ -1,10 +1,10 @@
 /** Placing, moving, sizing, stacking and deleting shapes. */
 import * as z from 'zod';
 import type { Canvas, Point, Shape } from '../model';
-import { insideOf, isLine, movesWith, shapeById } from '../model';
+import { insideOf, isLine, movesWith, shapeById, shapeIndex } from '../model';
 import { endPoint } from '../geometry';
 import { point, size } from '../schema';
-import { command, Refused, target } from './command';
+import { before, command, Refused, target } from './command';
 
 export const add = command({
   name: 'add', about: 'new shape', does: 'place a new shape',
@@ -24,20 +24,25 @@ export const move = command({
   values: z.object({ dx: z.number(), dy: z.number(), alone: z.boolean().optional() }),
   apply(canvas, by, edit) {
     // Every location is measured from the canvas, so what is inside a moved shape has to move with it.
-    const shape = target(canvas, edit);
+    // What moves is worked out from the canvas as it was; only the shapes that move are touched in the draft.
+    const was = before(canvas), shape = target(canvas, edit), at = shapeIndex(was).position;
     const shift = (p: Point): Point => ({ x: p.x + by.dx, y: p.y + by.dy });
-    const moved = new Set((by.alone ? [shape, ...insideOf(canvas, shape.id)] : movesWith(canvas, shape.id)).map(s => s.id));
-    for (const s of canvas.shapes) {
-      if (!isLine(s)) { if (moved.has(s.id)) s.location = shift(s.location); continue; }
+    const moved = new Set((by.alone ? [shape, ...insideOf(was, shape.id)] : movesWith(was, shape.id)).map(s => s.id));
+    const draft = (id: string) => canvas.shapes[at.get(id)!];
+    for (const id of moved) { const s = draft(id); if (!isLine(s)) s.location = shift(s.location); }
+    was.shapes.forEach((l, i) => {
+      if (!isLine(l)) return;
       // A line that is moved takes its free ends and bends along; its attached ends stay on their shapes.
       // A line that is not moved, but whose two shapes both are, keeps its shape: its bends go with them.
-      const carried = s.start !== undefined && s.end !== undefined && moved.has(s.start.shape) && moved.has(s.end.shape);
-      if (moved.has(s.id) || carried) s.bends = s.bends.map(shift);
-      if (moved.has(s.id)) {
-        if (s.startLocation) s.startLocation = shift(s.startLocation);
-        if (s.endLocation) s.endLocation = shift(s.endLocation);
+      const carried = l.start !== undefined && l.end !== undefined && moved.has(l.start.shape) && moved.has(l.end.shape);
+      if (!moved.has(l.id) && !carried) return;
+      const s = canvas.shapes[i] as typeof l;
+      if (l.bends.length) s.bends = l.bends.map(shift);
+      if (moved.has(l.id)) {
+        if (l.startLocation) s.startLocation = shift(l.startLocation);
+        if (l.endLocation) s.endLocation = shift(l.endLocation);
       }
-    }
+    });
   },
 });
 

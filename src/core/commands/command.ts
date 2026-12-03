@@ -4,7 +4,8 @@
  */
 import type * as z from 'zod';
 import type { Canvas, Connection, ConnectorShape, Point, Shape } from '../model';
-import { isLine, shapeById } from '../model';
+import { isDraft, original } from 'immer';
+import { isLine, shapeById, shapeIndex } from '../model';
 import type { LineEnd } from '../geometry';
 
 export interface Edit {
@@ -32,8 +33,17 @@ export interface Command<V = unknown> {
 /** Keeps each command's values typed by its own schema. */
 export const command = <V>(c: Command<V>): Command<V> => c;
 
+/**
+ * The canvas as it was before this edit began. A command reads from it (looking things up in an Immer draft
+ * makes a proxy of every shape it touches, which is slow on a big canvas) and writes to the draft.
+ */
+export const before = (canvas: Canvas): Canvas => isDraft(canvas) ? original(canvas) as Canvas : canvas;
+
+/** The shape an edit is about, ready to be changed: found in the canvas as it was, changed in the draft. */
 export const target = (canvas: Canvas, edit: Edit): Shape => {
-  const shape = edit.shapeId === undefined ? undefined : shapeById(canvas, edit.shapeId);
+  const at = edit.shapeId === undefined ? undefined : shapeIndex(before(canvas)).position.get(edit.shapeId);
+  const shape = at !== undefined && canvas.shapes[at]?.id === edit.shapeId ? canvas.shapes[at]
+    : edit.shapeId === undefined ? undefined : shapeById(canvas, edit.shapeId);   // added in this same edit
   if (!shape) throw new Refused(`there is no shape called "${edit.shapeId}"`);
   return shape;
 };

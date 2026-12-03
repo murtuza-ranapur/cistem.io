@@ -9,7 +9,7 @@
  *
  * How big a label is depends on fonts, which the core knows nothing about. Whoever draws supplies a Measurer.
  */
-import { childrenOf, isLine, type Box, type Canvas, type Measure, type Point, type Shape, type ShapeDefinition, type Size } from './model';
+import { childrenOf, isLine, shapeIndex, type Box, type Canvas, type Measure, type Point, type Shape, type ShapeDefinition, type Size } from './model';
 import type { Catalogue } from './properties';
 import { measure } from './outline';
 import { linePoints } from './geometry';
@@ -74,7 +74,8 @@ const holds = (box: Box, p: Point) => p.x >= box.x && p.x <= box.x + box.width &
  * `moving` are the shapes being dragged (and what is inside them): a shape cannot be dropped into itself.
  */
 export function containerAt(canvas: Canvas, catalogue: Catalogue, boxes: Map<string, Box>, point: Point, moving: ReadonlySet<string> = new Set()): Shape | undefined {
-  const depth = (s: Shape): number => { let d = 0; for (let at = s; at.parent !== undefined && d < canvas.shapes.length; d++) { const up = canvas.shapes.find(o => o.id === at.parent); if (!up) break; at = up; } return d; };
+  const { byId } = shapeIndex(canvas);
+  const depth = (s: Shape): number => { let d = 0; for (let at = s; at.parent !== undefined && d < canvas.shapes.length; d++) { const up = byId.get(at.parent); if (!up) break; at = up; } return d; };
   let best: Shape | undefined, bestDepth = -1;
   for (const s of canvas.shapes) {
     if (moving.has(s.id) || !catalogue.definitions[s.definition]?.canContain) continue;

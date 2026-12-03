@@ -4,12 +4,27 @@
  *
  * Each rule returns a sentence a person can read; an empty list means the canvas is valid.
  */
+import { isDraft } from 'immer';
 import { isLine, shapeById, type Canvas, type ConnectorShape, type Definitions, type Shape } from './model';
 import { brokenProperties, type Catalogue } from './properties';
 import { brokenReferences } from './project';
 import { brokenStyle, canvasStyleFields, styleFields } from './style';
 
+/**
+ * Every edit checks the canvas before and after it, and the "after" of one edit is the "before" of the next, so
+ * the answer for a version of a canvas is remembered (versions never change; a draft being edited is not kept).
+ */
+const checked = new WeakMap<Canvas, { catalogue: Catalogue; broken: string[] }>();
+
 export function brokenRules(canvas: Canvas, catalogue: Catalogue): string[] {
+  const known = checked.get(canvas);
+  if (known?.catalogue === catalogue) return known.broken;
+  const broken = check(canvas, catalogue);
+  if (!isDraft(canvas)) checked.set(canvas, { catalogue, broken });
+  return broken;
+}
+
+function check(canvas: Canvas, catalogue: Catalogue): string[] {
   const { definitions, capabilities, styles } = catalogue;
   const broken: string[] = [], seen = new Set<string>();
   if (styles) broken.push(...brokenStyle(canvas.style, canvasStyleFields(styles), 'the canvas', styles));
