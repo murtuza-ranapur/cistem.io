@@ -2,11 +2,12 @@
  * The plain shapes: each is an outline and a few yes-or-no answers, and nothing else. No code draws a
  * rectangle; the outline below is all there is to it.
  */
+import { common, ends, fill } from '../styles/fields';
 import type { ShapeDefinition } from '../core/model';
 import { arc, area, at, close, curve, inset, line, move, path } from './outline';
 
 const plain = (id: string, name: string, outline: ShapeDefinition['outline'], more: Partial<ShapeDefinition> = {}): ShapeDefinition =>
-  ({ id, version: 1, name, outline, contentArea: inset(8), canContain: false, connectable: true, canHaveLogo: false, properties: [], ...more });
+  ({ id, version: 1, name, outline, contentArea: inset(8), canContain: false, connectable: true, canHaveLogo: false, properties: [], style: { ...common, ...fill }, ...more });
 
 export const rectangle = plain('rectangle', 'Rectangle', path(move(0, 0), line(1, 0), line(1, 1), line(0, 1), close()));
 
@@ -50,12 +51,12 @@ export const document = plain('document', 'Document', path(
   close()), { contentArea: area(at(0, 8), at(0, 8), at(1, -8), at(1, -30)) });
 
 /** A frame that holds other shapes. Its title sits in a 28-high strip at the top; what is inside keeps 12 clear of the edges. */
-export const frame = plain('frame', 'Frame', rectangle.outline, { canContain: true, contentArea: area(at(0, 12), at(0, 28), at(1, -12), at(1, -12)) });
+export const frame = plain('frame', 'Frame', rectangle.outline, { canContain: true, contentArea: area(at(0, 12), at(0, 28), at(1, -12), at(1, -12)), style: { ...common, ...fill, lineDash: 'dashed' } });
 
 /** A note: not something a line can be attached to. What it says is a Markdown property. */
-export const sticky = plain('sticky', 'Sticky note', rectangle.outline, { connectable: false, properties: [{ name: 'text', type: 'markdown', many: false, defaultValue: '', fields: [] }] });
+export const sticky = plain('sticky', 'Sticky note', rectangle.outline, { connectable: false, properties: [{ name: 'text', type: 'markdown', many: false, defaultValue: '', fields: [] }], style: { ...common, ...fill, fillColor: 'amber' } });
 
 /** A line has no outline of its own: it is drawn from its ends and bends. */
-export const arrow = plain('arrow', 'Arrow', path(), { connectable: false });
+export const arrow = plain('arrow', 'Arrow', path(), { connectable: false, style: { ...common, ...ends } });
 
 export const plainShapes: ShapeDefinition[] = [rectangle, roundedBox, ellipse, diamond, hexagon, cylinder, document, frame, sticky, arrow];

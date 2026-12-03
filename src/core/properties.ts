@@ -6,6 +6,7 @@
  * kind of shape can use.
  */
 import * as z from 'zod';
+import type { Styles } from './style';
 import type { Definitions, Project, PropertyDefinition, Shape, ShapeDefinition } from './model';
 
 /** The part of a capability the core needs. (Its editor is the app's business.) */
@@ -22,6 +23,8 @@ export type Capabilities = Readonly<Record<string, Capability>>;
 export interface Catalogue {
   definitions: Definitions;
   capabilities: Capabilities;
+  /** The style sets and types. Without them style is not checked. */
+  styles?: Styles;
   /** The saved canvases, for the rules about references between them. Without it those rules are not checked. */
   project?: Project;
 }

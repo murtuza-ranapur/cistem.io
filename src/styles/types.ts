@@ -1,0 +1,23 @@
+/**
+ * The style types: what a style field's value can be. Each is a named set of choices; named values follow the
+ * light or dark theme and can't smuggle odd values into a file. A new type is one line here.
+ */
+import * as z from 'zod';
+import type { Capability } from '../core/properties';
+import { yesNo } from '../capabilities/yes-no';
+
+const choice = (type: string, values: readonly [string, ...string[]]): Capability & { choices: readonly string[] } =>
+  ({ type, called: `one of ${values.join(', ')}`, schema: z.enum(values), choices: values });
+
+/** "neutral" is the theme's own colour for the thing (the panel for a fill, the text colour for text). */
+export const color = choice('color', ['neutral', 'blue', 'violet', 'teal', 'green', 'amber', 'orange', 'red', 'pink', 'slate']);
+export const dash = choice('dash', ['solid', 'dashed', 'dotted']);
+export const width = choice('width', ['thin', 'medium', 'thick']);
+export const font = choice('font', ['sans', 'serif', 'mono', 'hand']);
+export const size = choice('size', ['small', 'medium', 'large']);
+export const align = choice('align', ['left', 'centre', 'right']);
+export const fillMode = choice('fill-mode', ['tint', 'solid', 'outline']);
+export const marker = choice('marker', ['none', 'arrow', 'open-arrow', 'diamond', 'filled-diamond', 'circle', 'crows-foot']);
+export const pattern = choice('pattern', ['dots', 'grid', 'plain']);
+
+export const styleTypes = [color, dash, width, font, size, align, fillMode, marker, pattern, yesNo];

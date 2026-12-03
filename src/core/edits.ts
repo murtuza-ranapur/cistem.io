@@ -49,3 +49,7 @@ export const setProperty = (shapeId: string, name: string, value: unknown): Edit
 export const clearProperty = (shapeId: string, name: string): Edit => ({ command: 'setProperty', shapeId, values: { name, value: null } });
 export const setLabel = (shapeId: string, label: string): Edit => ({ command: 'setLabel', shapeId, values: { label } });
 export const setLogo = (shapeId: string, logo: string | null): Edit => ({ command: 'setLogo', shapeId, values: { logo } });
+/** Change some of a shape's style fields; null puts a field back to inheriting. */
+export const setStyle = (shapeId: string, set: Record<string, unknown>): Edit => ({ command: 'setStyle', shapeId, values: { set } });
+/** Change some of the canvas's style: its background, or a default for every shape on it. */
+export const setCanvasStyle = (set: Record<string, unknown>): Edit => ({ command: 'setCanvasStyle', values: { set } });
