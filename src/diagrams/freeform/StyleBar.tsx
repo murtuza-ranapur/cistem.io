@@ -101,7 +101,7 @@ export function StyleBar() {
           <Choices field="font" value={value('font')} options={['sans', 'serif', 'mono', 'comic', 'hand']} pick={v => set({ font: v })} glyph={v => <span className={'sb-font f-' + v}>Aa</span>} />
           <Choices field="textSize" value={value('textSize')} options={size.choices} pick={v => set({ textSize: v })} glyph={v => <span className="sb-size">{v[0].toUpperCase()}</span>} />
           <Choices field="align" value={value('align')} options={['left', 'centre', 'right']} pick={v => set({ align: v })} glyph={v => <AlignGlyph align={v} />} />
-          {takes('labelPosition') && !hasEnds && <Choices field="labelPosition" value={value('labelPosition')} options={['above', 'top', 'middle', 'bottom', 'below']} pick={v => set({ labelPosition: v })} glyph={v => <PlaceGlyph at={v} />} />}
+          {takes('labelPosition') && <Choices field="labelPosition" value={value('labelPosition')} options={hasEnds ? ['above', 'middle', 'below'] : ['above', 'top', 'middle', 'bottom', 'below']} pick={v => set({ labelPosition: v })} glyph={v => <PlaceGlyph at={v} />} />}
         </div>}
       </Popover>
       <button type="button" className={'sb-btn sb-b' + (value('bold') ? ' on' : '')} data-style="bold" data-value={String(!value('bold'))} aria-pressed={!!value('bold')} aria-label="Bold" title="Bold" onClick={() => set({ bold: !value('bold') })}>B</button>

@@ -77,6 +77,11 @@ Feature: Style
       When I set the style of "reads" to "curved: true"
       Then the "curved" of "reads" is drawn "true", from the shape itself
 
+    Scenario: A line's label can sit beside it
+      Given there is an "arrow" called "reads" from "Orders" to "Ledger"
+      When I set the style of "reads" to "labelPosition: below"
+      Then the "labelPosition" of "reads" is drawn "below", from the shape itself
+
     Scenario: Only a line can be curved
       When I try to set the style of "Orders" to "curved: true"
       Then the edit is refused because '"Orders" has no style "curved"'

@@ -4,8 +4,8 @@
  */
 import { memo } from 'react';
 import type { Box, ConnectorShape, Point, Shape, ShapeDefinition, Surface } from '../../core/model';
-import { labelLines, wrapWidth } from './model';
-import { routeMiddle, routePath } from './route';
+import { labelLines, labelSize, wrapWidth } from './model';
+import { labelSpot, routePath } from './route';
 import { renderers } from './renderers';
 import { measure, outlinePathData } from '../../core/outline';
 import type { Style } from '../../core/style';
@@ -110,7 +110,8 @@ export const LineView = memo(function LineView({ line, points, style, on }: { li
   // the line stops short of a filled or closed mark, so it doesn't show through it
   const pulled = (p: Point, toward: Point, back: number) => { const l = Math.hypot(p.x - toward.x, p.y - toward.y); return back && l > back ? { x: p.x + (toward.x - p.x) * back / l, y: p.y + (toward.y - p.y) * back / l } : p; };
   const drawn = points.map((p, i) => i === 0 && start ? pulled(p, points[1], start.back) : i === last && end ? pulled(p, points[last - 1], end.back) : p);
-  const curved = style.curved === true, d = routePath(drawn, curved), mid = routeMiddle(points, curved);
+  const curved = style.curved === true, d = routePath(drawn, curved);
+  const mid = line.label ? labelSpot(points, curved, style.labelPosition, labelSize(line.label, style), width) : points[0];
   return (
     <g className={'ff-line' + (on ? ' on' : '')} data-shape={line.id}>
       <path className="ff-hit" d={routePath(points, curved)} fill="none" />
@@ -131,7 +132,7 @@ export const LineView = memo(function LineView({ line, points, style, on }: { li
   );
 });
 
-/** A line's label, centred on its middle, one tspan per line. */
+/** A line's label, centred on its spot (on the line, or beside it), one tspan per line. */
 function LineLabel({ text, at, style }: { text: string; at: Point; style: Style }) {
   const lines = text.split('\n'), lh = lineHeightOf(style), first = at.y - (lines.length - 1) * lh / 2;
   return <text className="ff-line-label" {...textLook(style)}>{lines.map((l, i) => <tspan key={i} x={at.x} y={first + i * lh}>{l || '\u00a0'}</tspan>)}</text>;

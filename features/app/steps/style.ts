@@ -123,3 +123,9 @@ Then('{string} is drawn as a curve', async function (this: AppWorld, label: stri
   const d = await this.page.locator(`[data-shape]:has(.ff-line-label tspan:text-is("${label}")) .ff-stroke`).getAttribute('d');
   assert.match(d ?? '', / C /);
 });
+Then('the label of {string} is clear of the line, {word} it', async function (this: AppWorld, label: string, side: string) {
+  const line = this.page.locator(`[data-shape]:has(.ff-line-label tspan:text-is("${label}"))`);
+  const text = (await line.locator('.ff-line-label').boundingBox())!, stroke = (await line.locator('.ff-stroke').boundingBox())!;
+  if (side === 'above') assert.ok(text.y + text.height <= stroke.y, `the label ends at ${text.y + text.height}, the line starts at ${stroke.y}`);
+  else assert.ok(text.y >= stroke.y + stroke.height, `the label starts at ${text.y}, the line ends at ${stroke.y + stroke.height}`);
+});

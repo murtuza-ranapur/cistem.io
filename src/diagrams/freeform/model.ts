@@ -54,6 +54,12 @@ export function labelLines(label: string, style: Style, width?: number): string[
 }
 
 /** How much room a label needs: its widest line by its lines. A label outside its shape needs none inside it. */
+/** How much room a label takes, unwrapped: one row per line of it. */
+export function labelSize(label: string, style: Style) {
+  const lines = label.split('\n'), font = fontOf(style);
+  return { width: Math.max(...lines.map(l => textWidth(l, font))), height: lines.length * lineHeightOf(style) };
+}
+
 export function measureLabel(shape: Shape, style: Style) {
   if (!shape.label || style.labelPosition === 'above' || style.labelPosition === 'below') return { width: 0, height: 0 };
   const lines = labelLines(shape.label, style, wrapWidth(shape, definitionOf(shape))), font = fontOf(style);
