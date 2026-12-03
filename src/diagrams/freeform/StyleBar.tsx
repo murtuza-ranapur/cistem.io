@@ -85,6 +85,10 @@ export function StyleBar() {
           {close => <MarkList field="endMarker" value={value('endMarker')} pick={k => { set({ endMarker: k }); close(); }} />}
         </Popover>
       </>}
+      {takes('curved') && <button type="button" className={'sb-btn' + (value('curved') === true ? ' on' : '')} data-action="curve" title="Curved" aria-label="Curved"
+        aria-pressed={value('curved') === true} onClick={() => set({ curved: value('curved') !== true })}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 19C7 4 17 20 21 5" /></svg>
+      </button>}
       {hasLine && <span className="sb-sep" />}
       {hasLine && <Popover label={hasEnds && !hasFill ? 'Line' : 'Border'} opens="lineDash lineWidth" button={<DashGlyph dash={String(value('lineDash'))} />}>
         {() => <div className="sb-rows">

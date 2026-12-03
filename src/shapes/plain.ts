@@ -2,7 +2,7 @@
  * The plain shapes: each is an outline and a few yes-or-no answers, and nothing else. No code draws a
  * rectangle; the outline below is all there is to it.
  */
-import { common, ends, fill, text as textFields } from '../styles/fields';
+import { common, ends, route, fill, text as textFields } from '../styles/fields';
 import type { ShapeDefinition } from '../core/model';
 import { arc, area, at, close, curve, inset, line, move, path } from './outline';
 
@@ -82,6 +82,6 @@ export const image = plain('image', 'Image', rectangle.outline, {
 });
 
 /** A line has no outline of its own: it is drawn from its ends and bends. */
-export const arrow = plain('arrow', 'Arrow', path(), { connectable: false, style: { ...common, ...ends } });
+export const arrow = plain('arrow', 'Arrow', path(), { connectable: false, style: { ...common, ...ends, ...route } });
 
 export const plainShapes: ShapeDefinition[] = [rectangle, roundedBox, ellipse, diamond, hexagon, cylinder, document, blockArrow, frame, sticky, text, image, arrow];

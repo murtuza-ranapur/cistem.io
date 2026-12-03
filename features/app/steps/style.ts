@@ -24,7 +24,7 @@ Given('a free-form diagram with {string} and {string} joined by a line {string}'
 /** A point a third of the way along a line, away from its label. */
 const onLine = async (w: AppWorld, label: string) => {
   const hit = w.page.locator(`[data-shape]:has(.ff-line-label tspan:text-is("${label}")) .ff-hit`);
-  return hit.evaluate((el: SVGPolylineElement) => {
+  return hit.evaluate((el: SVGGeometryElement) => {
     const p = el.getPointAtLength(el.getTotalLength() / 3), m = el.getScreenCTM()!;
     return { x: p.x * m.a + m.e, y: p.y * m.d + m.f };
   });
@@ -117,4 +117,9 @@ Then('the picture shows its labels', async function (this: AppWorld) {
 });
 Then('the label of {string} is drawn at {int} px', async function (this: AppWorld, label: string, px: number) {
   assert.equal(await this.shape(label).locator('.ff-label').getAttribute('font-size'), String(px));
+});
+When('I curve the line from the toolbar', async function (this: AppWorld) { await this.page.click('[data-action="curve"]'); await this.settle(); });
+Then('{string} is drawn as a curve', async function (this: AppWorld, label: string) {
+  const d = await this.page.locator(`[data-shape]:has(.ff-line-label tspan:text-is("${label}")) .ff-stroke`).getAttribute('d');
+  assert.match(d ?? '', / C /);
 });

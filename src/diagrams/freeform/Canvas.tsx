@@ -8,7 +8,8 @@ import { addPictures, addShape, label, stopLabel } from './actions';
 import { picturesIn } from './pictures';
 import { pointer } from './ui';
 import { toWorld } from '../../store/viewport';
-import { boxesOf, canvasStyleOf, definitionOf, findShape, midpoint, pointsOf, styleOf } from './model';
+import { boxesOf, canvasStyleOf, definitionOf, findShape, pointsOf, styleOf } from './model';
+import { routeMiddle } from './route';
 import { backgroundOf } from './look';
 import { FreeMarkers, LineHandles, LineView, Ports, ResizeHandles, ShapeView } from './ShapeView';
 import { useFreeUi } from './ui';
@@ -83,7 +84,7 @@ function LabelEditor() {
   const shape = id ? findShape(d, id) : undefined;
   if (!shape) return null;
   let at;
-  if (isLine(shape)) { const m = midpoint(pointsOf(d, shape)); at = { x: m.x, y: m.y, w: 140 }; }
+  if (isLine(shape)) { const m = routeMiddle(pointsOf(d, shape), styleOf(d, shape).curved === true); at = { x: m.x, y: m.y, w: 140 }; }
   else { const b = boxesOf(d).get(shape.id); if (!b) return null; at = { x: b.x + b.width / 2, y: b.y + b.height / 2, w: Math.max(140, (b.width - 16) * view.k) }; }
   return <InlineEdit key={shape.id} id="ffEdit" value={shape.label ?? ''} allowEmpty multiline ariaLabel="Label"
     style={{ left: at.x * view.k + view.x - at.w / 2, top: at.y * view.k + view.y - 14, width: at.w, textAlign: 'center' }}

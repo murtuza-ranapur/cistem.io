@@ -136,7 +136,7 @@ for (const n of SIZES) {
   // a shape near the middle of the screen, clear of the palette and the panel
   const id = await page.evaluate(() => { const r = document.querySelector('#ffSvg')!.getBoundingClientRect();
     for (let dx = 0; dx < 300; dx += 6) { const e = document.elementFromPoint(r.x + r.width / 2 + dx, r.y + r.height / 2)?.closest<SVGElement>('[data-shape]');
-      if (e && !e.querySelector('polyline')) return e.dataset.shape; } return 's1'; });
+      if (e && !e.classList.contains('ff-line')) return e.dataset.shape; } return 's1'; });
   const shape = page.locator(`#ffSvg [data-shape="${id}"] .ff-body`), box = (await shape.boundingBox())!, before = await shape.getAttribute('d');
   const drag = await frames(page, async () => {
     const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
