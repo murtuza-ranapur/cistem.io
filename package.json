@@ -11,7 +11,9 @@
     "test:e2e": "bun test/e2e.js",
     "test:features": "bun --bun x cucumber-js",
     "test:app": "bun --bun x cucumber-js -p app",
-    "schemas": "bun scripts/schemas.ts"
+    "schemas": "bun scripts/schemas.ts",
+    "bench:core": "bun bench/core.bench.ts",
+    "bench:app": "bun bench/app.bench.ts"
   },
   "repository": {
     "type": "git",
