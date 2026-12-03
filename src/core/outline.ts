@@ -51,6 +51,13 @@ export function outlinePathData(shape: Shape, definition: ShapeDefinition): stri
   }).join(' ');
 }
 
+/** The outline's pieces as SVG path data, each saying whether it is a shaded face. The first piece is the silhouette. */
+export function outlinePieces(shape: Shape, definition: ShapeDefinition): { d: string; shade: boolean }[] {
+  const steps = definition.outline.steps, d = outlinePathData(shape, definition), parts = d.split(/(?=M )/);
+  const moves = steps.filter(s => s.kind === 'move');
+  return parts.map((part, i) => ({ d: part.trim(), shade: moves[i]?.shade === true }));
+}
+
 /** What is wrong with an outline, as sentences. An empty outline is fine: the kind is drawn some other way. */
 export function brokenOutline(outline: Path): string[] {
   const broken: string[] = [];

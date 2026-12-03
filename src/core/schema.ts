@@ -14,7 +14,7 @@ export const surface = z.enum(['left', 'right', 'top', 'bottom']);
 export const connection = z.object({ shape: z.string(), surface: surface.optional(), position: z.number().optional() });
 
 export const measure = z.looseObject({ fraction: z.number(), offset: z.number(), offsetFrom: z.string().optional(), offsetTimes: z.number().optional() });
-export const pathStep = z.looseObject({ kind: z.enum(['move', 'line', 'curve', 'arc', 'close']), x: measure, y: measure, controls: z.array(measure), clockwise: z.boolean().optional() });
+export const pathStep = z.looseObject({ kind: z.enum(['move', 'line', 'curve', 'arc', 'close']), x: measure, y: measure, controls: z.array(measure), clockwise: z.boolean().optional(), shade: z.boolean().optional() });
 export const path = z.looseObject({ steps: z.array(pathStep) });
 
 const values = z.record(z.string(), z.unknown());

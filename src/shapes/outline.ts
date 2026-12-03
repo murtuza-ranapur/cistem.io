@@ -19,6 +19,8 @@ type M = Measure | number;
 const m = (v: M): Measure => plain(typeof v === 'number' ? at(v) : v);
 
 export const move = (x: M, y: M): PathStep => ({ kind: 'move', x: m(x), y: m(y), controls: [] });
+/** Starts a piece that is filled a shade off the shape's fill: the lit or shadowed face of something 3D. */
+export const shaded = (x: M, y: M): PathStep => ({ ...move(x, y), shade: true });
 export const line = (x: M, y: M): PathStep => ({ kind: 'line', x: m(x), y: m(y), controls: [] });
 /** A curve to x, y, pulled by two control points. */
 export const curve = (x1: M, y1: M, x2: M, y2: M, x: M, y: M): PathStep => ({ kind: 'curve', x: m(x), y: m(y), controls: [m(x1), m(y1), m(x2), m(y2)] });

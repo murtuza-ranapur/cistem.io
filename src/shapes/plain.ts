@@ -4,7 +4,7 @@
  */
 import { common, ends, run, fill, text as textFields } from '../styles/fields';
 import type { ShapeDefinition } from '../core/model';
-import { arc, area, at, close, curve, inset, line, move, path } from './outline';
+import { arc, area, at, close, curve, inset, line, move, path, shaded } from './outline';
 
 const plain = (id: string, name: string, outline: ShapeDefinition['outline'], more: Partial<ShapeDefinition> = {}): ShapeDefinition =>
   ({ id, version: 1, name, outline, contentArea: inset(8), canContain: false, connectable: true, canHaveLogo: false, properties: [], style: { ...common, ...fill }, ...more });
@@ -33,7 +33,7 @@ export const diamond = plain('diamond', 'Diamond', path(move(0.5, 0), line(1, 0.
 export const hexagon = plain('hexagon', 'Hexagon', path(move(0.25, 0), line(0.75, 0), line(1, 0.5), line(0.75, 1), line(0.25, 1), line(0, 0.5), close()),
   { contentArea: area(0.25, at(0, 8), 0.75, at(1, -8)) });
 
-/** Two pieces: the body, and the front edge of the rim. The rim is 12 deep whatever the cylinder's height. */
+/** Two pieces: the body, and the top, a shaded ellipse whose front edge is the rim. The rim is 12 deep whatever the cylinder's height. */
 const rim = 12;
 export const cylinder = plain('cylinder', 'Cylinder', path(
   move(0, at(0, rim)),
@@ -41,7 +41,7 @@ export const cylinder = plain('cylinder', 'Cylinder', path(
   line(1, at(1, -rim)),
   arc(0.5, 1, 0.5, at(0, rim)), arc(0, at(1, -rim), 0.5, at(0, rim)),
   close(),
-  move(0, at(0, rim)), arc(0.5, at(0, 2 * rim), 0.5, at(0, rim), false), arc(1, at(0, rim), 0.5, at(0, rim), false)),
+  shaded(0, at(0, rim)), arc(0.5, 0, 0.5, at(0, rim)), arc(1, at(0, rim), 0.5, at(0, rim)), arc(0.5, at(0, 2 * rim), 0.5, at(0, rim)), arc(0, at(0, rim), 0.5, at(0, rim)), close()),
   { contentArea: area(at(0, 8), at(0, 2 * rim + 4), at(1, -8), at(1, -rim)) });
 
 /** A page with a wavy bottom edge: the one plain shape here that needs a curve. */

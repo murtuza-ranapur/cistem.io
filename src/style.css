@@ -1,6 +1,6 @@
 /* cistem.dev — desktop-first three-pane shell; stacks on narrow screens. */
 :root{--insp-w:384px;
-  --bg:#f5f6f7; --panel:#ffffff; --panel-2:#fafbfb; --fg:#1b1f24; --muted:#687079; --line:#e1e4e8; --line-2:#eef0f2; --grid:#cfd4d9;
+  --shade:#000; --bg:#f5f6f7; --panel:#ffffff; --panel-2:#fafbfb; --fg:#1b1f24; --muted:#687079; --line:#e1e4e8; --line-2:#eef0f2; --grid:#cfd4d9;
   --accent:#b86a12; --node:#ffffff; --node-line:#c9ced4; --edge:#9aa3ad; --sel:#2b6cb0; --sel-soft:rgba(43,108,176,.14);
   --ok:#2f8f5b; --warn:#d08a0e; --crit:#c73a3a; --ok-soft:#dff1e6; --warn-soft:#fbeccc; --crit-soft:#f9dede;
   --c-entry:#b86a12; --c-lb:#5b6b7c; --c-service:#2b6cb0; --c-cache:#c0392b; --c-db:#2f6f9f; --c-queue:#2a2f35; --pal-l:46%; --solid-l:80%;
@@ -13,7 +13,7 @@
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#121417; --panel:#1a1d21; --panel-2:#1f2328; --fg:#e7e9ec; --muted:#98a1ab; --line:#2b3138; --line-2:#242930; --grid:#2d333b;
+  --shade:#fff; --bg:#121417; --panel:#1a1d21; --panel-2:#1f2328; --fg:#e7e9ec; --muted:#98a1ab; --line:#2b3138; --line-2:#242930; --grid:#2d333b;
   --accent:#e0952f; --node:#1f2328; --node-line:#343b44; --edge:#6b7682; --sel:#6aa3e8; --sel-soft:rgba(106,163,232,.18);
   --ok:#4fbf7f; --warn:#e8a93a; --crit:#e46a6a; --ok-soft:#1b3326; --warn-soft:#3a2d12; --crit-soft:#3f1d1d;
   --c-entry:#e0952f; --c-lb:#9aa8b6; --c-service:#6aa3e8; --c-cache:#ee6a5b; --c-db:#6fb0e0; --c-queue:#d8dce0; --c-flink:#f06fa5; --pal-l:66%; --solid-l:30%;
@@ -23,7 +23,7 @@
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -12px rgba(0,0,0,.6);
   color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#121417; --panel:#1a1d21; --panel-2:#1f2328; --fg:#e7e9ec; --muted:#98a1ab; --line:#2b3138; --line-2:#242930; --grid:#2d333b;
+  --shade:#fff; --bg:#121417; --panel:#1a1d21; --panel-2:#1f2328; --fg:#e7e9ec; --muted:#98a1ab; --line:#2b3138; --line-2:#242930; --grid:#2d333b;
   --accent:#e0952f; --node:#1f2328; --node-line:#343b44; --edge:#6b7682; --sel:#6aa3e8; --sel-soft:rgba(106,163,232,.18);
   --ok:#4fbf7f; --warn:#e8a93a; --crit:#e46a6a; --ok-soft:#1b3326; --warn-soft:#3a2d12; --crit-soft:#3f1d1d;
   --c-entry:#e0952f; --c-lb:#9aa8b6; --c-service:#6aa3e8; --c-cache:#ee6a5b; --c-db:#6fb0e0; --c-queue:#d8dce0; --c-flink:#f06fa5; --pal-l:66%; --solid-l:30%;

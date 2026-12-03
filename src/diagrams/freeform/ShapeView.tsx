@@ -7,9 +7,9 @@ import type { Box, ConnectorShape, Point, Shape, ShapeDefinition, Surface } from
 import { labelLines, labelSize, wrapWidth } from './model';
 import { labelSpot, routePath, runOf } from './route';
 import { renderers } from './renderers';
-import { measure, outlinePathData } from '../../core/outline';
+import { measure, outlinePathData, outlinePieces } from '../../core/outline';
 import type { Style } from '../../core/style';
-import { alignAt, endMark, fillPaint, lineDash, lineHeightOf, linePaint, lineWidth, sketchFillPaint, textLook } from './look';
+import { alignAt, endMark, fillPaint, lineDash, lineHeightOf, linePaint, lineWidth, SHADE, sketchFillPaint, sketchShadePaint, textLook } from './look';
 import { isSketch, seedOf, sketch, sketchLine } from './sketch';
 
 /** A shape, drawn in its drawn box (which can be bigger than the size the user chose). */
@@ -29,7 +29,7 @@ export const ShapeView = memo(function ShapeView({ shape, definition, box, style
   const left = box.x + measure(area.left, box.width, drawn, definition), right = box.x + measure(area.right, box.width, drawn, definition);
   const top = box.y + measure(area.top, box.height, drawn, definition), bottom = box.y + measure(area.bottom, box.height, drawn, definition);
   const width = lineWidth(style);
-  const outline = outlinePathData(drawn, definition), pieces = outline.split(/(?=M )/);
+  const outline = outlinePathData(drawn, definition), pieces = outlinePieces(drawn, definition), shades = pieces.filter(p => p.shade);
   return (
     <g className={cls} data-shape={shape.id}>
       {/* An outline of several pieces (a cylinder's body and the front of its rim) is filled by its first piece,
@@ -39,10 +39,14 @@ export const ShapeView = memo(function ShapeView({ shape, definition, box, style
         ? <>
             {sketch(outline, seedOf(shape.id), { stroke: linePaint(style), strokeWidth: width, fill: sketchFillPaint(style), fillStyle: style.fillStyle as string, dash: lineDash(style, width) })
               .map((p, i) => <path key={i} className="ff-sketch" d={p.d} stroke={p.stroke} strokeWidth={p.strokeWidth} fill={p.fill} />)}
+            {/* a shaded face, by hand: crossed hatching over the fill, in the shade */}
+            {shades.flatMap((piece, k) => sketch(piece.d, seedOf(shape.id + 'shade' + k), { stroke: 'none', strokeWidth: width, fill: sketchShadePaint(style), fillStyle: 'cross-hatch' })
+              .map((p, i) => <path key={'s' + k + i} className="ff-sketch ff-shade" d={p.d} stroke={p.stroke} strokeWidth={p.strokeWidth} fill={p.fill} />))}
             <path className="ff-body sketched" d={outline} fill="transparent" stroke="transparent" strokeWidth={width} />
           </>
         : <>
-            {pieces.length > 1 && <path className="ff-fill" d={pieces[0]} fill={fillPaint(style)} />}
+            {pieces.length > 1 && <path className="ff-fill" d={pieces[0].d} fill={fillPaint(style)} />}
+            {shades.map((piece, k) => <path key={k} className="ff-shade" d={piece.d} fill={SHADE} />)}
             <path className="ff-body" d={outline} fill={pieces.length > 1 ? 'transparent' : fillPaint(style)} stroke={linePaint(style)} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
           </>}
       {definition.renderer && renderers[definition.renderer]?.(shape, box)}
