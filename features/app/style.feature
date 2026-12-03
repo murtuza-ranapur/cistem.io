@@ -121,8 +121,8 @@ Feature: Styling shapes, lines and the canvas
       When I click the line "reads"
       And I drag the middle of the line up by 80
       And I click the line "reads"
-      And I curve the line from the toolbar
-      Then "reads" stores the style "curved" "true"
+      And I choose "curved" for "route"
+      Then "reads" stores the style "route" "curved"
       And "reads" is drawn as a curve
 
     Scenario: A curved line drawn by hand
@@ -131,7 +131,7 @@ Feature: Styling shapes, lines and the canvas
       When I click the line "reads"
       And I drag the middle of the line up by 80
       And I click the line "reads"
-      And I curve the line from the toolbar
+      And I choose "curved" for "route"
       Then "reads" is drawn by hand
 
     Scenario: A line's label above the line, then below it

@@ -71,20 +71,30 @@ Feature: Style
       And the "endMarker" of "owns" is drawn "open-arrow", from the shape itself
       And the "lineDash" of "owns" is drawn "dotted", from the shape itself
 
-    Scenario: A line runs straight until it is curved
+    Scenario: A line runs straight until told otherwise
       Given there is an "arrow" called "reads" from "Orders" to "Ledger"
-      Then the "curved" of "reads" is drawn "false", from the app
-      When I set the style of "reads" to "curved: true"
-      Then the "curved" of "reads" is drawn "true", from the shape itself
+      Then the "route" of "reads" is drawn "straight", from the app
+      When I set the style of "reads" to "route: curved"
+      Then the "route" of "reads" is drawn "curved", from the shape itself
+
+    Scenario: Every line on a canvas can be an elbow line
+      Given there is an "arrow" called "reads" from "Orders" to "Ledger"
+      When I set the canvas style "route: elbow"
+      Then the "route" of "reads" is drawn "elbow", from the canvas
+
+    Scenario: A line runs straight, curved or elbow
+      Given there is an "arrow" called "reads" from "Orders" to "Ledger"
+      When I try to set the style of "reads" to "route: wiggly"
+      Then the edit is refused because 'the "route" of "reads" must be one of straight, curved, elbow'
 
     Scenario: A line's label can sit beside it
       Given there is an "arrow" called "reads" from "Orders" to "Ledger"
       When I set the style of "reads" to "labelPosition: below"
       Then the "labelPosition" of "reads" is drawn "below", from the shape itself
 
-    Scenario: Only a line can be curved
-      When I try to set the style of "Orders" to "curved: true"
-      Then the edit is refused because '"Orders" has no style "curved"'
+    Scenario: Only a line has a route
+      When I try to set the style of "Orders" to "route: curved"
+      Then the edit is refused because '"Orders" has no style "route"'
 
     Scenario: The canvas background is dots until changed
       Then the canvas background is "dots"

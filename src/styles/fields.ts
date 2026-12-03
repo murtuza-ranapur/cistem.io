@@ -26,7 +26,7 @@ export const styleFields: StyleField[] = [
   // lines
   field('startMarker', 'marker', 'none'),
   field('endMarker', 'marker', 'arrow'),
-  field('curved', 'yes-no', false),
+  field('route', 'route', 'straight'),
   // the canvas itself
   field('background', 'pattern', 'dots', 'canvas'),
   field('backgroundColor', 'color', 'neutral', 'canvas'),
@@ -42,5 +42,5 @@ export const common = { ...takes('lineColor', 'lineWidth', 'lineDash', 'look'), 
 export const fill = takes('fillColor', 'fillMode', 'fillStyle');
 /** Lines: a mark at each end. */
 export const ends = takes('startMarker', 'endMarker');
-/** How a line runs: straight from bend to bend, or curved through them. */
-export const route = takes('curved');
+/** How a line runs: straight, curved or elbow. */
+export const run = takes('route');

@@ -7,11 +7,11 @@
 import type { ReactNode } from 'react';
 import { canvasStyleFields } from '../../core/style';
 import { catalogue } from '../../domain/freeform';
-import { size } from '../../styles/types';
+import { route, size } from '../../styles/types';
 import { useDoc } from '../shared';
 import { styleCanvas } from './actions';
 import { canvasStyleOf } from './model';
-import { Choices, DashGlyph, FillGlyph, MarkGlyph, MARKS, Popover, Swatches, swatchCss, WidthGlyph, words } from './stylePieces';
+import { Choices, DashGlyph, FillGlyph, MarkGlyph, MARKS, Popover, RouteGlyph, Swatches, swatchCss, WidthGlyph, words } from './stylePieces';
 
 const styles = catalogue.styles!;
 const APP = Object.fromEntries(canvasStyleFields(styles).map(f => [f.name, f.appDefault]));
@@ -36,9 +36,10 @@ export function CanvasStyle() {
         <ColourChip field="fillColor" also="lineColor" label="Shape colour" value={value('fillColor')} set={set} />
         <Choices field="fillMode" value={value('fillMode')} options={['tint', 'solid', 'outline']} pick={v => set({ fillMode: v })} glyph={m => <FillGlyph mode={m} />} />
       </Row>
-      <Row label="Lines" fields={['lineWidth', 'lineDash']} own={own}>
+      <Row label="Lines" fields={['lineWidth', 'lineDash', 'route']} own={own}>
         <Choices field="lineWidth" value={value('lineWidth')} options={['thin', 'medium', 'thick']} pick={v => set({ lineWidth: v })} glyph={v => <WidthGlyph width={v} />} />
         <Choices field="lineDash" value={value('lineDash')} options={['solid', 'dashed', 'dotted']} pick={v => set({ lineDash: v })} glyph={v => <DashGlyph dash={v} />} />
+        <Choices field="route" value={value('route')} options={route.choices} pick={v => set({ route: v })} glyph={v => <RouteGlyph run={v} />} />
       </Row>
       <Row label="Line ends" fields={['startMarker', 'endMarker']} own={own}>
         <EndPicker field="startMarker" value={value('startMarker')} start set={set} />

@@ -121,18 +121,8 @@ const KINDS = ['rectangle', 'rounded-box', 'ellipse', 'diamond', 'hexagon', 'cyl
   await page.context().close();
 }
 
-// ---------- big canvases: open, drag, pan, select all ----------
-const SIZES = [100, 1000, 3000];
-const opened: Row[] = [], dragged: Row[] = [], redrawn: Row[] = [];
-for (const n of SIZES) {
-  const { page } = await freshApp();
-  const times: number[] = [];
-  for (let i = 0; i < RUNS; i++) times.push(await open(page, fileOf(canvasOf(n), `big ${n} ${i}`), n));
-  opened.push({ name: `open a canvas of ${n} shapes`, n, ms: median(times) });
-  redrawn.push({ name: `redraw all ${n} shapes`, n, ms: await redrawAll(page) });
-  await page.keyboard.press('Escape');
-  await page.click('#zfit'); await page.waitForTimeout(400);
-  // drag one shape across the canvas
+/** Drag one shape, near the middle of the screen, across the canvas; gives the frame times. */
+async function dragOne(page: Page, n: number) {
   // a shape near the middle of the screen, clear of the palette and the panel
   const id = await page.evaluate(() => { const r = document.querySelector('#ffSvg')!.getBoundingClientRect();
     for (let dx = 0; dx < 300; dx += 6) { const e = document.elementFromPoint(r.x + r.width / 2 + dx, r.y + r.height / 2)?.closest<SVGElement>('[data-shape]');
@@ -145,6 +135,21 @@ for (const n of SIZES) {
     await page.mouse.up();
   });
   if ((await shape.getAttribute('d')) === before) console.warn(`  the drag on ${n} shapes didn't move the shape`);
+  return drag;
+}
+
+// ---------- big canvases: open, drag, pan, select all ----------
+const SIZES = [100, 1000, 3000];
+const opened: Row[] = [], dragged: Row[] = [], redrawn: Row[] = [];
+for (const n of SIZES) {
+  const { page } = await freshApp();
+  const times: number[] = [];
+  for (let i = 0; i < RUNS; i++) times.push(await open(page, fileOf(canvasOf(n), `big ${n} ${i}`), n));
+  opened.push({ name: `open a canvas of ${n} shapes`, n, ms: median(times) });
+  redrawn.push({ name: `redraw all ${n} shapes`, n, ms: await redrawAll(page) });
+  await page.keyboard.press('Escape');
+  await page.click('#zfit'); await page.waitForTimeout(400);
+  const drag = await dragOne(page, n);
   dragged.push({ name: `drag a shape on ${n} shapes: slowest frames`, n, ms: drag.frame, note: drag.slow ? `${drag.slow} frames over 50ms` : '' });
   // pan the view: a quick drag on empty canvas
   const svg = (await page.locator('#ffSvg').boundingBox())!;
@@ -169,6 +174,19 @@ for (const n of SIZES) {
 for (const list of [opened, redrawn]) list.forEach((r, i) => { if (i) r.note = `grows ${growth(list[i - 1], r).toFixed(2)}${growth(list[i - 1], r) > 1.4 ? '  ⚠ faster than the shapes' : ''}`; });
 dragged.forEach((r, i) => { if (i) { const g = growth(dragged[i - 1], r); r.note = [r.note, `grows ${g.toFixed(2)}${g > 0.5 ? '  ⚠ a drag should barely depend on the rest' : ''}`].filter(Boolean).join(' · '); } });
 rows.push(...opened, ...redrawn, ...dragged);
+
+// ---------- elbow lines: every line finds its own way round the shapes ----------
+{
+  const { page } = await freshApp(), n = 3000, canvas = { ...canvasOf(n), style: { route: 'elbow' } };
+  const times: number[] = [];
+  for (let i = 0; i < RUNS; i++) times.push(await open(page, fileOf(canvas, `elbow ${i}`), n));
+  rows.push({ name: `open a canvas of ${n} shapes, elbow lines`, n, ms: median(times) });
+  await page.keyboard.press('Escape');
+  await page.click('#zfit'); await page.waitForTimeout(400);
+  const drag = await dragOne(page, n);
+  rows.push({ name: `drag a shape on ${n} shapes, elbow lines: slowest frames`, n, ms: drag.frame, note: drag.slow ? `${drag.slow} frames over 50ms` : '' });
+  await page.close();
+}
 
 // ---------- several canvases open at once ----------
 {
