@@ -16,6 +16,7 @@ AfterAll(async () => { await browser?.close(); });
 export class AppWorld extends World {
   page!: Page;
   picture?: string;
+  pictureBytes?: Uint8Array;
   base = BASE;
   /** Where a shape was before the last drag, so "has moved by" has something to compare with. */
   was: { x: number; y: number } | null = null;

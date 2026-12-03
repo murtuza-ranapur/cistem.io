@@ -46,6 +46,19 @@ async function fonts(svg: Element): Promise<string> {
   return (await Promise.all(wanted.map(fontRule))).join('');
 }
 
+/** Turn off every :hover rule (the pointer may be over the drawing when the picture is taken); returns the undo. */
+function noHover(): () => void {
+  const changed: [CSSStyleRule, string][] = [];
+  const walk = (rules: CSSRuleList) => {
+    for (const r of rules) {
+      if (r instanceof CSSStyleRule && r.selectorText.includes(':hover')) { changed.push([r, r.selectorText]); r.selectorText = r.selectorText.replace(/:hover/g, ':hover:not(*)'); }
+      if ('cssRules' in r && (r as CSSGroupingRule).cssRules) walk((r as CSSGroupingRule).cssRules);
+    }
+  };
+  for (const sheet of document.styleSheets) { try { walk(sheet.cssRules); } catch { /* another site's stylesheet: can't be read, and doesn't style the drawing */ } }
+  return () => changed.forEach(([r, sel]) => { r.selectorText = sel; });
+}
+
 const frame = () => new Promise<void>(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok())));
 
 /** Copy the computed style of `src` (and its descendants, element by element) onto `dst` as inline styles. */
@@ -88,6 +101,7 @@ export async function diagramSvg(): Promise<{ svg: string; w: number; h: number 
   const still = document.createElement('style');   // no transitions: computed colours must be the final ones
   still.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
   document.head.appendChild(still);
+  const hoverBack = noHover();
   await frame();
   try {
     const noteEls = [...(stage!.querySelectorAll<HTMLElement>('.notes-world .cnote'))];
@@ -146,7 +160,7 @@ export async function diagramSvg(): Promise<{ svg: string; w: number; h: number 
     const out = new XMLSerializer().serializeToString(svg).replace(/(<foreignObject[^>]*>)<div (?!xmlns)/g, '$1<div xmlns="http://www.w3.org/1999/xhtml" ');
     return { svg: out, w: Math.ceil(box.w), h: Math.ceil(box.h) };
   } finally {
-    still.remove();
+    still.remove(); hoverBack();
     if (theme === null) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme);
     useEditor.setState({ selection: sel });
   }

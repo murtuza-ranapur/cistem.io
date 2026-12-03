@@ -186,3 +186,7 @@ Feature: Styling shapes, lines and the canvas
       And I choose "comic" for "font"
       When I download the picture
       Then the picture shows its labels
+
+    Scenario: The shape under the pointer looks as it always does
+      When I download the picture with the pointer over "Orders"
+      Then it is the same as the picture with the pointer away

@@ -115,3 +115,18 @@ Then('the picture shows its labels', async function (this: AppWorld) {
   }, data);
   assert.ok(dark > 200, `the picture has ${dark} pixels of text`);
 });
+const pictureWithPointerAt = async (world: AppWorld, at: { x: number; y: number }) => {
+  await world.page.keyboard.press('Escape');
+  await world.page.click('#ioBtn'); await world.page.waitForSelector('#downloadPng');
+  await world.page.mouse.move(at.x, at.y);
+  // pressed from the keyboard, so the pointer stays where it is when the dialog closes
+  const [download] = await Promise.all([world.page.waitForEvent('download'), world.page.focus('#downloadPng').then(() => world.page.keyboard.press('Enter'))]);
+  return Bun.file((await download.path())!).bytes();
+};
+When('I download the picture with the pointer over {string}', async function (this: AppWorld, label: string) {
+  this.pictureBytes = await pictureWithPointerAt(this, await (async () => { const b = await this.box(label); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })());
+});
+Then('it is the same as the picture with the pointer away', async function (this: AppWorld) {
+  const away = await pictureWithPointerAt(this, { x: 2, y: 850 });
+  assert.ok(Buffer.from(away).equals(Buffer.from(this.pictureBytes!)), 'the picture changes with where the pointer is');
+});
