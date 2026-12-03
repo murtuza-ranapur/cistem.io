@@ -106,6 +106,7 @@ Feature: Outlines
         | sticky      |
         | block-arrow |
         | text        |
+        | image       |
 
   Rule: An outline that cannot be drawn is refused
 

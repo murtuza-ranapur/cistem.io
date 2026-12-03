@@ -1,10 +1,13 @@
 /** The free-form canvas: every shape drawn from the core model, lines and their handles, the empty state, typing a label in place. */
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { isLine } from '../../core/model';
 import { useEditor, isSelected } from '../../store/editor';
 import { Surface } from '../../ui/Surface';
 import { InlineEdit, useDoc } from '../shared';
-import { addShape, label, stopLabel } from './actions';
+import { addPictures, addShape, label, stopLabel } from './actions';
+import { picturesIn } from './pictures';
+import { pointer } from './ui';
+import { toWorld } from '../../store/viewport';
 import { boxesOf, canvasStyleOf, definitionOf, findShape, midpoint, pointsOf, styleOf } from './model';
 import { backgroundOf } from './look';
 import { FreeMarkers, LineHandles, LineView, Ports, ResizeHandles, ShapeView } from './ShapeView';
@@ -21,6 +24,7 @@ export function Canvas() {
   const dropInto = useFreeUi(s => s.dropInto);
   const marquee = useFreeUi(s => s.marquee), hold = useFreeUi(s => s.hold);
   const g = useGestures();
+  usePictures();
   // where everything is drawn: worked out from the document, never stored
   const boxes = useMemo(() => boxesOf(d), [d]);
   // handles on the one selected shape or line
@@ -84,4 +88,31 @@ function LabelEditor() {
   return <InlineEdit key={shape.id} id="ffEdit" value={shape.label ?? ''} allowEmpty multiline ariaLabel="Label"
     style={{ left: at.x * view.k + view.x - at.w / 2, top: at.y * view.k + view.y - 14, width: at.w, textAlign: 'center' }}
     onCommit={v => { stopLabel(); label(shape.id, v); }} onCancel={stopLabel} />;
+}
+
+/**
+ * Pictures pasted (⌘V) or dropped onto the canvas become image shapes: pasted ones where the pointer is, dropped
+ * ones where they land. Only while typing nowhere, and only when what was pasted holds a picture; anything else
+ * is left to the usual paste.
+ */
+function usePictures() {
+  useEffect(() => {
+    const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    const onPaste = (ev: ClipboardEvent) => {
+      const files = picturesIn(ev.clipboardData);
+      if (!files.length || typing(ev.target)) return;
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      void addPictures(files, pointer.at ?? undefined);
+    };
+    const svg = document.getElementById('ffSvg');
+    const over = (ev: DragEvent) => { if ([...(ev.dataTransfer?.items ?? [])].some(i => i.kind === 'file')) ev.preventDefault(); };
+    const drop = (ev: DragEvent) => {
+      const files = picturesIn(ev.dataTransfer); if (!files.length) return;
+      ev.preventDefault();
+      void addPictures(files, toWorld(ev.clientX, ev.clientY));
+    };
+    document.addEventListener('paste', onPaste, true);
+    svg?.addEventListener('dragover', over); svg?.addEventListener('drop', drop);
+    return () => { document.removeEventListener('paste', onPaste, true); svg?.removeEventListener('dragover', over); svg?.removeEventListener('drop', drop); };
+  }, []);
 }

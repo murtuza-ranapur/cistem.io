@@ -9,5 +9,6 @@ import { number } from './number';
 import { yesNo } from './yes-no';
 import { markdown } from './markdown';
 import { json } from './json';
+import { image } from './image';
 
-export const capabilities: Capabilities = Object.fromEntries([text, number, yesNo, markdown, json].map(c => [c.type, c]));
+export const capabilities: Capabilities = Object.fromEntries([text, number, yesNo, markdown, json, image].map(c => [c.type, c]));

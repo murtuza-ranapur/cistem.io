@@ -16,6 +16,7 @@ import { hint } from '../../store/ui';
 import { docOf } from '../shared';
 import { boxesOf, definitionOf, findShape, frameAt, snap } from './model';
 import { useFreeUi } from './ui';
+import { shrink } from './pictures';
 
 const doc = () => docOf('freeform');
 const newId = () => 's' + Math.random().toString(36).slice(2, 9);
@@ -231,3 +232,25 @@ export function styleShapes(ids: string[], set: Record<string, unknown> | ((take
 }
 /** Set some of the canvas's style: its background, or a default for every shape on it. */
 export const styleCanvas = (set: Record<string, unknown>) => apply(setCanvasStyle(set));
+
+// ---------- pictures ----------
+/**
+ * Put pictures on the canvas: each shrunk to keep the diagram small, placed at `at` (or the middle of the view)
+ * and side by side when there are several, at most 320 wide and keeping its proportions. One undo step.
+ */
+export async function addPictures(files: File[], at?: Point): Promise<boolean> {
+  const pictures = (await Promise.all(files.map(shrink))).filter((p): p is NonNullable<typeof p> => !!p);
+  if (!pictures.length) { if (files.length) hint('Only PNG, JPEG, WebP and GIF pictures can be added', 2600); return false; }
+  const edits: Edit[] = [], ids: string[] = [];
+  let x = at?.x;
+  for (const p of pictures) {
+    const ratio = p.height / p.width, width = Math.min(320, p.width), height = Math.round(width * ratio);
+    const where = x !== undefined && at ? { x: snap(x - (pictures.length === 1 ? width / 2 : 0)), y: snap(at.y - height / 2) } : freeSpot(width, height);
+    const id = newId(); ids.push(id);
+    edits.push(add(id, 'image', where, { size: { width, height }, properties: { src: p.src } }));
+    if (x !== undefined) x += width + 24;
+  }
+  if (!apply(...edits)) return false;
+  select({ type: 'shape', ids });
+  return true;
+}

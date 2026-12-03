@@ -3,7 +3,7 @@ import type { ShapeDefinition } from '../../core/model';
 import { outlinePathData } from '../../core/outline';
 import { catalogue } from '../../domain/freeform';
 import type { PaletteItem, PaletteSection } from '../../palette/types';
-import { addLine, addShape } from './actions';
+import { addLine, addPictures, addShape } from './actions';
 import { docOf } from '../shared';
 import { boxesOf, frameAt } from './model';
 
@@ -53,5 +53,18 @@ export function usePalette(): PaletteSection[] {
     attrs: { 'data-fftool': 'line' },
     place: { w: 160, h: 8, drop: (at: { x: number; y: number }) => addLine({ x: at.x + 80, y: at.y }) },
     add: (at?: { x: number; y: number }) => addLine(at),
+  }, {
+    key: 'image', label: 'Image', about: 'A picture from your computer (or paste or drop one onto the canvas)', aliases: ['picture', 'photo', 'logo', 'screenshot', 'png', 'jpg'],
+    icon: <svg className="ff-ico" viewBox="0 0 30 22" aria-hidden="true"><rect x="4" y="3" width="22" height="16" rx="2" /><path d="M4 16l6-6 5 5 3-3 8 7" /><circle cx="20" cy="8" r="1.6" /></svg>,
+    attrs: { 'data-fftool': 'image' },
+    add: (at?: { x: number; y: number }) => pickPictures(at),
   }]) }];
+}
+
+/** Ask for pictures from the computer, and put them on the canvas. */
+function pickPictures(at?: { x: number; y: number }) {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/png,image/jpeg,image/webp,image/gif'; input.multiple = true;
+  input.onchange = () => { void addPictures([...(input.files ?? [])], at); };
+  input.click();
 }

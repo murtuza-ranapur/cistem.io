@@ -89,6 +89,11 @@ export interface ShapeDefinition {
   /** The schema: which properties a shape of this kind has. The values are on each Shape. */
   properties: PropertyDefinition[];
   /**
+   * The name of the drawing code that draws what's inside the outline (a picture), for the few kinds an outline
+   * and a label can't describe. Whoever draws keeps the renderers; the core only carries the name.
+   */
+  renderer?: string;
+  /**
    * The style fields this kind takes (the keys) and its own defaults (the values; null inherits from the canvas
    * and the app). A sticky note: every common field, the fill fields, and fillColor: 'amber'. See core/style.ts.
    */
