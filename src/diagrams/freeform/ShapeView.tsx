@@ -6,9 +6,11 @@ import { memo } from 'react';
 import type { Box, ConnectorShape, Point, Shape, ShapeDefinition, Surface } from '../../core/model';
 import { midpoint } from './model';
 import { measure, outlinePathData } from '../../core/outline';
+import type { Style } from '../../core/style';
+import { alignAt, endMark, fillPaint, lineDash, linePaint, lineWidth, textLook } from './look';
 
 /** A shape, drawn in its drawn box (which can be bigger than the size the user chose). */
-export const ShapeView = memo(function ShapeView({ shape, definition, box, on, target }: { shape: Shape; definition: ShapeDefinition | undefined; box: Box; on: boolean; target?: boolean }) {
+export const ShapeView = memo(function ShapeView({ shape, definition, box, style, on, target }: { shape: Shape; definition: ShapeDefinition | undefined; box: Box; style: Style; on: boolean; target?: boolean }) {
   const drawn: Shape = { ...shape, location: { x: box.x, y: box.y }, size: { width: box.width, height: box.height } };
   const cls = 'ff-shape' + (on ? ' on' : '') + (target ? ' target' : '') + (definition?.canContain ? ' holds' : '');
   // a kind of shape this app doesn't have (a file from elsewhere): keep its place and say so
@@ -23,13 +25,18 @@ export const ShapeView = memo(function ShapeView({ shape, definition, box, on, t
   const area = definition.contentArea;
   const left = box.x + measure(area.left, box.width, drawn, definition), right = box.x + measure(area.right, box.width, drawn, definition);
   const top = box.y + measure(area.top, box.height, drawn, definition), bottom = box.y + measure(area.bottom, box.height, drawn, definition);
+  const width = lineWidth(style), across = alignAt(style, left, right);
+  const outline = outlinePathData(drawn, definition), pieces = outline.split(/(?=M )/);
   return (
     <g className={cls} data-shape={shape.id}>
-      <path className="ff-body" d={outlinePathData(drawn, definition)} />
+      {/* An outline of several pieces (a cylinder's body and the front of its rim) is filled by its first piece,
+          the silhouette, so where the pieces overlap isn't left see-through; the lines are drawn over it. */}
+      {pieces.length > 1 && <path className="ff-fill" d={pieces[0]} fill={fillPaint(style)} />}
+      <path className="ff-body" d={outline} fill={pieces.length > 1 ? 'transparent' : fillPaint(style)} stroke={linePaint(style)} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
       {shape.label && (definition.canContain
         // a container's label is its title, in the strip its content area leaves at the top
-        ? <text className="ff-label title" x={left} y={box.y + (top - box.y) / 2 + 1}>{shape.label}</text>
-        : <text className="ff-label" x={(left + right) / 2} y={(top + bottom) / 2}>{shape.label}</text>)}
+        ? <text className="ff-label title" x={across.x} y={box.y + (top - box.y) / 2 + 1} textAnchor={across.anchor} {...textLook(style, 'var(--muted)')}>{shape.label}</text>
+        : <text className="ff-label" x={across.x} y={(top + bottom) / 2} textAnchor={across.anchor} {...textLook(style)}>{shape.label}</text>)}
     </g>
   );
 });
@@ -61,15 +68,22 @@ export function ResizeHandles({ box, k }: { box: Box; k: number }) {
   );
 }
 
-/** A line: straight from point to point (start, bends, end), with its label halfway along. */
-export const LineView = memo(function LineView({ line, points, on }: { line: ConnectorShape; points: Point[]; on: boolean }) {
+/** A line: straight from point to point (start, bends, end), with a mark at each end and its label halfway along. */
+export const LineView = memo(function LineView({ line, points, style, on }: { line: ConnectorShape; points: Point[]; style: Style; on: boolean }) {
   if (points.length < 2) return null;
-  const d = points.map(p => `${p.x},${p.y}`).join(' '), mid = midpoint(points);
+  const width = lineWidth(style, true), paint = linePaint(style, true), last = points.length - 1;
+  const start = endMark(style.startMarker, points[0], points[1], width), end = endMark(style.endMarker, points[last], points[last - 1], width);
+  // the line stops short of a filled or closed mark, so it doesn't show through it
+  const pulled = (p: Point, toward: Point, back: number) => { const l = Math.hypot(p.x - toward.x, p.y - toward.y); return back && l > back ? { x: p.x + (toward.x - p.x) * back / l, y: p.y + (toward.y - p.y) * back / l } : p; };
+  const drawn = points.map((p, i) => i === 0 && start ? pulled(p, points[1], start.back) : i === last && end ? pulled(p, points[last - 1], end.back) : p);
+  const d = drawn.map(p => `${p.x},${p.y}`).join(' '), mid = midpoint(points);
   return (
     <g className={'ff-line' + (on ? ' on' : '')} data-shape={line.id}>
-      <polyline className="ff-hit" points={d} />
-      <polyline className="ff-stroke" points={d} markerEnd="url(#ffArrow)" />
-      {line.label && <text className="ff-line-label" x={mid.x} y={mid.y}>{line.label}</text>}
+      <polyline className="ff-hit" points={points.map(p => `${p.x},${p.y}`).join(' ')} />
+      <polyline className="ff-stroke" points={d} stroke={paint} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
+      {[start && ['start', start], end && ['end', end]].map(m => m && <path key={m[0] as string} className="ff-mark" data-mark={`${m[0]}:${line.id}`} d={(m[1] as { d: string }).d}
+        fill={(m[1] as { filled: boolean }).filled ? paint : 'var(--bg)'} stroke={paint} strokeWidth={width} strokeLinejoin="round" />)}
+      {line.label && <text className="ff-line-label" x={mid.x} y={mid.y} {...textLook(style)}>{line.label}</text>}
     </g>
   );
 });

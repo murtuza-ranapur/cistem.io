@@ -7,6 +7,7 @@ import { useDoc } from '../shared';
 import { groupSelected, hasContents, isWholeGroup, label, pickedFromGroup, remove, removeWithContents, restack, selectGroupOf, straighten, ungroupSelected } from './actions';
 import { isLine } from '../../core/model';
 import { definitionOf, findShape } from './model';
+import { CanvasStyle } from './StylePanel';
 
 export function Panel() {
   const d = useDoc('freeform');
@@ -21,6 +22,9 @@ export function Panel() {
         <div className="tab">
           <p className="hint-line">Add shapes from the palette on the left, or drag one onto the canvas. Drag a shape to move it; double-click it to type on it.</p>
           <p className="hint-line">Drag from the dot beside a shape to draw a line. Drag a shape onto a frame to put it inside. Select a shape to resize it by its handles. Press and hold on empty canvas, then drag, to select several.</p>
+          <p className="hint-line">Select a shape or a line to style it from the toolbar above it. Below: this canvas's paper, and the look everything on it starts with.</p>
+          <div className="cl-sec">Canvas style</div>
+          <CanvasStyle />
         </div>
       </>
     );

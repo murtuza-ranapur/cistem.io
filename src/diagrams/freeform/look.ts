@@ -1,0 +1,82 @@
+/**
+ * How a drawn style looks on screen: named values turned into SVG paint, widths, dashes and fonts.
+ * "neutral" is the theme's own colour for the thing, so a shape nobody styled looks as it always has.
+ * Colours follow light and dark mode through the theme's lightness (--pal-l).
+ */
+import type { Point } from '../../core/model';
+import type { Style } from '../../core/style';
+import { CONTAINER_COLORS, type ContainerColor } from '../../domain/model';
+
+const hue = (c: unknown) => CONTAINER_COLORS[c as ContainerColor];
+
+export function fillPaint(style: Style): string {
+  if (style.fillMode === 'outline') return 'transparent';         // still there to click on
+  const p = hue(style.fillColor);
+  if (!p) return style.fillMode === 'solid' ? 'var(--panel-2)' : 'var(--panel)';
+  return style.fillMode === 'solid' ? `hsl(${p.h} ${p.s}% var(--pal-l))` : `hsl(${p.h} ${p.s}% 55% / .16)`;
+}
+export function linePaint(style: Style, isLine = false): string {
+  const p = hue(style.lineColor);
+  return p ? `hsl(${p.h} ${p.s}% var(--pal-l))` : isLine ? 'var(--edge)' : 'var(--node-line)';
+}
+export function textPaint(style: Style, fallback = 'var(--fg)'): string {
+  const p = hue(style.textColor);
+  return p ? `hsl(${p.h} ${p.s}% var(--pal-l))` : fallback;
+}
+export const lineWidth = (style: Style, isLine = false): number =>
+  ({ thin: isLine ? 1 : 0.75, medium: isLine ? 1.5 : 1.25, thick: isLine ? 3 : 2.5 } as Record<string, number>)[style.lineWidth as string] ?? 1.25;
+export const lineDash = (style: Style, width: number): string | undefined =>
+  style.lineDash === 'dashed' ? `${6 + width} ${4 + width}` : style.lineDash === 'dotted' ? `0.1 ${2.5 + width * 1.5}` : undefined;
+
+const FONTS: Record<string, string> = {
+  sans: '"IBM Plex Sans", system-ui, sans-serif',
+  serif: 'Georgia, "Times New Roman", serif',
+  mono: '"IBM Plex Mono", ui-monospace, monospace',
+  hand: '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive',
+};
+const SIZES: Record<string, number> = { small: 11, medium: 13, large: 17 };
+
+/** The SVG attributes for a label in this style. */
+export function textLook(style: Style, fallback?: string) {
+  return {
+    fill: textPaint(style, fallback), fontFamily: FONTS[style.font as string] ?? FONTS.sans, fontSize: SIZES[style.textSize as string] ?? 13,
+    fontWeight: style.bold ? 700 : 500, fontStyle: style.italic ? 'italic' : 'normal',
+  };
+}
+/** The same, as a canvas font string, for measuring a label. */
+export const fontOf = (style: Style) => { const t = textLook(style); return `${t.fontStyle} ${t.fontWeight} ${t.fontSize}px ${t.fontFamily}`; };
+export const lineHeightOf = (style: Style) => Math.round(textLook(style).fontSize * 1.4);
+
+/** Where a label sits across its content area, and how it is anchored there. */
+export function alignAt(style: Style, left: number, right: number): { x: number; anchor: 'start' | 'middle' | 'end' } {
+  if (style.align === 'left') return { x: left, anchor: 'start' };
+  if (style.align === 'right') return { x: right, anchor: 'end' };
+  return { x: (left + right) / 2, anchor: 'middle' };
+}
+
+/**
+ * The mark at one end of a line, pointing at `tip` from `from`: its path, whether it is filled, and how far back
+ * the line should stop so it doesn't poke through. Sizes grow a little with the line's width.
+ */
+export function endMark(kind: unknown, tip: Point, from: Point, width: number): { d: string; filled: boolean; back: number } | null {
+  if (!kind || kind === 'none') return null;
+  const len = Math.hypot(tip.x - from.x, tip.y - from.y) || 1, ux = (tip.x - from.x) / len, uy = (tip.y - from.y) / len;
+  const s = 9 + width * 1.5;
+  // a point `a` back along the line and `b` out to its side
+  const at = (a: number, b: number) => `${(tip.x - ux * a - uy * b).toFixed(2)} ${(tip.y - uy * a + ux * b).toFixed(2)}`;
+  switch (kind) {
+    case 'arrow': return { d: `M ${at(0, 0)} L ${at(s, s / 2.4)} L ${at(s, -s / 2.4)} Z`, filled: true, back: s * 0.8 };
+    case 'open-arrow': return { d: `M ${at(s, s / 2.2)} L ${at(0, 0)} L ${at(s, -s / 2.2)}`, filled: false, back: 0 };
+    case 'diamond': return { d: `M ${at(0, 0)} L ${at(s * 0.7, s / 2.6)} L ${at(s * 1.4, 0)} L ${at(s * 0.7, -s / 2.6)} Z`, filled: false, back: s * 1.4 };
+    case 'filled-diamond': return { d: `M ${at(0, 0)} L ${at(s * 0.7, s / 2.6)} L ${at(s * 1.4, 0)} L ${at(s * 0.7, -s / 2.6)} Z`, filled: true, back: s * 1.4 };
+    case 'circle': { const r = s / 2.6; return { d: `M ${at(0, 0)} A ${r} ${r} 0 1 1 ${at(2 * r, 0)} A ${r} ${r} 0 1 1 ${at(0, 0)} Z`, filled: false, back: 2 * r }; }
+    case 'crows-foot': return { d: `M ${at(0, s / 2)} L ${at(s, 0)} L ${at(0, -s / 2)} M ${at(0, 0)} L ${at(s, 0)}`, filled: false, back: 0 };
+    default: return null;
+  }
+}
+
+/** The background of the canvas as the surface draws it. */
+export function backgroundOf(style: Style): { pattern: 'dots' | 'grid' | 'plain'; color?: string } {
+  const p = hue(style.backgroundColor);
+  return { pattern: (style.background as 'dots' | 'grid' | 'plain') ?? 'dots', ...(p && { color: `hsl(${p.h} ${p.s}% 55% / .07)` }) };
+}
