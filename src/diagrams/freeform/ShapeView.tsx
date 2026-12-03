@@ -5,6 +5,7 @@
 import { memo } from 'react';
 import type { Box, ConnectorShape, Point, Shape, ShapeDefinition, Surface } from '../../core/model';
 import { labelLines, midpoint, wrapWidth } from './model';
+import { renderers } from './renderers';
 import { measure, outlinePathData } from '../../core/outline';
 import type { Style } from '../../core/style';
 import { alignAt, endMark, fillPaint, lineDash, lineHeightOf, linePaint, lineWidth, textLook } from './look';
@@ -33,6 +34,7 @@ export const ShapeView = memo(function ShapeView({ shape, definition, box, style
           the silhouette, so where the pieces overlap isn't left see-through; the lines are drawn over it. */}
       {pieces.length > 1 && <path className="ff-fill" d={pieces[0]} fill={fillPaint(style)} />}
       <path className="ff-body" d={outline} fill={pieces.length > 1 ? 'transparent' : fillPaint(style)} stroke={linePaint(style)} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
+      {definition.renderer && renderers[definition.renderer]?.(shape, box)}
       {shape.label && <Label text={shape.label} style={style} width={wrapWidth(shape, definition)} box={box} inner={{ left, right, top, bottom }} muted={definition.canContain} />}
     </g>
   );

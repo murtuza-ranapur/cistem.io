@@ -19,3 +19,6 @@ interface FreeUi {
 }
 
 export const useFreeUi = create<FreeUi>(() => ({ editing: null, drawing: null, hover: null, dropInto: null, marquee: null, hold: null, busy: false }));
+
+/** Where the pointer last was on the canvas, in canvas units: where a pasted picture goes. Not state: nothing redraws for it. */
+export const pointer: { at: Point | null } = { at: null };

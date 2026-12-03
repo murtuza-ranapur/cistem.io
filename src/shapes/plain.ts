@@ -71,7 +71,17 @@ export const blockArrow = plain('block-arrow', 'Block arrow', path(
  */
 export const text = plain('text', 'Text', rectangle.outline, { contentArea: inset(4), style: { ...textFields } });
 
+/**
+ * A picture. Its outline is only there to be selected and grabbed by; the "image" renderer draws the picture,
+ * which keeps its proportions inside the box. It takes the text fields for a caption, which sits below it.
+ */
+export const image = plain('image', 'Image', rectangle.outline, {
+  renderer: 'image', contentArea: inset(0),
+  properties: [{ name: 'src', type: 'image', many: false, fields: [] }],
+  style: { ...textFields, labelPosition: 'below' },
+});
+
 /** A line has no outline of its own: it is drawn from its ends and bends. */
 export const arrow = plain('arrow', 'Arrow', path(), { connectable: false, style: { ...common, ...ends } });
 
-export const plainShapes: ShapeDefinition[] = [rectangle, roundedBox, ellipse, diamond, hexagon, cylinder, document, blockArrow, frame, sticky, text, arrow];
+export const plainShapes: ShapeDefinition[] = [rectangle, roundedBox, ellipse, diamond, hexagon, cylinder, document, blockArrow, frame, sticky, text, image, arrow];

@@ -20,7 +20,7 @@ import { boxesOf, connectableAt, findShape, frameAt, pointsOf, sideFacing, snap 
 import { catalogue } from '../../domain/freeform';
 const catalogueKind = (id: string) => catalogue.definitions[id];
 import type { Handle } from './ShapeView';
-import { useFreeUi } from './ui';
+import { pointer, useFreeUi } from './ui';
 
 type Drag =
   | { t: 'pan'; sx: number; sy: number; vx: number; vy: number; moved: boolean }
@@ -121,6 +121,7 @@ export function useGestures() {
 
   const onPointerMove = (ev: React.PointerEvent<SVGSVGElement>) => {
     const d = drag.current, p = toWorld(ev.clientX, ev.clientY);
+    pointer.at = p;
     if (d && 'moved' in d && d.moved && !useFreeUi.getState().busy) useFreeUi.setState({ busy: true });
     if (!d) {
       // which shape's dots to show: the one under the pointer, or the one whose dot the pointer is on
