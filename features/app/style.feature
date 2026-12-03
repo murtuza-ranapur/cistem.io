@@ -117,6 +117,23 @@ Feature: Styling shapes, lines and the canvas
       And "reads" stores the style "endMarker" "open-arrow"
       And "reads" is drawn with a mark at its start and its end
 
+    Scenario: A curved line, from the toolbar
+      When I click the line "reads"
+      And I drag the middle of the line up by 80
+      And I click the line "reads"
+      And I curve the line from the toolbar
+      Then "reads" stores the style "curved" "true"
+      And "reads" is drawn as a curve
+
+    Scenario: A curved line drawn by hand
+      Given I open the details panel with nothing selected
+      And I choose "sketch" for "look"
+      When I click the line "reads"
+      And I drag the middle of the line up by 80
+      And I click the line "reads"
+      And I curve the line from the toolbar
+      Then "reads" is drawn by hand
+
     Scenario: Swapping the ends
       When I click the line "reads"
       And I choose "filled-diamond" for "startMarker"

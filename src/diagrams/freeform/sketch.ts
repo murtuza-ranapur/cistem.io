@@ -48,9 +48,8 @@ export function sketch(d: string, seed: number, look: { stroke: string; strokeWi
   return out;
 }
 
-/** A line through `points`, by hand. */
-export function sketchLine(points: { x: number; y: number }[], seed: number, look: { stroke: string; strokeWidth: number; dash?: string }): Stroke[] {
-  const d = points.map((p, i) => `${i ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ');
+/** A line along path data `d` (straight or curved), by hand. */
+export function sketchLine(d: string, seed: number, look: { stroke: string; strokeWidth: number; dash?: string }): Stroke[] {
   return sketch(d, seed, { ...look, fill: 'none' });
 }
 

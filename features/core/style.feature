@@ -71,6 +71,16 @@ Feature: Style
       And the "endMarker" of "owns" is drawn "open-arrow", from the shape itself
       And the "lineDash" of "owns" is drawn "dotted", from the shape itself
 
+    Scenario: A line runs straight until it is curved
+      Given there is an "arrow" called "reads" from "Orders" to "Ledger"
+      Then the "curved" of "reads" is drawn "false", from the app
+      When I set the style of "reads" to "curved: true"
+      Then the "curved" of "reads" is drawn "true", from the shape itself
+
+    Scenario: Only a line can be curved
+      When I try to set the style of "Orders" to "curved: true"
+      Then the edit is refused because '"Orders" has no style "curved"'
+
     Scenario: The canvas background is dots until changed
       Then the canvas background is "dots"
       When I set the canvas style "background: grid"

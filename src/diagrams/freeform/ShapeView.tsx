@@ -4,7 +4,8 @@
  */
 import { memo } from 'react';
 import type { Box, ConnectorShape, Point, Shape, ShapeDefinition, Surface } from '../../core/model';
-import { labelLines, midpoint, wrapWidth } from './model';
+import { labelLines, wrapWidth } from './model';
+import { routeMiddle, routePath } from './route';
 import { renderers } from './renderers';
 import { measure, outlinePathData } from '../../core/outline';
 import type { Style } from '../../core/style';
@@ -101,7 +102,7 @@ export function ResizeHandles({ box, k }: { box: Box; k: number }) {
   );
 }
 
-/** A line: straight from point to point (start, bends, end), with a mark at each end and its label halfway along. */
+/** A line: straight from point to point (start, bends, end) or curved through them, with a mark at each end and its label halfway along. */
 export const LineView = memo(function LineView({ line, points, style, on }: { line: ConnectorShape; points: Point[]; style: Style; on: boolean }) {
   if (points.length < 2) return null;
   const width = lineWidth(style, true), paint = linePaint(style, true), last = points.length - 1;
@@ -109,19 +110,19 @@ export const LineView = memo(function LineView({ line, points, style, on }: { li
   // the line stops short of a filled or closed mark, so it doesn't show through it
   const pulled = (p: Point, toward: Point, back: number) => { const l = Math.hypot(p.x - toward.x, p.y - toward.y); return back && l > back ? { x: p.x + (toward.x - p.x) * back / l, y: p.y + (toward.y - p.y) * back / l } : p; };
   const drawn = points.map((p, i) => i === 0 && start ? pulled(p, points[1], start.back) : i === last && end ? pulled(p, points[last - 1], end.back) : p);
-  const d = drawn.map(p => `${p.x},${p.y}`).join(' '), mid = midpoint(points);
+  const curved = style.curved === true, d = routePath(drawn, curved), mid = routeMiddle(points, curved);
   return (
     <g className={'ff-line' + (on ? ' on' : '')} data-shape={line.id}>
-      <polyline className="ff-hit" points={points.map(p => `${p.x},${p.y}`).join(' ')} />
+      <path className="ff-hit" d={routePath(points, curved)} fill="none" />
       {isSketch(style)
         ? <>
-            {sketchLine(drawn, seedOf(line.id), { stroke: paint, strokeWidth: width, dash: lineDash(style, width) }).map((p, i) => <path key={i} className="ff-stroke ff-sketch" d={p.d} stroke={p.stroke} strokeWidth={p.strokeWidth} fill="none" />)}
+            {sketchLine(d, seedOf(line.id), { stroke: paint, strokeWidth: width, dash: lineDash(style, width) }).map((p, i) => <path key={i} className="ff-stroke ff-sketch" d={p.d} stroke={p.stroke} strokeWidth={p.strokeWidth} fill="none" />)}
             {[start && ['start', start], end && ['end', end]].map(m => m && <g key={m[0] as string} className="ff-mark" data-mark={`${m[0]}:${line.id}`}>
               {sketch((m[1] as { d: string }).d, seedOf(line.id + m[0]), { stroke: paint, strokeWidth: width, fill: (m[1] as { filled: boolean }).filled ? paint : 'none', fillStyle: 'solid' })
                 .map((p, i) => <path key={i} d={p.d} stroke={p.stroke} strokeWidth={p.strokeWidth} fill={p.fill} />)}</g>)}
           </>
         : <>
-            <polyline className="ff-stroke" points={d} stroke={paint} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
+            <path className="ff-stroke" d={d} fill="none" stroke={paint} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
             {[start && ['start', start], end && ['end', end]].map(m => m && <path key={m[0] as string} className="ff-mark" data-mark={`${m[0]}:${line.id}`} d={(m[1] as { d: string }).d}
               fill={(m[1] as { filled: boolean }).filled ? paint : 'var(--bg)'} stroke={paint} strokeWidth={width} strokeLinejoin="round" />)}
           </>}
