@@ -178,3 +178,11 @@ Feature: Styling shapes, lines and the canvas
       And I choose "blue" for "color"
       Then "Orders" is filled with a blue
       And "Ledger" is filled with a teal
+
+  Rule: A downloaded picture shows the hand-drawn fonts
+
+    Scenario: Comic labels are in the picture
+      Given I open the details panel with nothing selected
+      And I choose "comic" for "font"
+      When I download the picture
+      Then the picture shows its labels

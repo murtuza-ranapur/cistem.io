@@ -96,3 +96,22 @@ Then('{string} is drawn by hand', async function (this: AppWorld, label: string)
   assert.ok(await shape.locator('.ff-sketch').count() > 0, `${label} is not drawn by hand`);
 });
 Then('{string} is drawn clean', async function (this: AppWorld, label: string) { assert.equal(await this.shape(label).locator('.ff-sketch').count(), 0); });
+When('I download the picture', async function (this: AppWorld) {
+  await this.page.keyboard.press('Escape');
+  await this.page.click('#ioBtn'); await this.page.waitForSelector('#downloadPng');
+  const [download] = await Promise.all([this.page.waitForEvent('download'), this.page.click('#downloadPng')]);
+  this.picture = await download.path();
+});
+Then('the picture shows its labels', async function (this: AppWorld) {
+  // labels are the only near-black ink in the picture: every shape, line and fill is lighter
+  const data = (await Bun.file(this.picture!).bytes()).toBase64();
+  const dark = await this.page.evaluate(async png => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + png; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 80 && d[i + 1] < 80 && d[i + 2] < 80) n++;
+    return n;
+  }, data);
+  assert.ok(dark > 200, `the picture has ${dark} pixels of text`);
+});
