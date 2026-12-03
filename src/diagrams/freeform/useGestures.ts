@@ -16,7 +16,7 @@ import { hint } from '../../store/ui';
 import { docOf } from '../shared';
 import { apply, attachEnd, drawLine, freeEnd, groupOf, isWholeGroup, moves, movingWith, reparent, resizeTo, selectGroupOf, selectedShapes, setBends, startLabel, stopLabel } from './actions';
 import { attachPoint } from '../../core/geometry';
-import { boxesOf, connectableAt, findShape, frameAt, pointsOf, sideFacing, snap } from './model';
+import { boxesOf, connectableAt, findShape, frameAt, snap } from './model';
 import { catalogue } from '../../domain/freeform';
 const catalogueKind = (id: string) => catalogue.definitions[id];
 import type { Handle } from './ShapeView';
@@ -79,7 +79,7 @@ export function useGestures() {
       const [from, side] = port.split(':') as [string, Surface];
       const box = boxesOf(docOf('freeform')).get(from); if (!box) return;
       capture();
-      drag.current = { t: 'draw', from, side, start: attachPoint(box, { shape: from, surface: side, position: 0.5 }), sx: ev.clientX, sy: ev.clientY, moved: false };
+      drag.current = { t: 'draw', from, side, start: attachPoint(box, side), sx: ev.clientX, sy: ev.clientY, moved: false };
       return;
     }
     const line = single();
@@ -200,19 +200,16 @@ export function useGestures() {
     if (d.t === 'draw') {
       useFreeUi.setState({ drawing: null });
       if (!d.moved) return;
-      const over = shapeUnder(p, d.from), box = over && boxesOf(docOf('freeform')).get(over.id);
-      // the end goes on the side that faces where the line comes from, so it never cuts through the shape
-      drawLine(d.from, d.side, over && box ? { shape: over.id, side: sideFacing(box, d.start) } : p);
+      const over = shapeUnder(p, d.from);
+      drawLine(d.from, over ? { shape: over.id } : p);
       return;
     }
     if (d.t === 'end') {
       if (!d.moved) return;
       const doc = docOf('freeform'), line = findShape(doc, d.line);
       if (line && isLine(line)) {
-        const other = line[d.which === 'start' ? 'end' : 'start']?.shape, over = shapeUnder(p, other), box = over && boxesOf(doc).get(over.id);
-        // the side that faces the line's previous point (its other end, or the nearest bend)
-        const points = pointsOf(doc, line), from = d.which === 'start' ? points[1] : points[points.length - 2];
-        if (over && box) attachEnd(d.line, d.which, over.id, sideFacing(box, from ?? p));
+        const other = line[d.which === 'start' ? 'end' : 'start']?.shape, over = shapeUnder(p, other);
+        if (over) attachEnd(d.line, d.which, over.id);
       }
       history.end();
       return;

@@ -36,7 +36,7 @@ Feature: Checking files and edits against their schemas
     Scenario: A line attached to a side that doesn't exist
       When I try to open this file:
         """
-        { "formatVersion": 1, "id": "c", "shapes": [
+        { "formatVersion": 3, "id": "c", "shapes": [
           { "id": "reads", "definition": "arrow", "location": { "x": 0, "y": 0 }, "size": { "width": 0, "height": 0 },
             "start": { "shape": "API", "surface": "middle", "position": 0.5 }, "endLocation": { "x": 100, "y": 0 }, "bends": [] } ] }
         """

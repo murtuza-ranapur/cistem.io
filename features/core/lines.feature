@@ -223,3 +223,45 @@ Feature: Lines
     Scenario: Bending something that is not a line
       When I try to bend "Orders" through "10,10"
       Then the edit is refused because '"Orders" is not a line'
+
+  Rule: An end attached without a side floats to whichever side faces the rest of the line
+
+    Background:
+      Given a "rectangle" called "Ledger" at 300, 0
+      And I join "Orders" to "Ledger" with an "arrow" called "reads"
+
+    Scenario: Side by side, it runs between the facing sides
+      Then "reads" runs from 120, 30 to 300, 30
+
+    Scenario: The shape moves below, and both ends follow
+      When I move "Ledger" by -300, 300
+      Then "reads" runs from 60, 60 to 60, 300
+
+    Scenario: The shape moves to the other side, and the ends swap sides
+      When I move "Ledger" by -600, 0
+      Then "reads" runs from 0, 30 to -180, 30
+
+    Scenario: Diagonal: across the wider gap
+      When I move "Ledger" by 0, 100
+      Then "reads" runs from 120, 30 to 300, 130
+
+    Scenario: A bend added by hand: each end faces the bend, not the other shape
+      When I bend "reads" through "60,120"
+      Then "reads" runs from 60, 60 to 300, 30
+
+    Scenario: To a free end: it faces the end's place
+      When I pull the end of "reads" off to 60, 400
+      Then "reads" runs from 60, 60 to 60, 400
+
+    Scenario: An end given a side stays on it
+      When I attach the end of "reads" to the top of "Ledger", 0.5 of the way along
+      And I move "Ledger" by -300, 300
+      Then "reads" runs from 60, 60 to 60, 300
+
+    Scenario: An end given a side keeps it even when it faces away
+      When I attach the start of "reads" to the left of "Orders", 0.5 of the way along
+      Then "reads" runs from 0, 30 to 300, 30
+
+    Scenario: Nothing about the side is saved
+      Then the start of "reads" has no side of its own
+

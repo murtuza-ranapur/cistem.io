@@ -28,7 +28,7 @@ Feature: Saving and opening a canvas
       And a "diamond" called "Paid?" at 200, 0
       And a "rectangle" called "Ship" at 400, 0
       When I save the canvas
-      Then the file says it is format 2
+      Then the file says it is format 3
       And the file lists the kinds "rectangle 1, diamond 1"
 
     Scenario: Undo history is not saved
@@ -64,7 +64,7 @@ Feature: Saving and opening a canvas
         """
         { "formatVersion": 7, "id": "c", "shapes": [] }
         """
-      Then the file is refused because "this file was saved by a newer cistem (format 7); this one reads up to format 2"
+      Then the file is refused because "this file was saved by a newer cistem (format 7); this one reads up to format 3"
 
   Rule: An older file is upgraded, one format at a time
 
@@ -113,7 +113,21 @@ Feature: Saving and opening a canvas
       Then the "route" of "reads" is drawn "curved", from the shape itself
       And the "route" of "calls" is drawn "straight", from the app
       And the "lineWidth" of "calls" is drawn "thick", from the shape itself
-      And I am told "upgraded from format 1 to 2"
+      And I am told "upgraded from format 1 to 3"
+
+  Rule: Format 3 lets a line's end float, and every end from an older file does
+
+    Scenario: A line from a format 2 file follows its shapes round
+      When I open this file:
+        """
+        { "formatVersion": 2, "id": "c", "shapes": [
+          { "id": "Orders", "definition": "rectangle", "location": { "x": 0, "y": 0 }, "size": { "width": 120, "height": 60 } },
+          { "id": "Ledger", "definition": "rectangle", "location": { "x": 0, "y": 300 }, "size": { "width": 120, "height": 60 } },
+          { "id": "reads", "definition": "arrow", "location": { "x": 0, "y": 0 }, "size": { "width": 0, "height": 0 }, "bends": [],
+            "start": { "shape": "Orders", "surface": "right", "position": 0.5 }, "end": { "shape": "Ledger", "surface": "left", "position": 0.5 } } ] }
+        """
+      Then "reads" runs from 60, 60 to 60, 300
+      And I am told "upgraded from format 2 to 3"
 
   Rule: What this version does not understand is kept, not thrown away
 

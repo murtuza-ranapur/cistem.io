@@ -68,6 +68,6 @@ const isConnection = (v: LineEndValue): v is Connection => 'shape' in v;
 export function setEnd(line: ConnectorShape, which: LineEnd, to: LineEndValue | undefined): void {
   delete line[which]; delete line[`${which}Location`];
   if (!to) return;                                           // left with neither: the rules refuse it
-  if (isConnection(to)) line[which] = { shape: to.shape, surface: to.surface, position: to.position };
+  if (isConnection(to)) line[which] = { shape: to.shape, ...(to.surface !== undefined && { surface: to.surface }), ...(to.position !== undefined && { position: to.position }) };
   else line[`${which}Location`] = { x: to.x, y: to.y };
 }

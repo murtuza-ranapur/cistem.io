@@ -151,8 +151,10 @@ export type Surface = 'left' | 'right' | 'top' | 'bottom';
 /** Where a line's end is attached: a shape, one of its sides, and how far along that side (0 to 1). */
 export interface Connection {
   shape: string;
-  surface: Surface;
-  position: number;
+  /** The side it is on. Left out, the end floats: it goes on whichever side faces the rest of the line, each time the line is drawn. */
+  surface?: Surface;
+  /** How far along that side, 0 to 1. Left out, the middle. */
+  position?: number;
 }
 
 /**
@@ -181,7 +183,7 @@ export interface Canvas {
   shapes: Shape[];
 }
 
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 
 export const emptyCanvas = (id: string): Canvas => ({ id, formatVersion: FORMAT_VERSION, shapes: [] });
 
