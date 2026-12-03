@@ -8,6 +8,7 @@
  *
  * Bends placed by hand are kept: the line finds its way from each one to the next.
  */
+import { lineEnds } from '../../core/geometry';
 import { isLine, type Box, type ConnectorShape, type Point } from '../../core/model';
 import { ROUTING, corners, routed, type RouteEnd } from '../../core/routing';
 import type { FreeDoc } from '../../domain/freeform';
@@ -44,11 +45,12 @@ function upToDate(doc: FreeDoc, boxes: Map<string, Box>): Known {
 
 function elbow(doc: FreeDoc, line: ConnectorShape, boxes: Map<string, Box>): Kept {
   const k = upToDate(doc, boxes), through = pointsOf(doc, line, boxes), last = through.length - 1;
-  const key = through.map(p => `${p.x},${p.y}`).join(' ') + `|${line.start?.surface ?? ''}|${line.end?.surface ?? ''}`;
+  const sides = lineEnds(doc, line, id => boxes.get(id));                // a floating end's side is worked out, not stored
+  const key = through.map(p => `${p.x},${p.y}`).join(' ') + `|${sides.start?.side ?? ''}|${sides.end?.side ?? ''}`;
   const kept = k.routes.get(line.id);
   if (kept && kept.key === key) return kept;
   // each end leaves square to the side it is attached to; a bend, or a free end, sets off whichever way is best
-  const ends: RouteEnd[] = through.map((at, i) => ({ at, side: i === 0 ? line.start?.surface : i === last ? line.end?.surface : undefined }));
+  const ends: RouteEnd[] = through.map((at, i) => ({ at, side: i === 0 ? sides.start?.side : i === last ? sides.end?.side : undefined }));
   const legs: Point[][] = [], areas: Box[] = [];
   for (let i = 0; i < last; i++) { const r = routed(ends[i], ends[i + 1], k.inTheWay); legs.push(r.points); areas.push(r.area); }
   const made = { key, areas, legs, points: last < 1 ? through : corners(legs.flat()) };

@@ -78,11 +78,18 @@ Then('the line starts at {string} and ends loose', async function (this: AppWorl
 Then('the line ends loose', async function (this: AppWorld) { const l = await theLine(this); assert.equal(l.end, undefined); assert.ok(l.endLocation); });
 Then('the line ends at {string}', async function (this: AppWorld, label: string) { assert.equal((await theLine(this)).end?.shape, await idOf(this, label)); });
 Then('the line is attached to nothing', async function (this: AppWorld) { const l = await theLine(this); assert.ok(!l.start && !l.end && l.startLocation && l.endLocation); });
+/** The side of a shape's box that a point on screen is on. */
+const sideOf = (p: { x: number; y: number }, b: { x: number; y: number; width: number; height: number }) => {
+  const d = { left: Math.abs(p.x - b.x), right: Math.abs(p.x - (b.x + b.width)), top: Math.abs(p.y - b.y), bottom: Math.abs(p.y - (b.y + b.height)) };
+  return (Object.keys(d) as (keyof typeof d)[]).reduce((best, k) => d[k] < d[best] ? k : best);
+};
 Then('the line enters {string} from the {word}', async function (this: AppWorld, label: string, side: string) {
-  const l = await theLine(this); assert.equal(l.end?.shape, await idOf(this, label)); assert.equal(l.end?.surface, side); assert.equal(l.end?.position, 0.5);
+  const l = await theLine(this); assert.equal(l.end?.shape, await idOf(this, label));
+  assert.equal(sideOf((await onScreen(this)).end, await this.box(label)), side);
 });
 Then('the line leaves {string} from the {word}', async function (this: AppWorld, label: string, side: string) {
-  const l = await theLine(this); assert.equal(l.start?.shape, await idOf(this, label)); assert.equal(l.start?.surface, side);
+  const l = await theLine(this); assert.equal(l.start?.shape, await idOf(this, label));
+  assert.equal(sideOf((await onScreen(this)).start, await this.box(label)), side);
 });
 Then('the line has {int} bend(s)', async function (this: AppWorld, n: number) { assert.equal((await theLine(this)).bends.length, n); });
 Then('I see the line labelled {string}', async function (this: AppWorld, text: string) { assert.deepEqual(await this.page.locator('.ff-line-label').allTextContents(), [text]); });

@@ -3,7 +3,7 @@
  * Everything here is worked out from the document; nothing is stored.
  */
 import { containerAt, drawnBoxes } from '../../core/box';
-import { isLine, shapeIndex, type Box as DrawnBox, type ConnectorShape, type Point, type Shape, type ShapeDefinition, type Surface } from '../../core/model';
+import { isLine, shapeIndex, type Box as DrawnBox, type ConnectorShape, type Point, type Shape, type ShapeDefinition } from '../../core/model';
 import { linePoints } from '../../core/geometry';
 import { catalogue, type FreeDoc } from '../../domain/freeform';
 import { measure } from '../../core/outline';
@@ -109,12 +109,6 @@ export function freeBounds(doc: FreeDoc): Box | null {
   if (!all.length) return null;
   const x = Math.min(...all.map(b => b.x)), y = Math.min(...all.map(b => b.y));
   return { x, y, w: Math.max(...all.map(b => b.x + b.width)) - x, h: Math.max(...all.map(b => b.y + b.height)) - y };
-}
-
-/** The side of a box that faces a point. The box's proportions count, so a wide box is entered from above more often. */
-export function sideFacing(box: DrawnBox, p: Point): Surface {
-  const dx = (p.x - (box.x + box.width / 2)) / Math.max(box.width, 1), dy = (p.y - (box.y + box.height / 2)) / Math.max(box.height, 1);
-  return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'top' : 'bottom');
 }
 
 /** The topmost shape under a point that a line can be attached to (not a line, and its kind allows it). */

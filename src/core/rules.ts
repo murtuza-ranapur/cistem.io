@@ -60,7 +60,7 @@ function lineRules(canvas: Canvas, definitions: Definitions, line: ConnectorShap
     const to = shapeById(canvas, connection.shape);
     if (!to) broken.push(`there is no shape called "${connection.shape}" to attach "${line.id}" to`);
     else if (!definitions[to.definition]?.connectable) broken.push(`"${to.id}" cannot be connected to`);
-    else if (!(connection.position >= 0 && connection.position <= 1)) broken.push('a line attaches between 0 and 1 along a side');
+    else if (connection.position !== undefined && !(connection.position >= 0 && connection.position <= 1)) broken.push('a line attaches between 0 and 1 along a side');
   }
   return broken;
 }

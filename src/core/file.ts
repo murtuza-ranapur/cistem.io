@@ -34,12 +34,20 @@ const curvedToRoute = (style: unknown): unknown => {
   return curved === true ? { ...rest, route: 'curved' } : rest;
 };
 
+const floating = (shape: Loose, which: 'start' | 'end') => {
+  const end = shape[which];
+  return end && typeof end === 'object' && 'shape' in end ? { [which]: { shape: (end as Loose).shape } } : {};
+};
+
 export const migrations: Migrations = {
   1: file => ({
     ...file,
     ...('style' in file && { style: curvedToRoute(file.style) }),
     shapes: Array.isArray(file.shapes) ? file.shapes.map((s: Loose) => ('style' in s ? { ...s, style: curvedToRoute(s.style) } : s)) : file.shapes,
   }),
+  // Format 2 gave every attached end a side, picked once as the line was drawn. Format 3 lets an end float, and
+  // every end from an older file does: so its lines follow their shapes round from now on.
+  2: file => ({ ...file, shapes: Array.isArray(file.shapes) ? file.shapes.map((s: Loose) => ({ ...s, ...floating(s, 'start'), ...floating(s, 'end') })) : file.shapes }),
 };
 
 export function save(canvas: Canvas, catalogue: Catalogue): CanvasFile {

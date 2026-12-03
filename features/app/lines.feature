@@ -1,7 +1,8 @@
 Feature: Lines in free-form diagrams
   Drag from the dot on a shape's side to draw a line. Let go on another shape and the line joins
   them; let go on empty canvas and its end is loose. Every end that is attached sits in the middle
-  of a side: the side that faces where the line comes from.
+  of a side: the side that faces the rest of the line, and it moves to another side when the
+  shapes do.
 
   Background:
     Given a free-form diagram with "Orders" at 0, 0, "Payments" at 400, 0 and "Ledger" at 400, 300
@@ -17,6 +18,13 @@ Feature: Lines in free-form diagrams
     Scenario: The end goes on the side that faces where the line comes from
       When I draw a line from the bottom of "Payments" to "Ledger"
       Then the line enters "Ledger" from the top
+
+    Scenario: The ends follow when a shape is moved round the other
+      Given I draw a line from the right of "Orders" to "Payments"
+      And I click empty canvas
+      When I drag "Orders" by 0, 300
+      Then the line leaves "Orders" from the top
+      And the line enters "Payments" from the bottom
 
     Scenario: Let go on empty canvas for a loose end
       When I draw a line from the bottom of "Orders" to empty canvas below it

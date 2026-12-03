@@ -10,7 +10,7 @@ let found: Point[] = [], between: [Point, Point] = [{ x: 0, y: 0 }, { x: 0, y: 0
 
 const boxOf = (w: CoreWorld, name: string): Box => { const s = w.shape(name); return { ...s.location, ...s.size }; };
 const everyBox = (w: CoreWorld) => w.editor.current.shapes.filter(s => !isLine(s));
-const end = (w: CoreWorld, side: Surface, name: string): RouteEnd => ({ at: attachPoint(boxOf(w, name), { shape: name, surface: side, position: 0.5 }), side });
+const end = (w: CoreWorld, side: Surface, name: string): RouteEnd => ({ at: attachPoint(boxOf(w, name), side), side });
 const out: Record<Surface, Point> = { right: { x: 1, y: 0 }, left: { x: -1, y: 0 }, bottom: { x: 0, y: 1 }, top: { x: 0, y: -1 } };
 const setOff = (e: RouteEnd, by: number): Point => e.side ? { x: e.at.x + out[e.side].x * by, y: e.at.y + out[e.side].y * by } : e.at;
 

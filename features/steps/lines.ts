@@ -62,3 +62,10 @@ Then('the {lineEnd} of {string} is attached to {string}', function (this: CoreWo
 Then('the {lineEnd} of {string} is free at {int}, {int}', function (this: CoreWorld, which: LineEnd, name: string, x: number, y: number) {
   const line = theLine(this, name); assert.equal(line[which], undefined); assert.deepEqual(line[`${which}Location`], { x, y });
 });
+
+When('I join {string} to {string} with a(n) {string} called {string}', function (this: CoreWorld, a: string, b: string, kind: string, name: string) {
+  this.apply(connect(name, kind, { shape: a }, { shape: b }));
+});
+Then('the {lineEnd} of {string} has no side of its own', function (this: CoreWorld, which: LineEnd, name: string) {
+  assert.deepEqual(theLine(this, name)[which], { shape: theLine(this, name)[which]?.shape });
+});
