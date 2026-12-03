@@ -1,0 +1,149 @@
+{
+  "suite": "core",
+  "sha": "ccef6e3",
+  "at": "2026-12-03T03:39:51.727Z",
+  "byName": {
+    "work out where everything is drawn (drawnBoxes) · 100": 0.069,
+    "work out where everything is drawn (drawnBoxes) · 1000": 2.149,
+    "work out where everything is drawn (drawnBoxes) · 5000": 45.045,
+    "check every rule (brokenRules) · 100": 0.084,
+    "check every rule (brokenRules) · 1000": 1.99,
+    "check every rule (brokenRules) · 5000": 37.147,
+    "move one shape (edit + rules) · 100": 0.424,
+    "move one shape (edit + rules) · 1000": 12.472,
+    "move one shape (edit + rules) · 5000": 269.509,
+    "move a frame with what is inside · 100": 0.662,
+    "move a frame with what is inside · 1000": 16.027,
+    "move a frame with what is inside · 5000": 289.884,
+    "work out every shape's style (drawnStyle) · 100": 0.065,
+    "work out every shape's style (drawnStyle) · 1000": 0.5,
+    "work out every shape's style (drawnStyle) · 5000": 2.432,
+    "save · 100": 0.002,
+    "save · 1000": 0.009,
+    "save · 5000": 0.038,
+    "open a saved file (load, check, upgrade) · 100": 0.276,
+    "open a saved file (load, check, upgrade) · 1000": 6.831,
+    "open a saved file (load, check, upgrade) · 5000": 61.147
+  },
+  "rows": [
+    {
+      "name": "work out where everything is drawn (drawnBoxes) · 100",
+      "n": 100,
+      "ms": 0.0686940000000007
+    },
+    {
+      "name": "work out where everything is drawn (drawnBoxes) · 1000",
+      "n": 1000,
+      "ms": 2.148569000000009,
+      "note": "grows 1.50  ⚠ faster than the shapes"
+    },
+    {
+      "name": "work out where everything is drawn (drawnBoxes) · 5000",
+      "n": 5000,
+      "ms": 45.04546199999993,
+      "note": "grows 1.89  ⚠ faster than the shapes"
+    },
+    {
+      "name": "check every rule (brokenRules) · 100",
+      "n": 100,
+      "ms": 0.08410400000002483
+    },
+    {
+      "name": "check every rule (brokenRules) · 1000",
+      "n": 1000,
+      "ms": 1.9897529999999506,
+      "note": "grows 1.37"
+    },
+    {
+      "name": "check every rule (brokenRules) · 5000",
+      "n": 5000,
+      "ms": 37.146519000000126,
+      "note": "grows 1.82  ⚠ faster than the shapes"
+    },
+    {
+      "name": "move one shape (edit + rules) · 100",
+      "n": 100,
+      "ms": 0.42382599999996273
+    },
+    {
+      "name": "move one shape (edit + rules) · 1000",
+      "n": 1000,
+      "ms": 12.472471000000041,
+      "note": "grows 1.47  ⚠ faster than the shapes"
+    },
+    {
+      "name": "move one shape (edit + rules) · 5000",
+      "n": 5000,
+      "ms": 269.509282,
+      "note": "grows 1.91  ⚠ faster than the shapes"
+    },
+    {
+      "name": "move a frame with what is inside · 100",
+      "n": 100,
+      "ms": 0.6623949999998331
+    },
+    {
+      "name": "move a frame with what is inside · 1000",
+      "n": 1000,
+      "ms": 16.026938999999857,
+      "note": "grows 1.38"
+    },
+    {
+      "name": "move a frame with what is inside · 5000",
+      "n": 5000,
+      "ms": 289.88414100000045,
+      "note": "grows 1.80  ⚠ faster than the shapes"
+    },
+    {
+      "name": "work out every shape's style (drawnStyle) · 100",
+      "n": 100,
+      "ms": 0.06498400000054971
+    },
+    {
+      "name": "work out every shape's style (drawnStyle) · 1000",
+      "n": 1000,
+      "ms": 0.49976800000058574,
+      "note": "grows 0.89"
+    },
+    {
+      "name": "work out every shape's style (drawnStyle) · 5000",
+      "n": 5000,
+      "ms": 2.4322170000004917,
+      "note": "grows 0.98"
+    },
+    {
+      "name": "save · 100",
+      "n": 100,
+      "ms": 0.0016439999999420252
+    },
+    {
+      "name": "save · 1000",
+      "n": 1000,
+      "ms": 0.00922199999968143,
+      "note": "grows 0.75"
+    },
+    {
+      "name": "save · 5000",
+      "n": 5000,
+      "ms": 0.038293999999950756,
+      "note": "grows 0.88"
+    },
+    {
+      "name": "open a saved file (load, check, upgrade) · 100",
+      "n": 100,
+      "ms": 0.2764740000002348
+    },
+    {
+      "name": "open a saved file (load, check, upgrade) · 1000",
+      "n": 1000,
+      "ms": 6.830597000000125,
+      "note": "grows 1.39"
+    },
+    {
+      "name": "open a saved file (load, check, upgrade) · 5000",
+      "n": 5000,
+      "ms": 61.14679400000023,
+      "note": "grows 1.36"
+    }
+  ]
+}

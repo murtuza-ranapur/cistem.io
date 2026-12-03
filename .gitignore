@@ -3,3 +3,4 @@ dist
 backend/build
 backend/.gradle
 .claude/worktrees/
+bench/results/
