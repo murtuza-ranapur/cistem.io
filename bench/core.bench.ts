@@ -10,6 +10,7 @@ import { drawnBoxes } from '../src/core/box';
 import { change, openEditor } from '../src/core/editor';
 import { move } from '../src/core/edits';
 import { load, save } from '../src/core/file';
+import { route } from '../src/core/routing';
 import { brokenRules } from '../src/core/rules';
 import { drawnStyle } from '../src/core/style';
 import { catalogue } from '../src/domain/freeform';
@@ -33,6 +34,11 @@ const steps: [string, (c: ReturnType<typeof canvasOf>) => () => void][] = [
   ['move one shape (edit + rules)', c => { const e = openEditor(c), id = c.shapes.find(s => !s.parent && s.definition !== 'frame' && s.definition !== 'arrow')!.id; return () => change(e, move(id, 8, 8), catalogue); }],
   ['move a frame with what is inside', c => { const e = openEditor(c), id = c.shapes.find(s => s.definition === 'frame')?.id ?? c.shapes[0].id; return () => change(e, move(id, 8, 8), catalogue); }],
   ['work out every shape\'s style (drawnStyle)', c => () => { for (const s of c.shapes) drawnStyle(s, c, catalogue.definitions[s.definition], catalogue.styles!); }],
+  ['find one line\'s way past its neighbours (route)', c => {
+    const boxes = c.shapes.filter(s => s.definition !== 'arrow' && s.definition !== 'frame'), all = boxes.map(s => ({ ...s.location, ...s.size }));
+    const a = all[Math.floor(all.length / 2)], b = all[Math.floor(all.length / 2) + 3];   // three along the same row: two shapes sit between
+    return () => route({ at: { x: a.x + a.width, y: a.y + 30 }, side: 'right' }, { at: { x: b.x, y: b.y + 30 }, side: 'left' }, all);
+  }],
   ['save', c => () => save(c, catalogue)],
   ['open a saved file (load, check, upgrade)', c => { const text = JSON.stringify(save(c, catalogue)); return () => load(text, catalogue); }],
 ];
