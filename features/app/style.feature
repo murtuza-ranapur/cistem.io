@@ -64,6 +64,21 @@ Feature: Styling shapes, lines and the canvas
       And I undo
       Then "Orders" stores no style
 
+  Rule: Any colour can be picked, and is offered again
+
+    Scenario: Pick an exact colour
+      When I click "Orders"
+      And I pick the exact colour "#ff8800" for "color"
+      Then "Orders" stores the style "fillColor" "#ff8800"
+      And "Orders" is filled with "#ff880029"
+
+    Scenario: A colour this diagram uses is offered as a swatch
+      When I click "Orders"
+      And I pick the exact colour "#ff8800" for "color"
+      And I click "Ledger"
+      And I choose "#ff8800" for "color"
+      Then "Ledger" stores the style "fillColor" "#ff8800"
+
   Rule: A line's two ends are picked from pictures
 
     Scenario: A diamond at the start and an open arrow at the end

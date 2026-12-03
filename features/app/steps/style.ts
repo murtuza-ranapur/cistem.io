@@ -81,3 +81,13 @@ Then('{string} is drawn with no marks', async function (this: AppWorld, label: s
 });
 Then('the canvas is drawn on a grid', async function (this: AppWorld) { assert.equal(await this.page.locator('#ffSvg .paper-grid').count(), 1); });
 Then('the canvas is drawn on plain paper', async function (this: AppWorld) { assert.equal(await this.page.locator('#ffSvg .paper').count(), 0); });
+When('I pick the exact colour {string} for {string}', async function (this: AppWorld, hex: string, field: string) {
+  const input = this.page.locator(`input[type="color"][data-style="${field}"]`).first();
+  if (!(await input.isVisible())) { await this.page.locator(`[data-opens~="${field}"]`).first().click(); await this.settle(); }
+  // what the browser's picker does when it closes: set the value, then fire "change"
+  await input.evaluate((el: HTMLInputElement, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, hex);
+  await this.settle();
+});
+Then('{string} is filled with {string}', async function (this: AppWorld, label: string, paint: string) {
+  assert.equal(await this.shape(label).locator('.ff-body').getAttribute('fill'), paint);
+});

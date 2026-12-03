@@ -930,3 +930,5 @@ body.pal-dragging,body.pal-dragging *{cursor:grabbing!important;user-select:none
 .ffc-rule{flex:1;height:2px;background:var(--line);min-width:20px}
 .ff-canvas-style .sb-pop{left:0;transform:none}
 .ff-canvas-style .ffc-controls>.sb-pop-at>.sb-btn{border:1px solid var(--line);border-radius:8px;height:34px}
+.sb-custom{position:relative;overflow:hidden;background:conic-gradient(#e5484d,#f5a524,#46a758,#3e8ad7,#8e4ec6,#e5484d);display:inline-block}
+.sb-custom input{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);opacity:0;cursor:pointer;border:0;padding:0}
