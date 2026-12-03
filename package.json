@@ -10,7 +10,7 @@
     "test": "bun test/document.test.ts && bun test/fields.test.ts && bun test/avro.test.ts && bun test/dbml.test.ts && bun test/seq.test.ts && bun test/cls.test.ts && bun test/notes.test.ts && bun test/project.test.ts && bun test/edgeview.test.ts && bun test/timer.test.ts && bun test/palette.test.ts",
     "test:e2e": "bun test/e2e.js",
     "test:features": "bun --bun x cucumber-js",
-    "test:app": "bun --bun x cucumber-js -p app",
+    "test:app": "bun scripts/test-app.ts",
     "schemas": "bun scripts/schemas.ts",
     "bench:core": "bun bench/core.bench.ts",
     "bench:app": "bun bench/app.bench.ts"

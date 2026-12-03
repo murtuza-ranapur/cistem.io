@@ -16,9 +16,9 @@ Given('a free-form diagram with {string} and {string} joined by a line {string}'
       start: { shape: 'a', surface: 'right', position: 0.5 }, end: { shape: 'b', surface: 'left', position: 0.5 } }] } };
   await this.page.goto(this.base + '/app');
   await this.page.click('#ioBtn'); await this.page.fill('#json', JSON.stringify(file)); await this.page.click('#loadJson');
-  await this.page.waitForSelector('#ffSvg'); await this.page.click('#zfit'); await this.page.waitForTimeout(400);
+  await this.page.waitForSelector('#ffSvg'); await this.page.click('#zfit'); await this.steadyView();
   for (let i = 0; i < 3; i++) await this.page.click('#zout');
-  await this.page.waitForTimeout(300);
+  await this.steadyView();
 });
 
 /** A point a third of the way along a line, away from its label. */
