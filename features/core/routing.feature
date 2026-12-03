@@ -51,6 +51,26 @@ Feature: Finding a line's way
       And the route keeps 12 clear of "Orders"
       And the route keeps 12 clear of "Ledger"
 
+  Rule: An end can ask for a longer straight run, so an arrowhead has room before the corner
+
+    Scenario: Without it, the line turns 12 from the shape
+      Given a "rectangle" called "Orders" at 0, 0
+      And a "rectangle" called "Ledger" at 300, 0
+      When a line finds its way from the right of "Orders" to the bottom of "Ledger"
+      Then the route arrives in a straight run of 12
+
+    Scenario: With a lead of 24, it turns 24 from the shape
+      Given a "rectangle" called "Orders" at 0, 0
+      And a "rectangle" called "Ledger" at 300, 0
+      When a line finds its way from the right of "Orders" to the bottom of "Ledger", arriving straight for 24
+      Then the route arrives in a straight run of 24
+
+    Scenario: Shapes too close for both runs: they share the room
+      Given a "rectangle" called "Orders" at 0, 0
+      And a "rectangle" called "Ledger" at 150, 0
+      When a line finds its way from the right of "Orders" to the left of "Ledger", arriving straight for 24
+      Then the route is "120,30 150,30"
+
   Rule: A line goes round what is in its way
 
     Scenario: Round a shape, by the shorter way

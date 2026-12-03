@@ -15,7 +15,12 @@
 import type { Box, Point, Surface } from './model';
 
 /** One end of a line: where it is, and the side of its shape it leaves by (so it sets off square to that side). */
-export interface RouteEnd { at: Point; side?: Surface }
+/**
+ * One end of a line: where it is, the side of its shape it leaves by (so it sets off square to that side), and
+ * how far it must run straight before it may turn (an arrowhead needs room, or it sits on the corner). The
+ * run is at least the clearance.
+ */
+export interface RouteEnd { at: Point; side?: Surface; lead?: number }
 
 /** How far a line keeps from shapes, and what a turn costs (in the same units as length). */
 export interface Routing { clearance: number; turn: number }
@@ -188,8 +193,10 @@ export function route(from: RouteEnd, to: RouteEnd, shapes: readonly Box[], rout
  */
 export function routed(from: RouteEnd, to: RouteEnd, shapes: readonly Box[], routing: Routing = ROUTING): { points: Point[]; area: Box } {
   const { clearance, turn } = routing;
-  const out = Math.min(clearance, apart(from.at, to.at) / 2);          // ends closer than two clearances meet in the middle
-  const a = setOff(from, out), b = setOff(to, out);
+  // each end runs straight for its lead (or the clearance); ends too close for both meet in the middle
+  const room = apart(from.at, to.at), wantA = Math.max(clearance, from.lead ?? 0), wantB = Math.max(clearance, to.lead ?? 0);
+  const scale = Math.min(1, room / Math.max(wantA + wantB, 1));
+  const a = setOff(from, wantA * scale), b = setOff(to, wantB * scale);
   const leaving = from.side ? HEADING[from.side] : ANY, arriving = to.side ? HEADING[to.side] ^ 1 : ANY;
   const whole = (path: Point[]) => corners([from.at, ...path, to.at]);
 
