@@ -8,10 +8,14 @@ import type { Style } from '../../core/style';
 import { CONTAINER_COLORS, type ContainerColor } from '../../domain/model';
 
 const hue = (c: unknown) => CONTAINER_COLORS[c as ContainerColor];
+/** An exact colour (#rrggbb), used as it is: it doesn't change with the theme. */
+const exact = (c: unknown): string | undefined => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : undefined;
 
 export function fillPaint(style: Style): string {
   // a kind that takes no fill (text) has nothing drawn inside; still there to click on
   if (style.fillColor === undefined || style.fillMode === 'outline') return 'transparent';
+  const x = exact(style.fillColor);
+  if (x) return style.fillMode === 'solid' ? x : x + '29';         // a tint is the colour at 16%
   const p = hue(style.fillColor);
   if (!p) return style.fillMode === 'solid' ? 'var(--panel-2)' : 'var(--panel)';
   // solid is a light shade in a light theme and a dark one in a dark theme, so a label on it stays readable
@@ -19,10 +23,12 @@ export function fillPaint(style: Style): string {
 }
 export function linePaint(style: Style, isLine = false): string {
   if (style.lineColor === undefined) return 'none';               // a kind that takes no border (text)
+  const x = exact(style.lineColor); if (x) return x;
   const p = hue(style.lineColor);
   return p ? `hsl(${p.h} ${p.s}% var(--pal-l))` : isLine ? 'var(--edge)' : 'var(--node-line)';
 }
 export function textPaint(style: Style, fallback = 'var(--fg)'): string {
+  const x = exact(style.textColor); if (x) return x;
   const p = hue(style.textColor);
   return p ? `hsl(${p.h} ${p.s}% var(--pal-l))` : fallback;
 }
@@ -80,6 +86,8 @@ export function endMark(kind: unknown, tip: Point, from: Point, width: number): 
 
 /** The background of the canvas as the surface draws it. */
 export function backgroundOf(style: Style): { pattern: 'dots' | 'grid' | 'plain'; color?: string } {
+  const x = exact(style.backgroundColor);
+  if (x) return { pattern: (style.background as 'dots' | 'grid' | 'plain') ?? 'dots', color: x + '14' };
   const p = hue(style.backgroundColor);
   return { pattern: (style.background as 'dots' | 'grid' | 'plain') ?? 'dots', ...(p && { color: `hsl(${p.h} ${p.s}% 55% / .07)` }) };
 }

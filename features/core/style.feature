@@ -107,9 +107,22 @@ Feature: Style
       When I try to set the style of "Orders" to "endMarker: arrow"
       Then the edit is refused because '"Orders" has no style "endMarker"'
 
-    Scenario: A colour must be one of the named colours
+    Scenario: A colour must be one of the named colours, or an exact colour
       When I try to set the style of "Orders" to "fillColor: purple"
-      Then the edit is refused because 'the "fillColor" of "Orders" must be one of neutral, blue, violet, teal, green, amber, orange, red, pink, slate'
+      Then the edit is refused because 'the "fillColor" of "Orders" must be one of neutral, blue, violet, teal, green, amber, orange, red, pink, slate, or a colour written like #ff8800'
+
+    Scenario: An exact colour
+      When I set the style of "Orders" to "fillColor: #ff8800, textColor: #1a2b3c"
+      Then the "fillColor" of "Orders" is drawn "#ff8800", from the shape itself
+      And the "textColor" of "Orders" is drawn "#1a2b3c", from the shape itself
+
+    Scenario: An exact colour is written as six hex digits
+      When I try to set the style of "Orders" to "fillColor: #f80"
+      Then the edit is refused because 'the "fillColor" of "Orders" must be one of neutral, blue, violet, teal, green, amber, orange, red, pink, slate, or a colour written like #ff8800'
+
+    Scenario: The canvas can use an exact colour too
+      When I set the canvas style "fillColor: #336699"
+      Then the "fillColor" of "Ledger" is drawn "#336699", from the canvas
 
     Scenario: The canvas has no style it doesn't know
       When I try to set the canvas style "radius: 4"

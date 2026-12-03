@@ -5,22 +5,58 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CONTAINER_COLORS, type ContainerColor } from '../../domain/model';
 import { endMark } from './look';
+import { useDoc } from '../shared';
 
 export const COLOR_NAMES = ['neutral', 'blue', 'violet', 'teal', 'green', 'amber', 'orange', 'red', 'pink', 'slate'] as const;
 export const MARKS = ['none', 'arrow', 'open-arrow', 'diamond', 'filled-diamond', 'circle', 'crows-foot'] as const;
 export const words = (v: string) => (v.charAt(0).toUpperCase() + v.slice(1)).replace(/-/g, ' ');
-/** What a swatch shows: neutral is the paper itself. */
-export const swatchCss = (c: unknown) => { const p = CONTAINER_COLORS[c as ContainerColor]; return p ? `hsl(${p.h} ${p.s}% 55%)` : 'var(--panel)'; };
+const isExact = (c: unknown): c is string => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+/** What a swatch shows: neutral is the paper itself; an exact colour is itself. */
+export const swatchCss = (c: unknown) => { if (isExact(c)) return c; const p = CONTAINER_COLORS[c as ContainerColor]; return p ? `hsl(${p.h} ${p.s}% 55%)` : 'var(--panel)'; };
 
-/** A grid of colour swatches; `field` names what a pick sets (for tests). */
+/**
+ * The exact colours this diagram already uses, from its shapes and its canvas: offered beside the named ones,
+ * so a colour picked once is one click away next time. Worked out, never stored a second time.
+ */
+function usedColours(): string[] {
+  const doc = useDoc('freeform'), seen = new Set<string>();
+  for (const style of [doc.style, ...doc.shapes.map(s => s.style)]) for (const v of Object.values(style ?? {})) if (isExact(v)) seen.add(v.toLowerCase());
+  return [...seen].slice(0, 10);
+}
+
+/** A grid of colour swatches; `field` names what a pick sets (for tests). The last one picks any colour. */
 export function Swatches({ field, value, pick }: { field: string; value: unknown; pick: (c: string) => void }) {
+  const used = usedColours(), current = isExact(value) ? value.toLowerCase() : undefined;
+  const swatch = (c: string, label: string) => (
+    <button type="button" key={c} className={'sb-swatch' + ((current ?? value) === c ? ' on' : '')} data-style={field} data-value={c}
+      title={label} aria-label={label} aria-pressed={(current ?? value) === c} style={{ '--sw': swatchCss(c) } as React.CSSProperties} onClick={() => pick(c)} />
+  );
   return (
     <div className="sb-swatches">
-      {COLOR_NAMES.map(c => (
-        <button type="button" key={c} className={'sb-swatch' + (value === c ? ' on' : '')} data-style={field} data-value={c}
-          title={words(c)} aria-label={words(c)} aria-pressed={value === c} style={{ '--sw': swatchCss(c) } as React.CSSProperties} onClick={() => pick(c)} />
-      ))}
+      {COLOR_NAMES.map(c => swatch(c, words(c)))}
+      {used.map(c => swatch(c, c))}
+      <AnyColour field={field} value={current} pick={pick} />
     </div>
+  );
+}
+
+/**
+ * The browser's own colour picker. Only its final choice counts (the native "change" event, when the picker
+ * closes): React's onChange fires on every move of the picker, which would make each one an undo step.
+ */
+function AnyColour({ field, value, pick }: { field: string; value?: string; pick: (c: string) => void }) {
+  const input = useRef<HTMLInputElement>(null), latest = useRef(pick);
+  latest.current = pick;
+  useEffect(() => {
+    const el = input.current; if (!el) return;
+    const done = () => latest.current(el.value.toLowerCase());
+    el.addEventListener('change', done);
+    return () => el.removeEventListener('change', done);
+  }, []);
+  return (
+    <label className="sb-swatch sb-custom" title="Any colour" aria-label="Any colour">
+      <input ref={input} type="color" data-style={field} data-value="custom" defaultValue={value ?? '#ff8800'} />
+    </label>
   );
 }
 
