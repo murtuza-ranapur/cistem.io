@@ -1,7 +1,7 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
 import { add } from '../../src/core/edits';
-import { brokenOutline, drawnOutline, outlinePathData } from '../../src/core/outline';
+import { brokenOutline, drawnOutline, outlinePathData, outlinePieces } from '../../src/core/outline';
 import type { Measure, Path, PathStep } from '../../src/core/model';
 import { plainShapes } from '../../src/shapes/plain';
 import type { CoreWorld } from './world';
@@ -50,3 +50,9 @@ let checked: string[] = [];
 When('I check the outline {string}', function (this: CoreWorld, text: string) { checked = brokenOutline(outlineFromText(text)); });
 Then('the outline is sound', function () { assert.deepEqual(checked, []); });
 Then('the outline is refused because {string}', function (this: CoreWorld, why: string) { assert.ok(checked.includes(why), `refused because: ${checked.join('; ') || 'nothing'}`); });
+Then('piece {int} of the outline of {string} is shaded', function (this: CoreWorld, n: number, name: string) {
+  const s = this.shape(name); assert.equal(outlinePieces(s, this.definitions[s.definition])[n - 1]?.shade, true);
+});
+Then('piece {int} of the outline of {string} is not shaded', function (this: CoreWorld, n: number, name: string) {
+  const s = this.shape(name); assert.equal(outlinePieces(s, this.definitions[s.definition])[n - 1]?.shade, false);
+});

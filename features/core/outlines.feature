@@ -73,6 +73,15 @@ Feature: Outlines
       Given a "cylinder" called "Orders DB" at 0, 0
       Then the outline of "Orders DB" has 2 pieces
 
+    Scenario: A cylinder's top is a shaded piece, so it reads as 3D
+      Given a "cylinder" called "Orders DB" at 0, 0
+      Then piece 2 of the outline of "Orders DB" is shaded
+      And piece 1 of the outline of "Orders DB" is not shaded
+
+    Scenario: A flat shape has no shaded piece
+      Given a "rectangle" called "Box" at 0, 0
+      Then piece 1 of the outline of "Box" is not shaded
+
     Scenario: A cylinder's rim stays 12 deep however tall the cylinder is
       Given a "cylinder" called "Orders DB" at 0, 0
       Then the outline of "Orders DB" starts at 0, 12

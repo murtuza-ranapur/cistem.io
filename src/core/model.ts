@@ -44,6 +44,8 @@ export interface PathStep {
   y: Measure;
   controls: Measure[];
   clockwise?: boolean;
+  /** On a move, which starts a piece: the piece is filled a shade off the shape's fill (a cylinder's top), so it reads as 3D. */
+  shade?: boolean;
 }
 
 export interface Path { steps: PathStep[] }

@@ -21,6 +21,14 @@ export function fillPaint(style: Style): string {
   // solid is a light shade in a light theme and a dark one in a dark theme, so a label on it stays readable
   return style.fillMode === 'solid' ? `hsl(${p.h} ${p.s}% var(--solid-l))` : `hsl(${p.h} ${p.s}% 55% / .16)`;
 }
+/**
+ * A shaded face (a cylinder's top) is drawn over the shape's own fill with this: a thin veil of --shade, which
+ * is dark in a light theme and light in a dark one. So the face is the same step off the fill whatever colour,
+ * mode or theme, and with no fill it is a faint shade of its own.
+ */
+export const SHADE = 'color-mix(in srgb, var(--shade) 11%, transparent)';
+/** A shaded face drawn by hand: its hatching is the fill colour a step toward --shade. */
+export const sketchShadePaint = (style: Style): string => `color-mix(in srgb, ${fillPaint({ ...style, fillMode: 'solid' })}, var(--shade) 16%)`;
 export function linePaint(style: Style, isLine = false): string {
   if (style.lineColor === undefined) return 'none';               // a kind that takes no border (text)
   const x = exact(style.lineColor); if (x) return x;
