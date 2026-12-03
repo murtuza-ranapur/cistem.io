@@ -1,5 +1,5 @@
 /** Pieces every diagram uses: typed access to the open document, the inline text editor, double-tap detection. */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DiagramKind } from '../domain/document';
 import { editor, useEditor, type DocOf } from '../store/editor';
 
@@ -14,15 +14,18 @@ export const docOf = <K extends DiagramKind>(_kind: K): DocOf<K> => editor().ope
  * A text box over the canvas for editing a label in place. It takes focus once the click that opened it
  * has landed, selects its text, commits on Enter or blur and cancels on Escape. An empty value isn't committed.
  */
-export function InlineEdit({ id, value, style, onCommit, onCancel, onKeyDown, list, mono, allowEmpty, ariaLabel = 'Edit text' }: {
+export function InlineEdit({ id, value, style, onCommit, onCancel, onKeyDown, list, mono, allowEmpty, multiline, ariaLabel = 'Edit text' }: {
   id: string; value: string; style: React.CSSProperties;
   /** Commit an emptied box too (a label can be cleared; a name can't). */
   allowEmpty?: boolean;
   onCommit: (value: string) => void; onCancel: () => void;
-  onKeyDown?: (ev: React.KeyboardEvent<HTMLInputElement>) => boolean | void;
+  onKeyDown?: (ev: React.KeyboardEvent<HTMLInputElement & HTMLTextAreaElement>) => boolean | void;
   list?: string; mono?: boolean; ariaLabel?: string;
+  /** Several lines: Shift+Enter starts a new line, Enter still finishes. */
+  multiline?: boolean;
 }) {
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const [rows, setRows] = useState(Math.max(1, value.split('\n').length));
   const done = useRef(false);
   useEffect(() => {
     // focus after the double-click's own mouseup/click have landed, or they'd take focus straight back
@@ -43,16 +46,22 @@ export function InlineEdit({ id, value, style, onCommit, onCancel, onKeyDown, li
     document.addEventListener('pointerdown', outside, true);
     return () => document.removeEventListener('pointerdown', outside, true);
   }, []);
+  const keys = (ev: React.KeyboardEvent<HTMLInputElement & HTMLTextAreaElement>) => {
+    ev.stopPropagation();
+    if (onKeyDown?.(ev)) return;
+    if (ev.key === 'Enter' && !(multiline && ev.shiftKey)) { ev.preventDefault(); finish(true); }
+    if (ev.key === 'Escape') finish(false);
+  };
+  const look = { ...style, ...(mono ? { fontFamily: 'var(--mono)' } : {}) };
+  if (multiline) return (
+    <textarea id={id} ref={input} aria-label={ariaLabel} autoComplete="off" spellCheck={false} rows={rows}
+      defaultValue={value} style={{ ...look, resize: 'none', textAlign: look.textAlign ?? 'center' }}
+      onInput={e => setRows(Math.max(1, e.currentTarget.value.split('\n').length))}
+      onBlur={() => finish(true)} onKeyDown={keys} />
+  );
   return (
     <input id={id} ref={input} type="text" aria-label={ariaLabel} autoComplete="off" spellCheck={false} list={list}
-      defaultValue={value} style={{ ...style, ...(mono ? { fontFamily: 'var(--mono)' } : {}) }}
-      onBlur={() => finish(true)}
-      onKeyDown={ev => {
-        ev.stopPropagation();
-        if (onKeyDown?.(ev)) return;
-        if (ev.key === 'Enter') finish(true);
-        if (ev.key === 'Escape') finish(false);
-      }} />
+      defaultValue={value} style={look} onBlur={() => finish(true)} onKeyDown={keys} />
   );
 }
 

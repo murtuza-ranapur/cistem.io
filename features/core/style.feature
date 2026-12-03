@@ -76,6 +76,31 @@ Feature: Style
       When I set the canvas style "background: grid"
       Then the canvas background is "grid"
 
+  Rule: Where a label sits is a style like any other
+
+    Scenario: A label sits in the middle until told otherwise
+      Then the "labelPosition" of "Orders" is drawn "middle", from the app
+
+    Scenario: A frame's title sits at the top
+      Given a "frame" called "AWS" at 0, 400, 300 wide and 200 high
+      Then the "labelPosition" of "AWS" is drawn "top", from its kind
+
+    Scenario: A label can go above or below its shape
+      When I set the style of "Orders" to "labelPosition: below"
+      Then the "labelPosition" of "Orders" is drawn "below", from the shape itself
+
+  Rule: Text is a shape that takes only the text fields
+
+    Scenario: Text takes no border or fill
+      Given a "text" called "Caption" at 0, 300
+      When I try to set the style of "Caption" to "fillColor: blue"
+      Then the edit is refused because '"Caption" has no style "fillColor"'
+
+    Scenario: Text takes colour, font and size
+      Given a "text" called "Caption" at 0, 300
+      When I set the style of "Caption" to "textColor: red, font: hand, textSize: large"
+      Then the "font" of "Caption" is drawn "hand", from the shape itself
+
   Rule: A style must fit what the shape takes
 
     Scenario: A rectangle has no line ends

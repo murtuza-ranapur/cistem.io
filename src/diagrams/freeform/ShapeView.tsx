@@ -4,10 +4,10 @@
  */
 import { memo } from 'react';
 import type { Box, ConnectorShape, Point, Shape, ShapeDefinition, Surface } from '../../core/model';
-import { midpoint } from './model';
+import { labelLines, midpoint, wrapWidth } from './model';
 import { measure, outlinePathData } from '../../core/outline';
 import type { Style } from '../../core/style';
-import { alignAt, endMark, fillPaint, lineDash, linePaint, lineWidth, textLook } from './look';
+import { alignAt, endMark, fillPaint, lineDash, lineHeightOf, linePaint, lineWidth, textLook } from './look';
 
 /** A shape, drawn in its drawn box (which can be bigger than the size the user chose). */
 export const ShapeView = memo(function ShapeView({ shape, definition, box, style, on, target }: { shape: Shape; definition: ShapeDefinition | undefined; box: Box; style: Style; on: boolean; target?: boolean }) {
@@ -25,7 +25,7 @@ export const ShapeView = memo(function ShapeView({ shape, definition, box, style
   const area = definition.contentArea;
   const left = box.x + measure(area.left, box.width, drawn, definition), right = box.x + measure(area.right, box.width, drawn, definition);
   const top = box.y + measure(area.top, box.height, drawn, definition), bottom = box.y + measure(area.bottom, box.height, drawn, definition);
-  const width = lineWidth(style), across = alignAt(style, left, right);
+  const width = lineWidth(style);
   const outline = outlinePathData(drawn, definition), pieces = outline.split(/(?=M )/);
   return (
     <g className={cls} data-shape={shape.id}>
@@ -33,13 +33,34 @@ export const ShapeView = memo(function ShapeView({ shape, definition, box, style
           the silhouette, so where the pieces overlap isn't left see-through; the lines are drawn over it. */}
       {pieces.length > 1 && <path className="ff-fill" d={pieces[0]} fill={fillPaint(style)} />}
       <path className="ff-body" d={outline} fill={pieces.length > 1 ? 'transparent' : fillPaint(style)} stroke={linePaint(style)} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
-      {shape.label && (definition.canContain
-        // a container's label is its title, in the strip its content area leaves at the top
-        ? <text className="ff-label title" x={across.x} y={box.y + (top - box.y) / 2 + 1} textAnchor={across.anchor} {...textLook(style, 'var(--muted)')}>{shape.label}</text>
-        : <text className="ff-label" x={across.x} y={(top + bottom) / 2} textAnchor={across.anchor} {...textLook(style)}>{shape.label}</text>)}
+      {shape.label && <Label text={shape.label} style={style} width={wrapWidth(shape, definition)} box={box} inner={{ left, right, top, bottom }} muted={definition.canContain} />}
     </g>
   );
 });
+
+/**
+ * A label, in as many lines as it has, where its style puts it: inside at the top, middle or bottom of the
+ * content area (a frame's title sits in the strip above its content), or outside above or below the shape.
+ */
+function Label({ text, style, width, box, inner, muted }: { text: string; style: Style; width?: number; box: Box; inner: { left: number; right: number; top: number; bottom: number }; muted?: boolean }) {
+  const lines = labelLines(text, style, width), lh = lineHeightOf(style), block = lines.length * lh, gap = 6;
+  const outside = style.labelPosition === 'above' || style.labelPosition === 'below';
+  const across = outside ? alignAt(style, box.x, box.x + box.width) : alignAt(style, inner.left, inner.right);
+  // the middle of the first line
+  let first: number;
+  switch (style.labelPosition) {
+    case 'top': first = inner.top - box.y >= block ? box.y + (inner.top - box.y - block) / 2 + lh / 2 : inner.top + lh / 2; break;
+    case 'bottom': { const below = box.y + box.height - inner.bottom; first = (below >= block ? inner.bottom + (below - block) / 2 : inner.bottom - block) + lh / 2; break; }
+    case 'above': first = box.y - gap - block + lh / 2; break;
+    case 'below': first = box.y + box.height + gap + lh / 2; break;
+    default: first = (inner.top + inner.bottom) / 2 - block / 2 + lh / 2;
+  }
+  return (
+    <text className={'ff-label' + (outside ? ' outside' : '')} textAnchor={across.anchor} {...textLook(style, muted ? 'var(--muted)' : undefined)}>
+      {lines.map((l, i) => <tspan key={i} x={across.x} y={first + i * lh}>{l || '\u00a0'}</tspan>)}
+    </text>
+  );
+}
 
 const SIDES: [Surface, number, number][] = [['top', 0.5, 0], ['right', 1, 0.5], ['bottom', 0.5, 1], ['left', 0, 0.5]];
 /**
@@ -83,10 +104,16 @@ export const LineView = memo(function LineView({ line, points, style, on }: { li
       <polyline className="ff-stroke" points={d} stroke={paint} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
       {[start && ['start', start], end && ['end', end]].map(m => m && <path key={m[0] as string} className="ff-mark" data-mark={`${m[0]}:${line.id}`} d={(m[1] as { d: string }).d}
         fill={(m[1] as { filled: boolean }).filled ? paint : 'var(--bg)'} stroke={paint} strokeWidth={width} strokeLinejoin="round" />)}
-      {line.label && <text className="ff-line-label" x={mid.x} y={mid.y} {...textLook(style)}>{line.label}</text>}
+      {line.label && <LineLabel text={line.label} at={mid} style={style} />}
     </g>
   );
 });
+
+/** A line's label, centred on its middle, one tspan per line. */
+function LineLabel({ text, at, style }: { text: string; at: Point; style: Style }) {
+  const lines = text.split('\n'), lh = lineHeightOf(style), first = at.y - (lines.length - 1) * lh / 2;
+  return <text className="ff-line-label" {...textLook(style)}>{lines.map((l, i) => <tspan key={i} x={at.x} y={first + i * lh}>{l || '\u00a0'}</tspan>)}</text>;
+}
 
 /** On a selected line: a handle at each end, at each bend, and halfway along each straight piece to add a bend. */
 export function LineHandles({ points, k }: { points: Point[]; k: number }) {

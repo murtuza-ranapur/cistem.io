@@ -2,7 +2,7 @@
  * The plain shapes: each is an outline and a few yes-or-no answers, and nothing else. No code draws a
  * rectangle; the outline below is all there is to it.
  */
-import { common, ends, fill } from '../styles/fields';
+import { common, ends, fill, text as textFields } from '../styles/fields';
 import type { ShapeDefinition } from '../core/model';
 import { arc, area, at, close, curve, inset, line, move, path } from './outline';
 
@@ -51,12 +51,27 @@ export const document = plain('document', 'Document', path(
   close()), { contentArea: area(at(0, 8), at(0, 8), at(1, -8), at(1, -30)) });
 
 /** A frame that holds other shapes. Its title sits in a 28-high strip at the top; what is inside keeps 12 clear of the edges. */
-export const frame = plain('frame', 'Frame', rectangle.outline, { canContain: true, contentArea: area(at(0, 12), at(0, 28), at(1, -12), at(1, -12)), style: { ...common, ...fill, lineDash: 'dashed' } });
+export const frame = plain('frame', 'Frame', rectangle.outline, { canContain: true, contentArea: area(at(0, 12), at(0, 28), at(1, -12), at(1, -12)), style: { ...common, ...fill, lineDash: 'dashed', labelPosition: 'top' } });
 
 /** A note: not something a line can be attached to. What it says is a Markdown property. */
 export const sticky = plain('sticky', 'Sticky note', rectangle.outline, { connectable: false, properties: [{ name: 'text', type: 'markdown', many: false, defaultValue: '', fields: [] }], style: { ...common, ...fill, fillColor: 'amber' } });
 
+/**
+ * A big arrow pointing right: a shaft and a head. The head is 36 long however the arrow is stretched, and the
+ * shaft is the middle 40% of its height. Pure data, like every shape here.
+ */
+const head = 36;
+export const blockArrow = plain('block-arrow', 'Block arrow', path(
+  move(0, 0.3), line(at(1, -head), 0.3), line(at(1, -head), 0), line(1, 0.5), line(at(1, -head), 1), line(at(1, -head), 0.7), line(0, 0.7), close()),
+  { contentArea: area(at(0, 8), 0.3, at(1, -head), 0.7) });
+
+/**
+ * Text on its own. It takes only the text style fields, so no border or fill is drawn; its outline is there to be
+ * selected and grabbed by. It grows to fit what it says.
+ */
+export const text = plain('text', 'Text', rectangle.outline, { contentArea: inset(4), style: { ...textFields } });
+
 /** A line has no outline of its own: it is drawn from its ends and bends. */
 export const arrow = plain('arrow', 'Arrow', path(), { connectable: false, style: { ...common, ...ends } });
 
-export const plainShapes: ShapeDefinition[] = [rectangle, roundedBox, ellipse, diamond, hexagon, cylinder, document, frame, sticky, arrow];
+export const plainShapes: ShapeDefinition[] = [rectangle, roundedBox, ellipse, diamond, hexagon, cylinder, document, blockArrow, frame, sticky, text, arrow];

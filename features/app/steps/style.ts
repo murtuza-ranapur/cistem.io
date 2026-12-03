@@ -23,7 +23,7 @@ Given('a free-form diagram with {string} and {string} joined by a line {string}'
 
 /** A point a third of the way along a line, away from its label. */
 const onLine = async (w: AppWorld, label: string) => {
-  const hit = w.page.locator(`[data-shape]:has(.ff-line-label:text-is("${label}")) .ff-hit`);
+  const hit = w.page.locator(`[data-shape]:has(.ff-line-label tspan:text-is("${label}")) .ff-hit`);
   return hit.evaluate((el: SVGPolylineElement) => {
     const p = el.getPointAtLength(el.getTotalLength() / 3), m = el.getScreenCTM()!;
     return { x: p.x * m.a + m.e, y: p.y * m.d + m.f };
@@ -74,10 +74,10 @@ Then('the label of {string} is bold', async function (this: AppWorld, label: str
   assert.equal(await this.shape(label).locator('.ff-label').getAttribute('font-weight'), '700');
 });
 Then('{string} is drawn with a mark at its start and its end', async function (this: AppWorld, label: string) {
-  assert.equal(await this.page.locator(`[data-shape]:has(.ff-line-label:text-is("${label}")) .ff-mark`).count(), 2);
+  assert.equal(await this.page.locator(`[data-shape]:has(.ff-line-label tspan:text-is("${label}")) .ff-mark`).count(), 2);
 });
 Then('{string} is drawn with no marks', async function (this: AppWorld, label: string) {
-  assert.equal(await this.page.locator(`[data-shape]:has(.ff-line-label:text-is("${label}")) .ff-mark`).count(), 0);
+  assert.equal(await this.page.locator(`[data-shape]:has(.ff-line-label tspan:text-is("${label}")) .ff-mark`).count(), 0);
 });
 Then('the canvas is drawn on a grid', async function (this: AppWorld) { assert.equal(await this.page.locator('#ffSvg .paper-grid').count(), 1); });
 Then('the canvas is drawn on plain paper', async function (this: AppWorld) { assert.equal(await this.page.locator('#ffSvg .paper').count(), 0); });
