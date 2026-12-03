@@ -18,6 +18,8 @@ const FONTS = [
   ['IBM Plex Sans', 400, 'ibm-plex-sans-latin-400-normal'], ['IBM Plex Sans', 500, 'ibm-plex-sans-latin-500-normal'],
   ['IBM Plex Sans', 600, 'ibm-plex-sans-latin-600-normal'], ['IBM Plex Mono', 400, 'ibm-plex-mono-latin-400-normal'],
   ['IBM Plex Mono', 500, 'ibm-plex-mono-latin-500-normal'],
+  // the sketch look's fonts
+  ['Caveat', 500, 'caveat-latin-500-normal'], ['Comic Neue', 400, 'comic-neue-latin-400-normal'], ['Comic Neue', 700, 'comic-neue-latin-700-normal'],
 ] as const;
 
 let fontCss: Promise<string> | null = null;

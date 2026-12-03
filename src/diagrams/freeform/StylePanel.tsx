@@ -27,6 +27,10 @@ export function CanvasStyle() {
         <Choices field="background" value={value('background')} options={['dots', 'grid', 'plain']} pick={v => set({ background: v })} glyph={v => <PaperGlyph pattern={v} />} />
         <ColourChip field="backgroundColor" label="Paper tint" value={value('backgroundColor')} set={set} />
       </Row>
+      <Row label="Look" fields={['look', 'fillStyle']} own={own}>
+        <Choices field="look" value={value('look')} options={['clean', 'sketch']} pick={v => set({ look: v })} glyph={v => <span className="ffc-word">{words(v)}</span>} />
+        {value('look') === 'sketch' && <Choices field="fillStyle" value={value('fillStyle')} options={['hatch', 'cross-hatch', 'dots', 'zigzag', 'solid']} pick={v => set({ fillStyle: v })} glyph={v => <span className="ffc-word">{words(v)}</span>} />}
+      </Row>
       <Row label="Shapes" fields={['fillColor', 'lineColor', 'fillMode']} own={own}>
         <ColourChip field="fillColor" also="lineColor" label="Shape colour" value={value('fillColor')} set={set} />
         <Choices field="fillMode" value={value('fillMode')} options={['tint', 'solid', 'outline']} pick={v => set({ fillMode: v })} glyph={m => <FillGlyph mode={m} />} />
@@ -41,7 +45,7 @@ export function CanvasStyle() {
         <EndPicker field="endMarker" value={value('endMarker')} set={set} />
       </Row>
       <Row label="Text" fields={['font', 'textSize', 'textColor']} own={own}>
-        <Choices field="font" value={value('font')} options={['sans', 'serif', 'mono', 'hand']} pick={v => set({ font: v })} glyph={v => <span className={'sb-font f-' + v}>Aa</span>} />
+        <Choices field="font" value={value('font')} options={['sans', 'serif', 'mono', 'comic', 'hand']} pick={v => set({ font: v })} glyph={v => <span className={'sb-font f-' + v}>Aa</span>} />
         <Choices field="textSize" value={value('textSize')} options={['small', 'medium', 'large']} pick={v => set({ textSize: v })} glyph={v => <span className="sb-size">{v[0].toUpperCase()}</span>} />
       </Row>
     </div>

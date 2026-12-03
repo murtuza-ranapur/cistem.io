@@ -114,6 +114,10 @@ const KINDS = ['rectangle', 'rounded-box', 'ellipse', 'diamond', 'hexagon', 'cyl
     await open(page, fileOf(canvasOf(1000, kind), kind), 1000);
     rows.push({ name: `redraw 1000 × ${kind}`, ms: await redrawAll(page) });
   }
+  // the sketch look: every outline roughened by Rough.js
+  const sketched = canvasOf(1000, 'rectangle'); sketched.style = { look: 'sketch' };
+  await open(page, fileOf(sketched, 'sketched'), 1000);
+  rows.push({ name: 'redraw 1000 × rectangle, sketched', ms: await redrawAll(page) });
   await page.context().close();
 }
 

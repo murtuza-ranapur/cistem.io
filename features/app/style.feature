@@ -64,6 +64,28 @@ Feature: Styling shapes, lines and the canvas
       And I undo
       Then "Orders" stores no style
 
+  Rule: Anything can be drawn by hand
+
+    Scenario: One shape drawn by hand, from More
+      When I click "Orders"
+      And I choose "sketch" for "look"
+      Then "Orders" stores the style "look" "sketch"
+      And "Orders" is drawn by hand
+      And "Ledger" is drawn clean
+
+    Scenario: The whole canvas drawn by hand, with crossed hatching
+      When I open the details panel with nothing selected
+      And I choose "sketch" for "look"
+      And I choose "cross-hatch" for "fillStyle"
+      Then the canvas stores the style "look" "sketch"
+      And "Orders" is drawn by hand
+      And "reads" is drawn by hand
+
+    Scenario: A comic font
+      When I click "Orders"
+      And I choose "comic" for "font"
+      Then "Orders" stores the style "font" "comic"
+
   Rule: Any colour can be picked, and is offered again
 
     Scenario: Pick an exact colour

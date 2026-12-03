@@ -11,6 +11,7 @@ export const styleFields: StyleField[] = [
   field('lineColor', 'color', 'neutral'),
   field('lineWidth', 'width', 'medium'),
   field('lineDash', 'dash', 'solid'),
+  field('look', 'look', 'clean'),
   field('textColor', 'color', 'neutral'),
   field('font', 'font', 'sans'),
   field('textSize', 'size', 'medium'),
@@ -21,6 +22,7 @@ export const styleFields: StyleField[] = [
   // shapes with an inside
   field('fillColor', 'color', 'neutral'),
   field('fillMode', 'fill-mode', 'tint'),
+  field('fillStyle', 'sketch-fill', 'hatch'),
   // lines
   field('startMarker', 'marker', 'none'),
   field('endMarker', 'marker', 'arrow'),
@@ -34,8 +36,8 @@ const takes = (...names: string[]): StyleMap => Object.fromEntries(names.map(n =
 /** What a label looks like and where it sits: every kind of shape takes these. */
 export const text = takes('textColor', 'font', 'textSize', 'bold', 'italic', 'align', 'labelPosition');
 /** Every kind of shape with an outline takes these. */
-export const common = { ...takes('lineColor', 'lineWidth', 'lineDash'), ...text };
+export const common = { ...takes('lineColor', 'lineWidth', 'lineDash', 'look'), ...text };
 /** Shapes with an inside. */
-export const fill = takes('fillColor', 'fillMode');
+export const fill = takes('fillColor', 'fillMode', 'fillStyle');
 /** Lines: a mark at each end. */
 export const ends = takes('startMarker', 'endMarker');

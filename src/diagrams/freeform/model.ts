@@ -15,6 +15,8 @@ export const GRID = 8;
 export const snap = (v: number) => Math.round(v / GRID) * GRID;
 let pen: CanvasRenderingContext2D | null | undefined;
 const widths = new Map<string, number>();
+// a font that arrives after text was measured in its stand-in (the hand-drawn ones): measure again from now on
+if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', () => widths.clear());
 /** How wide a piece of text is in a font: the core cannot measure text; the browser can. */
 function textWidth(text: string, font: string): number {
   const key = font + '\u0000' + text;
