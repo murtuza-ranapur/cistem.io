@@ -93,7 +93,7 @@ export function StyleBar() {
       </Popover>}
       <Popover label="Text" opens="font textSize align labelPosition" button={<span className="sb-aa">Aa</span>}>
         {() => <div className="sb-rows">
-          <Choices field="font" value={value('font')} options={['sans', 'serif', 'mono', 'hand']} pick={v => set({ font: v })} glyph={v => <span className={'sb-font f-' + v}>Aa</span>} />
+          <Choices field="font" value={value('font')} options={['sans', 'serif', 'mono', 'comic', 'hand']} pick={v => set({ font: v })} glyph={v => <span className={'sb-font f-' + v}>Aa</span>} />
           <Choices field="textSize" value={value('textSize')} options={['small', 'medium', 'large']} pick={v => set({ textSize: v })} glyph={v => <span className="sb-size">{v[0].toUpperCase()}</span>} />
           <Choices field="align" value={value('align')} options={['left', 'centre', 'right']} pick={v => set({ align: v })} glyph={v => <AlignGlyph align={v} />} />
           {takes('labelPosition') && !hasEnds && <Choices field="labelPosition" value={value('labelPosition')} options={['above', 'top', 'middle', 'bottom', 'below']} pick={v => set({ labelPosition: v })} glyph={v => <PlaceGlyph at={v} />} />}
@@ -102,8 +102,12 @@ export function StyleBar() {
       <button type="button" className={'sb-btn sb-b' + (value('bold') ? ' on' : '')} data-style="bold" data-value={String(!value('bold'))} aria-pressed={!!value('bold')} aria-label="Bold" title="Bold" onClick={() => set({ bold: !value('bold') })}>B</button>
       <button type="button" className={'sb-btn sb-i' + (value('italic') ? ' on' : '')} data-style="italic" data-value={String(!value('italic'))} aria-pressed={!!value('italic')} aria-label="Italic" title="Italic" onClick={() => set({ italic: !value('italic') })}>I</button>
       <span className="sb-sep" />
-      <Popover label="More style" opens="lineColor textColor reset" button={<span className="sb-more">⋯</span>} className="sb-right">
+      <Popover label="More style" opens="look fillStyle lineColor textColor reset" button={<span className="sb-more">⋯</span>} className="sb-right">
         {close => <div className="sb-rows wide">
+          {takes('look') && <><span className="sb-cap">Look</span>
+            <Choices field="look" value={value('look')} options={['clean', 'sketch']} pick={v => set({ look: v })} glyph={v => <LookGlyph look={v} />} /></>}
+          {hasFill && value('look') === 'sketch' && <><span className="sb-cap">Fill by hand</span>
+            <Choices field="fillStyle" value={value('fillStyle')} options={['hatch', 'cross-hatch', 'dots', 'zigzag', 'solid']} pick={v => set({ fillStyle: v })} glyph={v => <HatchGlyph fill={v} />} /></>}
           {hasFill && hasLine && <><span className="sb-cap">Border colour</span><Swatches field="lineColor" value={value('lineColor')} pick={c => set({ lineColor: c })} /></>}
           <span className="sb-cap">Text colour</span>
           <Swatches field="textColor" value={value('textColor')} pick={c => set({ textColor: c })} />
@@ -140,6 +144,24 @@ const PlaceGlyph = ({ at }: { at: string }) => {
     <svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true">
       <rect x="2" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1.2" />
       <path d={`M5 ${y}h8`} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+};
+/** Clean or by hand, as a picture: a square drawn straight or wobbly. */
+const LookGlyph = ({ look }: { look: string }) => (
+  <svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">
+    <path d={look === 'sketch' ? 'M3.5 3.2 C8 2.6 13 3.6 18.6 2.9 M18.2 2.5 C18.9 7 18.1 11 18.7 15.2 M18.9 14.8 C13 15.6 8 14.5 3.1 15.3 M3.4 15.6 C2.8 11 3.7 7 3 2.7' : 'M3 3h16v12H3z'}
+      fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
+/** How a hand-drawn shape is filled, as a picture. */
+const HatchGlyph = ({ fill }: { fill: string }) => {
+  const lines = fill === 'hatch' ? 'M5 15L13 3M9 15L17 3M3 11L9 3M13 15L17 9' : fill === 'cross-hatch' ? 'M5 15L13 3M11 15L17 7M5 3L15 15M3 9L9 15' : fill === 'zigzag' ? 'M3 13L6 5L9 13L12 5L15 13L18 5' : '';
+  return (
+    <svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">
+      <rect x="2.5" y="2.5" width="17" height="13" rx="2" fill={fill === 'solid' ? 'currentColor' : 'none'} fillOpacity=".5" stroke="currentColor" strokeOpacity=".5" />
+      {lines && <path d={lines} stroke="currentColor" strokeWidth="1.1" fill="none" />}
+      {fill === 'dots' && [6, 11, 16].flatMap(x => [6, 11].map(y => <circle key={x + '-' + y} cx={x} cy={y} r="1.1" fill="currentColor" />))}
     </svg>
   );
 };

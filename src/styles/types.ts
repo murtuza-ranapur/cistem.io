@@ -21,7 +21,11 @@ export const color: Capability & { choices: readonly string[] } = {
 };
 export const dash = choice('dash', ['solid', 'dashed', 'dotted']);
 export const width = choice('width', ['thin', 'medium', 'thick']);
-export const font = choice('font', ['sans', 'serif', 'mono', 'hand']);
+export const font = choice('font', ['sans', 'serif', 'mono', 'comic', 'hand']);
+/** Clean lines, or drawn by hand (any outline, through Rough.js). */
+export const look = choice('look', ['clean', 'sketch']);
+/** How a hand-drawn shape is filled. */
+export const sketchFill = choice('sketch-fill', ['hatch', 'cross-hatch', 'dots', 'zigzag', 'solid']);
 export const size = choice('size', ['small', 'medium', 'large']);
 export const align = choice('align', ['left', 'centre', 'right']);
 export const fillMode = choice('fill-mode', ['tint', 'solid', 'outline']);
@@ -30,4 +34,4 @@ export const pattern = choice('pattern', ['dots', 'grid', 'plain']);
 /** Where a label sits: inside at the top, middle or bottom, or outside above or below the shape. */
 export const labelPosition = choice('label-position', ['top', 'middle', 'bottom', 'above', 'below']);
 
-export const styleTypes = [color, dash, width, font, size, align, labelPosition, fillMode, marker, pattern, yesNo];
+export const styleTypes = [color, dash, width, font, size, align, labelPosition, fillMode, marker, pattern, look, sketchFill, yesNo];

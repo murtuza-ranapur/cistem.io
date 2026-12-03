@@ -913,7 +913,7 @@ body.pal-dragging,body.pal-dragging *{cursor:grabbing!important;user-select:none
 .sb-cap{font-size:11px;color:var(--muted);margin-top:2px}
 .sb-list{display:flex;flex-direction:column;gap:2px;min-width:170px}
 .sb-list button{display:flex;align-items:center;gap:12px;height:32px;padding:0 10px;border:none;border-radius:7px;background:transparent;color:var(--fg);font-size:13px;cursor:pointer;text-align:left}
-.sb-font{font-size:14px}.f-serif{font-family:Georgia,serif}.f-mono{font-family:var(--mono)}.f-hand{font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive}
+.sb-font{font-size:14px}.f-serif{font-family:Georgia,serif}.f-mono{font-family:var(--mono)}.f-hand{font-family:"Caveat","Segoe Print",cursive;font-size:17px}.f-comic{font-family:"Comic Sans MS","Comic Neue",cursive}
 .sb-size{font-size:12px;font-weight:600}
 .sb-reset{margin-top:4px;align-self:stretch;height:30px;border:1px solid var(--line);border-radius:7px;background:var(--panel-2);color:var(--fg);font-size:12px;cursor:pointer}
 .sb-reset:disabled{opacity:.5;cursor:default}
@@ -932,3 +932,6 @@ body.pal-dragging,body.pal-dragging *{cursor:grabbing!important;user-select:none
 .ff-canvas-style .ffc-controls>.sb-pop-at>.sb-btn{border:1px solid var(--line);border-radius:8px;height:34px}
 .sb-custom{position:relative;overflow:hidden;background:conic-gradient(#e5484d,#f5a524,#46a758,#3e8ad7,#8e4ec6,#e5484d);display:inline-block}
 .sb-custom input{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);opacity:0;cursor:pointer;border:0;padding:0}
+.ff-sketch{pointer-events:none;stroke-linecap:round;stroke-linejoin:round}
+.ff-shape.on .ff-body.sketched{stroke:var(--sel);stroke-opacity:.6}
+.ffc-word{font-size:12px;padding:0 4px}

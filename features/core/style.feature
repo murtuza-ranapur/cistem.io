@@ -89,6 +89,26 @@ Feature: Style
       When I set the style of "Orders" to "labelPosition: below"
       Then the "labelPosition" of "Orders" is drawn "below", from the shape itself
 
+  Rule: The sketch look is a style like any other
+
+    Scenario: Shapes are clean until told otherwise
+      Then the "look" of "Orders" is drawn "clean", from the app
+
+    Scenario: A canvas drawn by hand
+      When I set the canvas style "look: sketch, fillStyle: cross-hatch"
+      Then the "look" of "Orders" is drawn "sketch", from the canvas
+      And the "fillStyle" of "Orders" is drawn "cross-hatch", from the canvas
+
+    Scenario: One shape back to clean on a sketched canvas
+      Given I set the canvas style "look: sketch"
+      When I set the style of "Orders" to "look: clean"
+      Then the "look" of "Orders" is drawn "clean", from the shape itself
+      And the "look" of "Ledger" is drawn "sketch", from the canvas
+
+    Scenario: A look must be clean or sketch
+      When I try to set the style of "Orders" to "look: wobbly"
+      Then the edit is refused because 'the "look" of "Orders" must be one of clean, sketch'
+
   Rule: Text is a shape that takes only the text fields
 
     Scenario: Text takes no border or fill

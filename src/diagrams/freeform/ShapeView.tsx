@@ -8,7 +8,8 @@ import { labelLines, midpoint, wrapWidth } from './model';
 import { renderers } from './renderers';
 import { measure, outlinePathData } from '../../core/outline';
 import type { Style } from '../../core/style';
-import { alignAt, endMark, fillPaint, lineDash, lineHeightOf, linePaint, lineWidth, textLook } from './look';
+import { alignAt, endMark, fillPaint, lineDash, lineHeightOf, linePaint, lineWidth, sketchFillPaint, textLook } from './look';
+import { isSketch, seedOf, sketch, sketchLine } from './sketch';
 
 /** A shape, drawn in its drawn box (which can be bigger than the size the user chose). */
 export const ShapeView = memo(function ShapeView({ shape, definition, box, style, on, target }: { shape: Shape; definition: ShapeDefinition | undefined; box: Box; style: Style; on: boolean; target?: boolean }) {
@@ -32,8 +33,17 @@ export const ShapeView = memo(function ShapeView({ shape, definition, box, style
     <g className={cls} data-shape={shape.id}>
       {/* An outline of several pieces (a cylinder's body and the front of its rim) is filled by its first piece,
           the silhouette, so where the pieces overlap isn't left see-through; the lines are drawn over it. */}
-      {pieces.length > 1 && <path className="ff-fill" d={pieces[0]} fill={fillPaint(style)} />}
-      <path className="ff-body" d={outline} fill={pieces.length > 1 ? 'transparent' : fillPaint(style)} stroke={linePaint(style)} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
+      {isSketch(style)
+        // by hand: the same outline, roughened; the clean outline stays, unseen, to be clicked and to show selection
+        ? <>
+            {sketch(outline, seedOf(shape.id), { stroke: linePaint(style), strokeWidth: width, fill: sketchFillPaint(style), fillStyle: style.fillStyle as string, dash: lineDash(style, width) })
+              .map((p, i) => <path key={i} className="ff-sketch" d={p.d} stroke={p.stroke} strokeWidth={p.strokeWidth} fill={p.fill} />)}
+            <path className="ff-body sketched" d={outline} fill="transparent" stroke="transparent" strokeWidth={width} />
+          </>
+        : <>
+            {pieces.length > 1 && <path className="ff-fill" d={pieces[0]} fill={fillPaint(style)} />}
+            <path className="ff-body" d={outline} fill={pieces.length > 1 ? 'transparent' : fillPaint(style)} stroke={linePaint(style)} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
+          </>}
       {definition.renderer && renderers[definition.renderer]?.(shape, box)}
       {shape.label && <Label text={shape.label} style={style} width={wrapWidth(shape, definition)} box={box} inner={{ left, right, top, bottom }} muted={definition.canContain} />}
     </g>
@@ -103,9 +113,18 @@ export const LineView = memo(function LineView({ line, points, style, on }: { li
   return (
     <g className={'ff-line' + (on ? ' on' : '')} data-shape={line.id}>
       <polyline className="ff-hit" points={points.map(p => `${p.x},${p.y}`).join(' ')} />
-      <polyline className="ff-stroke" points={d} stroke={paint} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
-      {[start && ['start', start], end && ['end', end]].map(m => m && <path key={m[0] as string} className="ff-mark" data-mark={`${m[0]}:${line.id}`} d={(m[1] as { d: string }).d}
-        fill={(m[1] as { filled: boolean }).filled ? paint : 'var(--bg)'} stroke={paint} strokeWidth={width} strokeLinejoin="round" />)}
+      {isSketch(style)
+        ? <>
+            {sketchLine(drawn, seedOf(line.id), { stroke: paint, strokeWidth: width, dash: lineDash(style, width) }).map((p, i) => <path key={i} className="ff-stroke ff-sketch" d={p.d} stroke={p.stroke} strokeWidth={p.strokeWidth} fill="none" />)}
+            {[start && ['start', start], end && ['end', end]].map(m => m && <g key={m[0] as string} className="ff-mark" data-mark={`${m[0]}:${line.id}`}>
+              {sketch((m[1] as { d: string }).d, seedOf(line.id + m[0]), { stroke: paint, strokeWidth: width, fill: (m[1] as { filled: boolean }).filled ? paint : 'none', fillStyle: 'solid' })
+                .map((p, i) => <path key={i} d={p.d} stroke={p.stroke} strokeWidth={p.strokeWidth} fill={p.fill} />)}</g>)}
+          </>
+        : <>
+            <polyline className="ff-stroke" points={d} stroke={paint} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
+            {[start && ['start', start], end && ['end', end]].map(m => m && <path key={m[0] as string} className="ff-mark" data-mark={`${m[0]}:${line.id}`} d={(m[1] as { d: string }).d}
+              fill={(m[1] as { filled: boolean }).filled ? paint : 'var(--bg)'} stroke={paint} strokeWidth={width} strokeLinejoin="round" />)}
+          </>}
       {line.label && <LineLabel text={line.label} at={mid} style={style} />}
     </g>
   );

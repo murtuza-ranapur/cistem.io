@@ -91,3 +91,8 @@ When('I pick the exact colour {string} for {string}', async function (this: AppW
 Then('{string} is filled with {string}', async function (this: AppWorld, label: string, paint: string) {
   assert.equal(await this.shape(label).locator('.ff-body').getAttribute('fill'), paint);
 });
+Then('{string} is drawn by hand', async function (this: AppWorld, label: string) {
+  const shape = this.page.locator('[data-shape]').filter({ has: this.page.locator(`.ff-label tspan:text-is("${label}"), .ff-line-label tspan:text-is("${label}")`) }).first();
+  assert.ok(await shape.locator('.ff-sketch').count() > 0, `${label} is not drawn by hand`);
+});
+Then('{string} is drawn clean', async function (this: AppWorld, label: string) { assert.equal(await this.shape(label).locator('.ff-sketch').count(), 0); });

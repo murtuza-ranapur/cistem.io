@@ -41,14 +41,18 @@ const FONTS: Record<string, string> = {
   sans: '"IBM Plex Sans", system-ui, sans-serif',
   serif: 'Georgia, "Times New Roman", serif',
   mono: '"IBM Plex Mono", ui-monospace, monospace',
-  hand: '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive',
+  // shipped with the app (Comic Neue and Caveat, both free fonts), so they look the same on every computer
+  comic: '"Comic Sans MS", "Comic Neue", cursive',
+  hand: '"Caveat", "Segoe Print", "Bradley Hand", cursive',
 };
 const SIZES: Record<string, number> = { small: 11, medium: 13, large: 17 };
+/** Handwriting runs small: drawn a size up so it reads like the others. */
+const SCALE: Record<string, number> = { hand: 1.3 };
 
 /** The SVG attributes for a label in this style. */
 export function textLook(style: Style, fallback?: string) {
   return {
-    fill: textPaint(style, fallback), fontFamily: FONTS[style.font as string] ?? FONTS.sans, fontSize: SIZES[style.textSize as string] ?? 13,
+    fill: textPaint(style, fallback), fontFamily: FONTS[style.font as string] ?? FONTS.sans, fontSize: Math.round((SIZES[style.textSize as string] ?? 13) * (SCALE[style.font as string] ?? 1)),
     fontWeight: style.bold ? 700 : 500, fontStyle: style.italic ? 'italic' : 'normal',
   };
 }
@@ -90,4 +94,13 @@ export function backgroundOf(style: Style): { pattern: 'dots' | 'grid' | 'plain'
   if (x) return { pattern: (style.background as 'dots' | 'grid' | 'plain') ?? 'dots', color: x + '14' };
   const p = hue(style.backgroundColor);
   return { pattern: (style.background as 'dots' | 'grid' | 'plain') ?? 'dots', ...(p && { color: `hsl(${p.h} ${p.s}% 55% / .07)` }) };
+}
+
+/** The colour a hand-drawn fill is drawn in: hatching needs the colour itself, not the faint tint of a clean fill. */
+export function sketchFillPaint(style: Style): string {
+  if (style.fillColor === undefined || style.fillMode === 'outline') return 'none';
+  if (style.fillStyle === 'solid') return fillPaint(style);
+  const x = exact(style.fillColor); if (x) return x;
+  const p = hue(style.fillColor);
+  return p ? `hsl(${p.h} ${p.s}% 55%)` : 'var(--edge)';
 }

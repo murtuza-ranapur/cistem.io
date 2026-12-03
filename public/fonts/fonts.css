@@ -1,0 +1,5 @@
+/* The sketch look's fonts, served from our own site. Both are free fonts (SIL Open Font Licence; see the
+   licence files beside them). A browser downloads one only when some text uses it. Latin letters only. */
+@font-face { font-family: 'Caveat'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/fonts/caveat-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Comic Neue'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/comic-neue-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Comic Neue'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/comic-neue-latin-700-normal.woff2') format('woff2'); }
