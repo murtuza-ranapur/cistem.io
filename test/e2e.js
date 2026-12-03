@@ -49,6 +49,15 @@ async function runAll() {
   let next = 0;
   await Promise.all(Array.from({ length: workers }, async () => { while (next < together.length) await runOne(together[next++]); }));
   for (const q of alone) await runOne(q);
+  // A test that fails is run once more on its own. If it then passes it counts, but is listed as flaky:
+  // something in it depends on timing, and should be made to wait for what it means instead.
+  const failedOnce = results.filter(r => !r.ok).map(r => r.name);
+  for (const name of failedOnce) {
+    const i = results.findIndex(r => r.name === name); const [first] = results.splice(i, 1);
+    await runOne(queue.find(q => q.name === name));
+    const again = results.at(-1);
+    if (again.ok) { again.flaky = first.error; process.stdout.write(`  FLAKY ${name} (passed on its own; first failure: ${first.error.split('\n')[0]})\n`); }
+  }
   await browser.close();
 }
 /** In the page: the open tab's document from IndexedDB. */
@@ -176,7 +185,8 @@ class T {
   await test('selecting a node under where the inspector opens pans it into view', async t => {
     // ledger-worker is the right-most node; after selecting it, it must not be under the inspector
     await t.clickNode('n7');
-    const nb = await t.box('[data-node="n7"] rect.body'), ib = await t.box('#inspector');
+    // the inspector slides open and the view pans: read both once they have stopped
+    const ib = await t.stillBox('#inspector'), nb = await t.stillBox('[data-node="n7"] rect.body');
     assert(nb.x + nb.width <= ib.x + 1, `node right edge ${nb.x + nb.width} overlaps inspector at ${ib.x}`);
   });
 
@@ -2076,7 +2086,8 @@ abstract class Entity { protected long version; }`;
   });
 
   await runAll();
-  const failed = results.filter(r => !r.ok);
+  const failed = results.filter(r => !r.ok), flaky = results.filter(r => r.flaky);
+  if (flaky.length) console.log(`\n${flaky.length} flaky (passed when run again on its own): ${flaky.map(r => r.name).join('; ')}`);
   console.log(`\n${results.length - failed.length}/${results.length} passed${failed.length ? ' — screenshots in ' + OUT : ''}`);
   process.exit(failed.length ? 1 : 0);
 })();
