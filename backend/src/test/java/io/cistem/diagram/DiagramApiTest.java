@@ -144,6 +144,18 @@ class DiagramApiTest {
     }
 
     @Test
+    void savesEveryKindOfDiagramTheAppMakes() throws Exception {
+        // the kinds the app's New menu offers, read from its source, so a new kind can't be left out here again
+        String menu = java.nio.file.Files.readString(java.nio.file.Path.of("../src/ui/TabBar.tsx"));
+        var kinds = java.util.regex.Pattern.compile("\\{ kind: '(\\w+)', title:").matcher(menu).results().map(m -> m.group(1)).toList();
+        org.junit.jupiter.api.Assertions.assertTrue(kinds.contains("freeform"), "read the New menu: " + kinds);
+        for (String kind : kinds) {
+            mvc.perform(json(post("/api/diagrams"), "{\"document\":{\"version\":4,\"kind\":\"" + kind + "\",\"meta\":{\"title\":\"A " + kind + "\"},\"model\":{},\"layout\":{}}}").with(as(alice)).with(csrf()))
+                    .andExpect(status().isCreated());
+        }
+    }
+
+    @Test
     void validatesDocumentShape() throws Exception {
         mvc.perform(json(post("/api/diagrams"), "{\"document\":{\"hello\":1}}").with(as(alice)).with(csrf()))
                 .andExpect(status().isBadRequest());

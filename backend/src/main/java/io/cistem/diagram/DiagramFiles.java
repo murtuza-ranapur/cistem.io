@@ -14,7 +14,8 @@ import java.util.Set;
  */
 public final class DiagramFiles {
 
-    public static final Set<String> KINDS = Set.of("system", "sequence", "class");
+    /** Every kind of diagram the app makes. A new kind must be added here too, or signed-in users can't save it. */
+    public static final Set<String> KINDS = Set.of("system", "sequence", "class", "freeform");
 
     private DiagramFiles() {}
 
