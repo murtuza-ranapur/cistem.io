@@ -22,15 +22,28 @@ const FONTS = [
   ['Caveat', 500, 'caveat-latin-500-normal'], ['Comic Neue', 400, 'comic-neue-latin-400-normal'], ['Comic Neue', 700, 'comic-neue-latin-700-normal'],
 ] as const;
 
-let fontCss: Promise<string> | null = null;
-/** @font-face rules with the fonts inlined (fetched once from this site; empty if that fails). */
-function fonts(): Promise<string> {
-  return fontCss ??= Promise.all(FONTS.map(async ([family, weight, file]) => {
-    const r = await fetch(`/fonts/${file}.woff2`); if (!r.ok) throw new Error('font');
-    const b = new Uint8Array(await r.arrayBuffer());
-    let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
-    return `@font-face{font-family:'${family}';font-weight:${weight};font-style:normal;src:url(data:font/woff2;base64,${btoa(s)}) format('woff2')}`;
-  })).then(r => r.join(''), () => { fontCss = null; return ''; });
+const fontRules = new Map<string, Promise<string>>();
+/** The @font-face rule for one font, inlined (fetched once from this site; empty if that fails). */
+function fontRule([family, weight, file]: (typeof FONTS)[number]): Promise<string> {
+  let rule = fontRules.get(file);
+  if (!rule) {
+    rule = (async () => {
+      const r = await fetch(`/fonts/${file}.woff2`); if (!r.ok) throw new Error('font');
+      const b = new Uint8Array(await r.arrayBuffer());
+      let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+      return `@font-face{font-family:'${family}';font-weight:${weight};font-style:normal;src:url(data:font/woff2;base64,${btoa(s)}) format('woff2')}`;
+    })().catch(() => { fontRules.delete(file); return ''; });
+    fontRules.set(file, rule);
+  }
+  return rule;
+}
+/** The fonts a picture uses, inlined: only those, as each one makes the picture bigger and slower to draw. */
+async function fonts(svg: Element): Promise<string> {
+  const used = new Set<string>();
+  for (const e of svg.querySelectorAll<HTMLElement | SVGElement>('text, tspan, foreignObject *')) used.add(e.style.fontFamily);
+  const families = [...used].join(',');
+  const wanted = FONTS.filter(([family]) => families.includes(family));
+  return (await Promise.all(wanted.map(fontRule))).join('');
 }
 
 const frame = () => new Promise<void>(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok())));
@@ -123,7 +136,7 @@ export async function diagramSvg(): Promise<{ svg: string; w: number; h: number 
     const used = new Set([...svg.querySelectorAll('use')].map(u => (u.getAttribute('href') ?? u.getAttribute('xlink:href') ?? '').slice(1)).filter(Boolean));
     for (const id of used) { const sym = document.getElementById(id); if (sym && !defs.querySelector('#' + CSS.escape(id))) defs.appendChild(sym.cloneNode(true)); }
 
-    const css = await fonts();
+    const css = await fonts(svg);
     if (css) {
       const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
       style.textContent = css;
@@ -146,11 +159,37 @@ export async function diagramPng(scale = 2): Promise<Blob> {
   const img = new Image();
   img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
   await img.decode();
+  await fontsDrawn(img, w, h);
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(w * s); canvas.height = Math.round(h * s);
   const ctx = canvas.getContext('2d')!;
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   return new Promise((ok, fail) => canvas.toBlob(b => (b ? ok(b) : fail(new Error('Couldn’t draw the image'))), 'image/png'));
+}
+
+/**
+ * Wait until the picture's own fonts have loaded. A browser draws an SVG image as soon as it's decoded, but its
+ * embedded fonts load after that, and text in a font still loading is drawn invisible: so draw it small, again
+ * and again, until two drawings in a row come out the same.
+ */
+async function fontsDrawn(img: HTMLImageElement, w: number, h: number) {
+  const s = Math.min(1, 800 / Math.max(w, h));
+  const probe = document.createElement('canvas');
+  probe.width = Math.max(1, Math.round(w * s)); probe.height = Math.max(1, Math.round(h * s));
+  const ctx = probe.getContext('2d', { willReadFrequently: true })!;
+  const ink = () => {
+    ctx.clearRect(0, 0, probe.width, probe.height); ctx.drawImage(img, 0, 0, probe.width, probe.height);
+    const d = ctx.getImageData(0, 0, probe.width, probe.height).data;
+    let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+    return sum;
+  };
+  let last = ink();
+  for (let i = 0; i < 40; i++) {
+    await new Promise(ok => setTimeout(ok, 60));
+    const now = ink();
+    if (now === last && i > 0) return;
+    last = now;
+  }
 }
 
 /** Put the diagram on the clipboard as a PNG. The blob is handed over as a promise so Safari keeps the click's permission. */
