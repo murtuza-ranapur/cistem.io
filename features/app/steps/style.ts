@@ -115,3 +115,6 @@ Then('the picture shows its labels', async function (this: AppWorld) {
   }, data);
   assert.ok(dark > 200, `the picture has ${dark} pixels of text`);
 });
+Then('the label of {string} is drawn at {int} px', async function (this: AppWorld, label: string, px: number) {
+  assert.equal(await this.shape(label).locator('.ff-label').getAttribute('font-size'), String(px));
+});

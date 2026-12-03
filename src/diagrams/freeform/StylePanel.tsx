@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react';
 import { canvasStyleFields } from '../../core/style';
 import { catalogue } from '../../domain/freeform';
+import { size } from '../../styles/types';
 import { useDoc } from '../shared';
 import { styleCanvas } from './actions';
 import { canvasStyleOf } from './model';
@@ -46,7 +47,7 @@ export function CanvasStyle() {
       </Row>
       <Row label="Text" fields={['font', 'textSize', 'textColor']} own={own}>
         <Choices field="font" value={value('font')} options={['sans', 'serif', 'mono', 'comic', 'hand']} pick={v => set({ font: v })} glyph={v => <span className={'sb-font f-' + v}>Aa</span>} />
-        <Choices field="textSize" value={value('textSize')} options={['small', 'medium', 'large']} pick={v => set({ textSize: v })} glyph={v => <span className="sb-size">{v[0].toUpperCase()}</span>} />
+        <Choices field="textSize" value={value('textSize')} options={size.choices} pick={v => set({ textSize: v })} glyph={v => <span className="sb-size">{v[0].toUpperCase()}</span>} />
       </Row>
     </div>
   );

@@ -45,7 +45,7 @@ const FONTS: Record<string, string> = {
   comic: '"Comic Sans MS", "Comic Neue", cursive',
   hand: '"Caveat", "Segoe Print", "Bradley Hand", cursive',
 };
-const SIZES: Record<string, number> = { small: 11, medium: 13, large: 17 };
+const SIZES: Record<string, number> = { small: 11, medium: 13, large: 17, 'x-large': 22, huge: 30 };
 /** Handwriting runs small: drawn a size up so it reads like the others. */
 const SCALE: Record<string, number> = { hand: 1.3 };
 
