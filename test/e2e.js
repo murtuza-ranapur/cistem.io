@@ -1979,6 +1979,28 @@ abstract class Entity { protected long version; }`;
     await b.close();
   });
 
+  await test('projects: a drag in one window is not played back and forth between two windows', async t => {
+    // each window used to write back every version it took from the other; with one window slow (a background tab),
+    // versions crossed on the way and the two windows swapped them for ever
+    const shape = (id, x, y) => ({ id, definition: 'rectangle', location: { x, y }, size: { width: 120, height: 60 }, label: id });
+    const file = { version: 4, kind: 'freeform', meta: { title: 'Two windows' }, layout: {}, model: { formatVersion: 3, id: 'c', shapes: [shape('A', 0, 0), shape('B', 300, 0)] } };
+    await t.page.click('#ioBtn'); await t.page.fill('#json', JSON.stringify(file)); await t.page.click('#loadJson'); await t.page.waitForSelector('#ffSvg [data-shape="B"]'); await t.page.waitForTimeout(600);
+    const key = await t.page.$eval('.dtab.on', e => e.dataset.key);
+    const b = await t.page.context().newPage(); await b.goto(BASE + '/app'); await b.waitForTimeout(1500);       // a window of its own, as another browser tab is
+    await b.click(`.dtab[data-key="${key}"]`); await b.waitForSelector('#ffSvg [data-shape="B"]');
+    const slow = await b.context().newCDPSession(b); await slow.send('Emulation.setCPUThrottlingRate', { rate: 20 });
+    await t.page.bringToFront();
+    const where = async () => { const q = await t.page.locator('#ffSvg [data-shape="B"] .ff-body').first().boundingBox(); return `${Math.round(q.x)},${Math.round(q.y)}`; };
+    const q = await t.page.locator('#ffSvg [data-shape="B"] .ff-body').first().boundingBox();
+    await t.page.mouse.move(q.x + 60, q.y + 30); await t.page.mouse.down();
+    for (let i = 1; i <= 40; i++) { await t.page.mouse.move(q.x + 60 - i * 6 + (i % 5) * 9, q.y + 30 + (i % 7) * 8); await t.page.waitForTimeout(16); }
+    await t.page.mouse.up();
+    const dropped = await where(), seen = new Set();
+    for (let i = 0; i < 80; i++) { await t.page.waitForTimeout(25); seen.add(await where()); }
+    eq([...seen].join(' '), dropped, 'the shape stays where it was dropped');
+    await slow.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await b.close();
+  });
+
   await test('account: signed in, projects come from the account; share a project; the link opens read-only and can be copied', async t => {
     const db = await fakeAccount(t.page);
     await t.page.reload(); await t.page.waitForTimeout(1000);
