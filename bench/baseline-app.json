@@ -1,103 +1,103 @@
 {
   "suite": "app",
-  "sha": "ccef6e3",
-  "at": "2026-12-03T03:40:55.644Z",
+  "sha": "280fdf7",
+  "at": "2026-12-03T04:53:12.772Z",
   "byName": {
-    "page load: DOM ready": 178,
-    "page load: everything loaded": 181.2,
-    "page load: app ready to use": 270,
-    "open a canvas of 1 shape (the fixed cost)": 286.3,
-    "redraw 1000 × rectangle": 115.4,
-    "redraw 1000 × rounded-box": 115.7,
-    "redraw 1000 × ellipse": 115.9,
-    "redraw 1000 × diamond": 115.7,
-    "redraw 1000 × hexagon": 131.8,
-    "redraw 1000 × cylinder": 115.7,
-    "redraw 1000 × document": 113.7,
-    "redraw 1000 × block-arrow": 65.9,
-    "redraw 1000 × frame": 116,
-    "redraw 1000 × sticky": 113.6,
-    "redraw 1000 × text": 65.4,
+    "page load: DOM ready": 406,
+    "page load: everything loaded": 408.6,
+    "page load: app ready to use": 476,
+    "open a canvas of 1 shape (the fixed cost)": 271.3,
+    "redraw 1000 × rectangle": 99,
+    "redraw 1000 × rounded-box": 99.2,
+    "redraw 1000 × ellipse": 99.1,
+    "redraw 1000 × diamond": 114.1,
+    "redraw 1000 × hexagon": 115.8,
+    "redraw 1000 × cylinder": 111.1,
+    "redraw 1000 × document": 90.3,
+    "redraw 1000 × block-arrow": 97.5,
+    "redraw 1000 × frame": 90.4,
+    "redraw 1000 × sticky": 91.2,
+    "redraw 1000 × text": 82.8,
     "pan the view on 100 shapes: slowest frames": 16.7,
-    "select all of 100 shapes": 7.9,
-    "pan the view on 1000 shapes: slowest frames": 33.4,
-    "select all of 1000 shapes": 46.1,
-    "pan the view on 3000 shapes: slowest frames": 333.4,
-    "select all of 3000 shapes": 639.6,
-    "open a canvas of 100 shapes": 265.8,
-    "open a canvas of 1000 shapes": 186.1,
-    "open a canvas of 3000 shapes": 332,
+    "select all of 100 shapes": 9,
+    "pan the view on 1000 shapes: slowest frames": 16.7,
+    "select all of 1000 shapes": 17.3,
+    "pan the view on 3000 shapes: slowest frames": 16.7,
+    "select all of 3000 shapes": 54.6,
+    "open a canvas of 100 shapes": 279.4,
+    "open a canvas of 1000 shapes": 174.2,
+    "open a canvas of 3000 shapes": 151.4,
     "redraw all 100 shapes": 65.9,
-    "redraw all 1000 shapes": 149.3,
-    "redraw all 3000 shapes": 482.2,
-    "drag a shape on 100 shapes: slowest frames": 16.7,
-    "drag a shape on 1000 shapes: slowest frames": 100,
-    "drag a shape on 3000 shapes: slowest frames": 683.3,
-    "switch between 8 open canvases of 500": 65.3,
-    "memory with 8 canvases of 500 (MB)": 13.638,
-    "bundle: script gzipped (KB)": 588,
+    "redraw all 1000 shapes": 99.4,
+    "redraw all 3000 shapes": 219.2,
+    "drag a shape on 100 shapes: slowest frames": 16.8,
+    "drag a shape on 1000 shapes: slowest frames": 16.7,
+    "drag a shape on 3000 shapes: slowest frames": 33.2,
+    "switch between 8 open canvases of 500": 65.8,
+    "memory with 8 canvases of 500 (MB)": 12.779,
+    "bundle: script gzipped (KB)": 589,
     "bundle: styles (KB)": 96
   },
   "rows": [
     {
       "name": "page load: DOM ready",
-      "ms": 178
+      "ms": 406
     },
     {
       "name": "page load: everything loaded",
-      "ms": 181.19999999995343
+      "ms": 408.59999999999854
     },
     {
       "name": "page load: app ready to use",
-      "ms": 270
+      "ms": 476
     },
     {
       "name": "open a canvas of 1 shape (the fixed cost)",
-      "ms": 286.30000000004657
+      "ms": 271.3000000000029
     },
     {
       "name": "redraw 1000 × rectangle",
-      "ms": 115.4000000001397
+      "ms": 99
     },
     {
       "name": "redraw 1000 × rounded-box",
-      "ms": 115.69999999995343
+      "ms": 99.20000000000073
     },
     {
       "name": "redraw 1000 × ellipse",
-      "ms": 115.89999999990687
+      "ms": 99.09999999999854
     },
     {
       "name": "redraw 1000 × diamond",
-      "ms": 115.69999999995343
+      "ms": 114.09999999999854
     },
     {
       "name": "redraw 1000 × hexagon",
-      "ms": 131.80000000004657
+      "ms": 115.80000000000291
     },
     {
       "name": "redraw 1000 × cylinder",
-      "ms": 115.70000000018626
+      "ms": 111.10000000000218
     },
     {
       "name": "redraw 1000 × document",
-      "ms": 113.69999999995343
+      "ms": 90.29999999999927
     },
     {
       "name": "redraw 1000 × block-arrow",
-      "ms": 65.9000000001397
+      "ms": 97.5
     },
     {
       "name": "redraw 1000 × frame",
-      "ms": 116
+      "ms": 90.40000000000146
     },
     {
       "name": "redraw 1000 × sticky",
-      "ms": 113.60000000009313
+      "ms": 91.20000000000073
     },
     {
       "name": "redraw 1000 × text",
-      "ms": 65.4000000001397
+      "ms": 82.80000000000291
     },
     {
       "name": "pan the view on 100 shapes: slowest frames",
@@ -108,93 +108,93 @@
     {
       "name": "select all of 100 shapes",
       "n": 100,
-      "ms": 7.899999999906868
+      "ms": 9
     },
     {
       "name": "pan the view on 1000 shapes: slowest frames",
       "n": 1000,
-      "ms": 33.400000000000546,
-      "note": "1 frames over 50ms"
+      "ms": 16.700000000000273,
+      "note": ""
     },
     {
       "name": "select all of 1000 shapes",
       "n": 1000,
-      "ms": 46.10000000009313
+      "ms": 17.30000000000291
     },
     {
       "name": "pan the view on 3000 shapes: slowest frames",
       "n": 3000,
-      "ms": 333.3999999999978,
-      "note": "29 frames over 50ms"
+      "ms": 16.699999999999818,
+      "note": ""
     },
     {
       "name": "select all of 3000 shapes",
       "n": 3000,
-      "ms": 639.6000000000931
+      "ms": 54.60000000000582
     },
     {
       "name": "open a canvas of 100 shapes",
       "n": 100,
-      "ms": 265.79999999981374
+      "ms": 279.40000000000146
     },
     {
       "name": "open a canvas of 1000 shapes",
       "n": 1000,
-      "ms": 186.0999999998603,
-      "note": "grows -0.15"
+      "ms": 174.1999999999971,
+      "note": "grows -0.21"
     },
     {
       "name": "open a canvas of 3000 shapes",
       "n": 3000,
-      "ms": 332,
-      "note": "grows 0.53"
+      "ms": 151.40000000000146,
+      "note": "grows -0.13"
     },
     {
       "name": "redraw all 100 shapes",
       "n": 100,
-      "ms": 65.89999999990687
+      "ms": 65.90000000000146
     },
     {
       "name": "redraw all 1000 shapes",
       "n": 1000,
-      "ms": 149.30000000004657,
-      "note": "grows 0.36"
+      "ms": 99.40000000000146,
+      "note": "grows 0.18"
     },
     {
       "name": "redraw all 3000 shapes",
       "n": 3000,
-      "ms": 482.20000000018626,
-      "note": "grows 1.07"
+      "ms": 219.1999999999971,
+      "note": "grows 0.72"
     },
     {
       "name": "drag a shape on 100 shapes: slowest frames",
       "n": 100,
-      "ms": 16.700000000000273,
+      "ms": 16.799999999999727,
       "note": ""
     },
     {
       "name": "drag a shape on 1000 shapes: slowest frames",
       "n": 1000,
-      "ms": 100,
-      "note": "31 frames over 50ms · grows 0.78  ⚠ a drag should barely depend on the rest"
+      "ms": 16.700000000000273,
+      "note": "grows -0.00"
     },
     {
       "name": "drag a shape on 3000 shapes: slowest frames",
       "n": 3000,
-      "ms": 683.2999999999993,
-      "note": "33 frames over 50ms · grows 1.75  ⚠ a drag should barely depend on the rest"
+      "ms": 33.20000000000073,
+      "note": "grows 0.63  ⚠ a drag should barely depend on the rest"
     },
     {
       "name": "switch between 8 open canvases of 500",
-      "ms": 65.30000000004657
+      "ms": 65.79999999999563
     },
     {
       "name": "memory with 8 canvases of 500 (MB)",
-      "ms": 13.637542724609375
+      "ms": 12.77923583984375
     },
     {
       "name": "bundle: script gzipped (KB)",
-      "ms": 588
+      "ms": 589
     },
     {
       "name": "bundle: styles (KB)",
@@ -202,8 +202,8 @@
     }
   ],
   "bundle": {
-    "jsKB": 1804,
-    "jsGzipKB": 588,
+    "jsKB": 1808,
+    "jsGzipKB": 589,
     "cssKB": 96
   },
   "base": "http://localhost:4173"
