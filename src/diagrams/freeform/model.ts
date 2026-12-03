@@ -3,9 +3,10 @@
  * Everything here is worked out from the document; nothing is stored.
  */
 import { containerAt, drawnBoxes } from '../../core/box';
-import { isLine, type Box as DrawnBox, type ConnectorShape, type Point, type Shape, type Surface } from '../../core/model';
+import { isLine, type Box as DrawnBox, type ConnectorShape, type Point, type Shape, type ShapeDefinition, type Surface } from '../../core/model';
 import { linePoints } from '../../core/geometry';
 import { catalogue, type FreeDoc } from '../../domain/freeform';
+import { measure } from '../../core/outline';
 import { drawnCanvasStyle, drawnStyle, type Style } from '../../core/style';
 import { fontOf, lineHeightOf } from './look';
 import type { Box } from '../../store/viewport';
@@ -14,19 +15,47 @@ export const GRID = 8;
 export const snap = (v: number) => Math.round(v / GRID) * GRID;
 let pen: CanvasRenderingContext2D | null | undefined;
 const widths = new Map<string, number>();
-/** The core cannot measure text; the browser can. A label is one line for now, in its shape's font. */
-export function measureLabel(shape: Shape, style: Style) {
-  if (!shape.label) return { width: 0, height: 0 };
-  const font = fontOf(style), key = font + '\u0000' + shape.label;
+/** How wide a piece of text is in a font: the core cannot measure text; the browser can. */
+function textWidth(text: string, font: string): number {
+  const key = font + '\u0000' + text;
   let width = widths.get(key);
   if (width === undefined) {
     if (pen === undefined) pen = document.createElement('canvas').getContext('2d');
     if (pen) pen.font = font;
-    width = Math.ceil(pen ? pen.measureText(shape.label).width : shape.label.length * 7.5);
-    if (widths.size > 2000) widths.clear();
+    width = Math.ceil(pen ? pen.measureText(text).width : text.length * 7.5);
+    if (widths.size > 4000) widths.clear();
     widths.set(key, width);
   }
-  return { width, height: lineHeightOf(style) };
+  return width;
+}
+
+/** How wide a label may run before it wraps: its content area at the size the user chose. None for text, frames and lines. */
+export function wrapWidth(shape: Shape, definition: ShapeDefinition | undefined): number | undefined {
+  if (!definition || isLine(shape) || definition.canContain || definition.id === 'text') return undefined;
+  const a = definition.contentArea, w = shape.size.width;
+  return Math.max(24, measure(a.right, w, shape, definition) - measure(a.left, w, shape, definition));
+}
+
+/** A label as the lines it is drawn in: its own line breaks, then words wrapped to fit `width` when given. */
+export function labelLines(label: string, style: Style, width?: number): string[] {
+  const font = fontOf(style), out: string[] = [];
+  for (const line of label.split('\n')) {
+    if (width === undefined || textWidth(line, font) <= width) { out.push(line); continue; }
+    let current = '';
+    for (const word of line.split(/\s+/)) {
+      const tried = current ? current + ' ' + word : word;
+      if (current && textWidth(tried, font) > width) { out.push(current); current = word; } else current = tried;
+    }
+    out.push(current);
+  }
+  return out;
+}
+
+/** How much room a label needs: its widest line by its lines. A label outside its shape needs none inside it. */
+export function measureLabel(shape: Shape, style: Style) {
+  if (!shape.label || style.labelPosition === 'above' || style.labelPosition === 'below') return { width: 0, height: 0 };
+  const lines = labelLines(shape.label, style, wrapWidth(shape, definitionOf(shape))), font = fontOf(style);
+  return { width: Math.max(...lines.map(l => textWidth(l, font))), height: lines.length * lineHeightOf(style) };
 }
 
 const styles = catalogue.styles!;

@@ -91,7 +91,7 @@ function freeSpot(w: number, h: number): Point {
 /** Add a shape of `kind` (at `at`, or near the middle of the view), select it, and start typing its label. */
 export function addShape(kind: string, at?: Point) {
   const definition = catalogue.definitions[kind]; if (!definition) return;
-  const size = definition.canContain ? { width: 320, height: 200 } : { width: 120, height: 60 };
+  const size = definition.canContain ? { width: 320, height: 200 } : kind === 'text' ? { width: 120, height: 28 } : { width: 120, height: 60 };
   const id = newId(), where = at ? { x: snap(at.x), y: snap(at.y) } : freeSpot(size.width, size.height);
   // dropped onto a frame, it goes inside it
   const into = at ? frameAt(doc(), { x: where.x + size.width / 2, y: where.y + size.height / 2 }) : undefined;
@@ -218,12 +218,13 @@ export function duplicate() { const text = copy(); if (text) paste(text, null, 1
  * Set style fields on several shapes as one step. A shape whose kind doesn't take a field is left out of
  * that field (an arrowhead set on a selection of boxes and lines lands on the lines only).
  */
-export function styleShapes(ids: string[], set: Record<string, unknown>): boolean {
+export function styleShapes(ids: string[], set: Record<string, unknown> | ((takes: Set<string>) => Record<string, unknown>)): boolean {
   const d = doc(), edits: Edit[] = [];
   for (const id of ids) {
     const s = findShape(d, id); if (!s) continue;
     const takes = new Set(styleFields(definitionOf(s), catalogue.styles!).map(f => f.name));
-    const mine = Object.fromEntries(Object.entries(set).filter(([name]) => takes.has(name)));
+    // `set` can depend on what each shape takes: one colour is a box's fill and border, and text's colour
+    const mine = Object.fromEntries(Object.entries(typeof set === 'function' ? set(takes) : set).filter(([name]) => takes.has(name)));
     if (Object.keys(mine).length) edits.push(setStyle(id, mine));
   }
   return edits.length ? apply(...edits) : false;

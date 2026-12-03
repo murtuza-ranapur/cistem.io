@@ -59,13 +59,16 @@ export function StyleBar() {
   const value = (name: string) => { const s = shapes.find(x => styleFields(definitionOf(x), styles).some(f => f.name === name)); return s ? styleOf(d, s)[name] : undefined; };
   const set = (values: Record<string, unknown>) => styleShapes(ids, values);
   const hasFill = takes('fillColor'), hasEnds = takes('endMarker');
-  const colour = hasFill ? value('fillColor') : value('lineColor');
+  const hasLine = takes('lineColor');
+  const colour = hasFill ? value('fillColor') : hasLine ? value('lineColor') : value('textColor');
+  // one colour: a box's fill and border, a line's line, text's text
+  const paint = (c: string) => styleShapes(ids, t => t.has('fillColor') || t.has('lineColor') ? { fillColor: c, lineColor: c } : { textColor: c });
   const anyOwn = shapes.some(s => s.style && Object.keys(s.style).length);
 
   return (
     <div className="ff-stylebar" role="toolbar" aria-label="Style" ref={bar} style={{ left: at.x + nudge, top: at.y }} onPointerDown={e => e.stopPropagation()}>
       <Popover label="Colour" opens="color" button={<><span className="sb-dot" style={{ '--sw': swatchCss(colour) } as React.CSSProperties} /><Caret /></>}>
-        {close => <Swatches field="color" value={colour} pick={c => { set({ fillColor: c, lineColor: c }); close(); }} />}
+        {close => <Swatches field="color" value={colour} pick={c => { paint(c); close(); }} />}
       </Popover>
       {hasFill && <Choices field="fillMode" value={value('fillMode')} options={['tint', 'solid', 'outline']} pick={v => set({ fillMode: v })} glyph={m => <FillGlyph mode={m} />} />}
       {hasEnds && <>
@@ -81,18 +84,19 @@ export function StyleBar() {
           {close => <MarkList field="endMarker" value={value('endMarker')} pick={k => { set({ endMarker: k }); close(); }} />}
         </Popover>
       </>}
-      <span className="sb-sep" />
-      <Popover label={hasEnds && !hasFill ? 'Line' : 'Border'} opens="lineDash lineWidth" button={<DashGlyph dash={String(value('lineDash'))} />}>
+      {hasLine && <span className="sb-sep" />}
+      {hasLine && <Popover label={hasEnds && !hasFill ? 'Line' : 'Border'} opens="lineDash lineWidth" button={<DashGlyph dash={String(value('lineDash'))} />}>
         {() => <div className="sb-rows">
           <Choices field="lineDash" value={value('lineDash')} options={['solid', 'dashed', 'dotted']} pick={v => set({ lineDash: v })} glyph={v => <DashGlyph dash={v} />} />
           <Choices field="lineWidth" value={value('lineWidth')} options={['thin', 'medium', 'thick']} pick={v => set({ lineWidth: v })} glyph={v => <WidthGlyph width={v} />} />
         </div>}
-      </Popover>
-      <Popover label="Text" opens="font textSize align" button={<span className="sb-aa">Aa</span>}>
+      </Popover>}
+      <Popover label="Text" opens="font textSize align labelPosition" button={<span className="sb-aa">Aa</span>}>
         {() => <div className="sb-rows">
           <Choices field="font" value={value('font')} options={['sans', 'serif', 'mono', 'hand']} pick={v => set({ font: v })} glyph={v => <span className={'sb-font f-' + v}>Aa</span>} />
           <Choices field="textSize" value={value('textSize')} options={['small', 'medium', 'large']} pick={v => set({ textSize: v })} glyph={v => <span className="sb-size">{v[0].toUpperCase()}</span>} />
           <Choices field="align" value={value('align')} options={['left', 'centre', 'right']} pick={v => set({ align: v })} glyph={v => <AlignGlyph align={v} />} />
+          {takes('labelPosition') && !hasEnds && <Choices field="labelPosition" value={value('labelPosition')} options={['above', 'top', 'middle', 'bottom', 'below']} pick={v => set({ labelPosition: v })} glyph={v => <PlaceGlyph at={v} />} />}
         </div>}
       </Popover>
       <button type="button" className={'sb-btn sb-b' + (value('bold') ? ' on' : '')} data-style="bold" data-value={String(!value('bold'))} aria-pressed={!!value('bold')} aria-label="Bold" title="Bold" onClick={() => set({ bold: !value('bold') })}>B</button>
@@ -100,7 +104,7 @@ export function StyleBar() {
       <span className="sb-sep" />
       <Popover label="More style" opens="lineColor textColor reset" button={<span className="sb-more">⋯</span>} className="sb-right">
         {close => <div className="sb-rows wide">
-          {hasFill && <><span className="sb-cap">Border colour</span><Swatches field="lineColor" value={value('lineColor')} pick={c => set({ lineColor: c })} /></>}
+          {hasFill && hasLine && <><span className="sb-cap">Border colour</span><Swatches field="lineColor" value={value('lineColor')} pick={c => set({ lineColor: c })} /></>}
           <span className="sb-cap">Text colour</span>
           <Swatches field="textColor" value={value('textColor')} pick={c => set({ textColor: c })} />
           <button type="button" className="sb-reset" data-action="reset-style" disabled={!anyOwn}
@@ -129,3 +133,13 @@ const AlignGlyph = ({ align }: { align: string }) => (
   <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"
     d={{ left: 'M1 2h12M1 6h8M1 10h10', centre: 'M1 2h12M3 6h8M2 10h10', right: 'M1 2h12M5 6h8M3 10h10' }[align]} /></svg>
 );
+/** Where a label sits, as a picture: a box with a bar inside it (top, middle, bottom) or outside it (above, below). */
+const PlaceGlyph = ({ at }: { at: string }) => {
+  const y = { above: 1, top: 6.5, middle: 10, bottom: 13.5, below: 19 }[at] ?? 10;
+  return (
+    <svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true">
+      <rect x="2" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1.2" />
+      <path d={`M5 ${y}h8`} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+};

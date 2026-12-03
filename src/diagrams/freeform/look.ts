@@ -10,12 +10,15 @@ import { CONTAINER_COLORS, type ContainerColor } from '../../domain/model';
 const hue = (c: unknown) => CONTAINER_COLORS[c as ContainerColor];
 
 export function fillPaint(style: Style): string {
-  if (style.fillMode === 'outline') return 'transparent';         // still there to click on
+  // a kind that takes no fill (text) has nothing drawn inside; still there to click on
+  if (style.fillColor === undefined || style.fillMode === 'outline') return 'transparent';
   const p = hue(style.fillColor);
   if (!p) return style.fillMode === 'solid' ? 'var(--panel-2)' : 'var(--panel)';
-  return style.fillMode === 'solid' ? `hsl(${p.h} ${p.s}% var(--pal-l))` : `hsl(${p.h} ${p.s}% 55% / .16)`;
+  // solid is a light shade in a light theme and a dark one in a dark theme, so a label on it stays readable
+  return style.fillMode === 'solid' ? `hsl(${p.h} ${p.s}% var(--solid-l))` : `hsl(${p.h} ${p.s}% 55% / .16)`;
 }
 export function linePaint(style: Style, isLine = false): string {
+  if (style.lineColor === undefined) return 'none';               // a kind that takes no border (text)
   const p = hue(style.lineColor);
   return p ? `hsl(${p.h} ${p.s}% var(--pal-l))` : isLine ? 'var(--edge)' : 'var(--node-line)';
 }

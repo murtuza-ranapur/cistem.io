@@ -81,7 +81,7 @@ function LabelEditor() {
   let at;
   if (isLine(shape)) { const m = midpoint(pointsOf(d, shape)); at = { x: m.x, y: m.y, w: 140 }; }
   else { const b = boxesOf(d).get(shape.id); if (!b) return null; at = { x: b.x + b.width / 2, y: b.y + b.height / 2, w: Math.max(140, (b.width - 16) * view.k) }; }
-  return <InlineEdit key={shape.id} id="ffEdit" value={shape.label ?? ''} allowEmpty ariaLabel="Label"
+  return <InlineEdit key={shape.id} id="ffEdit" value={shape.label ?? ''} allowEmpty multiline ariaLabel="Label"
     style={{ left: at.x * view.k + view.x - at.w / 2, top: at.y * view.k + view.y - 14, width: at.w, textAlign: 'center' }}
     onCommit={v => { stopLabel(); label(shape.id, v); }} onCancel={stopLabel} />;
 }

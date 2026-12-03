@@ -41,10 +41,11 @@ Feature: Free-form diagrams in the app
     When I redo
     Then "Orders" has moved right and down
 
-  Scenario: A shape grows to fit a long label
+  Scenario: A long label wraps, and the shape grows taller to fit it
     Given I add a rectangle and label it "Orders"
     When I add a rectangle and label it "A rectangle with a much longer label"
-    Then "A rectangle with a much longer label" is wider than "Orders"
+    Then the label of "A rectangle" is drawn in more than 1 line
+    And "A rectangle" is taller than "Orders"
 
   Scenario: Double-click a shape to change its label
     Given I add a rectangle and label it "Orders"

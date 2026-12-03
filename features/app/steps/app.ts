@@ -55,7 +55,7 @@ Given('I start a free-form diagram', async function (this: AppWorld) {
   await this.page.waitForSelector('#ffSvg');
 });
 
-const TILE: Record<string, string> = { rectangle: 'rectangle', 'rounded box': 'rounded-box', ellipse: 'ellipse', diamond: 'diamond', hexagon: 'hexagon', cylinder: 'cylinder', document: 'document', frame: 'frame' };
+const TILE: Record<string, string> = { rectangle: 'rectangle', 'rounded box': 'rounded-box', ellipse: 'ellipse', diamond: 'diamond', hexagon: 'hexagon', cylinder: 'cylinder', document: 'document', frame: 'frame', text: 'text', 'block arrow': 'block-arrow' };
 When('I add a(n) {word} and label it {string}', async function (this: AppWorld, kind: string, label: string) {
   await this.page.click(`[data-fftool="${TILE[kind]}"]`);
   await this.page.waitForFunction(() => document.activeElement?.id === 'ffEdit'); /* it takes focus just after it appears */                 // a new shape starts with its label being typed

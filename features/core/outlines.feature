@@ -35,6 +35,12 @@ Feature: Outlines
       Given a "diamond" called "Paid?" at 0, 0
       Then the outline of "Paid?" is "M 60 0 L 120 30 L 60 60 L 0 30 Z"
 
+    Scenario: A block arrow's head keeps its length when it is stretched
+      Given a "block-arrow" called "Next" at 0, 0
+      Then the outline of "Next" is "M 0 18 L 84 18 L 84 0 L 120 30 L 84 60 L 84 42 L 0 42 Z"
+      When I resize "Next" to 300 by 60
+      Then the outline of "Next" is "M 0 18 L 264 18 L 264 0 L 300 30 L 264 60 L 264 42 L 0 42 Z"
+
     Scenario: An ellipse is four arcs, each half the box
       Given an "ellipse" called "Start" at 0, 0
       Then the outline of "Start" is "M 60 0 A 60 30 0 0 1 120 30 A 60 30 0 0 1 60 60 A 60 30 0 0 1 0 30 A 60 30 0 0 1 60 0 Z"
@@ -98,6 +104,8 @@ Feature: Outlines
         | document    |
         | frame       |
         | sticky      |
+        | block-arrow |
+        | text        |
 
   Rule: An outline that cannot be drawn is refused
 

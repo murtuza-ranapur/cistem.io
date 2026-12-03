@@ -17,6 +17,7 @@ export const styleFields: StyleField[] = [
   field('bold', 'yes-no', false),
   field('italic', 'yes-no', false),
   field('align', 'align', 'centre'),
+  field('labelPosition', 'label-position', 'middle'),
   // shapes with an inside
   field('fillColor', 'color', 'neutral'),
   field('fillMode', 'fill-mode', 'tint'),
@@ -30,8 +31,10 @@ export const styleFields: StyleField[] = [
 
 /** Keys with no value: "takes these fields, and inherits them". For writing kinds' style maps. */
 const takes = (...names: string[]): StyleMap => Object.fromEntries(names.map(n => [n, null]));
-/** Every kind of shape takes these. */
-export const common = takes('lineColor', 'lineWidth', 'lineDash', 'textColor', 'font', 'textSize', 'bold', 'italic', 'align');
+/** What a label looks like and where it sits: every kind of shape takes these. */
+export const text = takes('textColor', 'font', 'textSize', 'bold', 'italic', 'align', 'labelPosition');
+/** Every kind of shape with an outline takes these. */
+export const common = { ...takes('lineColor', 'lineWidth', 'lineDash'), ...text };
 /** Shapes with an inside. */
 export const fill = takes('fillColor', 'fillMode');
 /** Lines: a mark at each end. */

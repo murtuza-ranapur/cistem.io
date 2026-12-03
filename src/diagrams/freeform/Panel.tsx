@@ -92,9 +92,11 @@ export function Panel() {
 /** Edits the label as you type; one visit to the field is one undo step. */
 function LabelField({ id, value }: { id: string; value: string }) {
   const [draft, setDraft] = useState<string | null>(null);
-  return <input type="text" data-ff="label" value={draft ?? value} placeholder="Type a label"
+  // Shift+Enter for a new line, Enter to finish, as on the canvas
+  const text = draft ?? value;
+  return <textarea data-ff="label" value={text} placeholder="Type a label" rows={Math.min(6, Math.max(1, text.split('\n').length))}
     onFocus={() => history.begin()}
     onChange={e => { setDraft(e.target.value); label(id, e.target.value); }}
     onBlur={() => { setDraft(null); history.end(); }}
-    onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
+    onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur(); } }} />;
 }
