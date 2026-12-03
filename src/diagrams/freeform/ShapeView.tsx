@@ -5,7 +5,7 @@
 import { memo } from 'react';
 import type { Box, ConnectorShape, Point, Shape, ShapeDefinition, Surface } from '../../core/model';
 import { labelLines, labelSize, wrapWidth } from './model';
-import { labelSpot, routePath } from './route';
+import { labelSpot, routePath, runOf } from './route';
 import { renderers } from './renderers';
 import { measure, outlinePathData } from '../../core/outline';
 import type { Style } from '../../core/style';
@@ -102,7 +102,7 @@ export function ResizeHandles({ box, k }: { box: Box; k: number }) {
   );
 }
 
-/** A line: straight from point to point (start, bends, end) or curved through them, with a mark at each end and its label halfway along. */
+/** A line through the points it is drawn through: straight, curved or in elbow runs, with a mark at each end and its label halfway along. */
 export const LineView = memo(function LineView({ line, points, style, on }: { line: ConnectorShape; points: Point[]; style: Style; on: boolean }) {
   if (points.length < 2) return null;
   const width = lineWidth(style, true), paint = linePaint(style, true), last = points.length - 1;
@@ -110,11 +110,11 @@ export const LineView = memo(function LineView({ line, points, style, on }: { li
   // the line stops short of a filled or closed mark, so it doesn't show through it
   const pulled = (p: Point, toward: Point, back: number) => { const l = Math.hypot(p.x - toward.x, p.y - toward.y); return back && l > back ? { x: p.x + (toward.x - p.x) * back / l, y: p.y + (toward.y - p.y) * back / l } : p; };
   const drawn = points.map((p, i) => i === 0 && start ? pulled(p, points[1], start.back) : i === last && end ? pulled(p, points[last - 1], end.back) : p);
-  const curved = style.curved === true, d = routePath(drawn, curved);
-  const mid = line.label ? labelSpot(points, curved, style.labelPosition, labelSize(line.label, style), width) : points[0];
+  const run = runOf(style), d = routePath(drawn, run);
+  const mid = line.label ? labelSpot(points, run, style.labelPosition, labelSize(line.label, style), width) : points[0];
   return (
     <g className={'ff-line' + (on ? ' on' : '')} data-shape={line.id}>
-      <path className="ff-hit" d={routePath(points, curved)} fill="none" />
+      <path className="ff-hit" d={routePath(points, run)} fill="none" />
       {isSketch(style)
         ? <>
             {sketchLine(d, seedOf(line.id), { stroke: paint, strokeWidth: width, dash: lineDash(style, width) }).map((p, i) => <path key={i} className="ff-stroke ff-sketch" d={p.d} stroke={p.stroke} strokeWidth={p.strokeWidth} fill="none" />)}
@@ -139,11 +139,12 @@ function LineLabel({ text, at, style }: { text: string; at: Point; style: Style 
 }
 
 /** On a selected line: a handle at each end, at each bend, and halfway along each straight piece to add a bend. */
-export function LineHandles({ points, k }: { points: Point[]; k: number }) {
+/** A selected line's handles: one at each end and each bend, and one on each stretch between them (at `adds`) to add a bend there. */
+export function LineHandles({ points, adds, k }: { points: Point[]; adds: Point[]; k: number }) {
   const r = 5 / k, last = points.length - 1;
   return (
     <g className="ff-handles">
-      {points.slice(1).map((p, i) => <circle key={'add' + i} className="ff-add-bend" data-bend-add={i} cx={(points[i].x + p.x) / 2} cy={(points[i].y + p.y) / 2} r={r * 0.8} />)}
+      {adds.map((p, i) => <circle key={'add' + i} className="ff-add-bend" data-bend-add={i} cx={p.x} cy={p.y} r={r * 0.8} />)}
       {points.slice(1, last).map((p, i) => <circle key={'bend' + i} className="ff-bend" data-bend={i} cx={p.x} cy={p.y} r={r} />)}
       <circle className="ff-end" data-end="start" cx={points[0].x} cy={points[0].y} r={r} />
       <circle className="ff-end" data-end="end" cx={points[last].x} cy={points[last].y} r={r} />

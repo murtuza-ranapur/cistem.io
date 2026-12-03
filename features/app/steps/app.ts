@@ -135,7 +135,7 @@ Then('the panel shows {string}', async function (this: AppWorld, text: string) {
 Then('the header counts {string}', async function (this: AppWorld, text: string) { assert.ok((await this.page.locator('header, #top, body').first().innerText()).includes(text)); });
 Then('the diagram is saved in this browser as a free-form canvas with {int} shape(s)', async function (this: AppWorld, n: number) {
   const file = await this.stored();
-  assert.equal(file.kind, 'freeform'); assert.equal(file.model.formatVersion, 1); assert.equal(file.model.shapes.length, n);
+  assert.equal(file.kind, 'freeform'); assert.equal(file.model.formatVersion, 2); assert.equal(file.model.shapes.length, n);
 });
 Then('I am told {string}', async function (this: AppWorld, text: string) {
   await this.page.waitForFunction(t => document.body.innerText.includes(t), text, { timeout: 3000 });

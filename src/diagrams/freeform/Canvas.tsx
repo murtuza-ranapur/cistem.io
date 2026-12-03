@@ -10,6 +10,7 @@ import { pointer } from './ui';
 import { toWorld } from '../../store/viewport';
 import { boxesOf, canvasStyleOf, definitionOf, findShape, pointsOf, styleOf } from './model';
 import { routeMiddle } from './route';
+import { drawnLine } from './routes';
 import { backgroundOf } from './look';
 import { FreeMarkers, LineHandles, LineView, Ports, ResizeHandles, ShapeView } from './ShapeView';
 import { useFreeUi } from './ui';
@@ -48,7 +49,7 @@ export function Canvas() {
         {/* the list is the drawing order: the last shape is on top */}
         {d.shapes.map(s => {
           const on = isSelected(selection, 'shape', s.id);
-          if (isLine(s)) return <LineView key={s.id} line={s} points={pointsOf(d, s, boxes)} style={styleOf(d, s)} on={on} />;
+          if (isLine(s)) return <LineView key={s.id} line={s} points={drawnLine(d, s, boxes).points} style={styleOf(d, s)} on={on} />;
           const box = boxes.get(s.id);
           return box ? <ShapeView key={s.id} shape={s} definition={definitionOf(s)} box={box} style={styleOf(d, s)} on={on} target={drawing?.over === s.id || dropInto === s.id} /> : null;
         })}
@@ -56,7 +57,7 @@ export function Canvas() {
           const s = id ? findShape(d, id) : undefined, box = s && boxes.get(s.id);
           return s && box && !isLine(s) && definitionOf(s)?.connectable ? <Ports key={s.id} id={s.id} box={box} k={k} /> : null;
         })}
-        {picked && isLine(picked) && <LineHandles points={pointsOf(d, picked, boxes)} k={k} />}
+        {picked && isLine(picked) && <LineHandles points={pointsOf(d, picked, boxes)} adds={drawnLine(d, picked, boxes).adds} k={k} />}
         {picked && !isLine(picked) && !drawing && !dropInto && boxes.get(picked.id) && <ResizeHandles box={boxes.get(picked.id)!} k={k} />}
         {groupBox && <rect className={'ff-group' + (picked ? ' picked' : '')} x={groupBox.x - 6 / k} y={groupBox.y - 6 / k} width={groupBox.width + 12 / k} height={groupBox.height + 12 / k} />}
         {hold && !marquee && <circle className="hold-ring" cx={hold.x} cy={hold.y} r={10 / k} />}
@@ -84,7 +85,7 @@ function LabelEditor() {
   const shape = id ? findShape(d, id) : undefined;
   if (!shape) return null;
   let at;
-  if (isLine(shape)) { const m = routeMiddle(pointsOf(d, shape), styleOf(d, shape).curved === true); at = { x: m.x, y: m.y, w: 140 }; }
+  if (isLine(shape)) { const l = drawnLine(d, shape), m = routeMiddle(l.points, l.run); at = { x: m.x, y: m.y, w: 140 }; }
   else { const b = boxesOf(d).get(shape.id); if (!b) return null; at = { x: b.x + b.width / 2, y: b.y + b.height / 2, w: Math.max(140, (b.width - 16) * view.k) }; }
   return <InlineEdit key={shape.id} id="ffEdit" value={shape.label ?? ''} allowEmpty multiline ariaLabel="Label"
     style={{ left: at.x * view.k + view.x - at.w / 2, top: at.y * view.k + view.y - 14, width: at.w, textAlign: 'center' }}

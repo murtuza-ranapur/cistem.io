@@ -1,6 +1,7 @@
 /**
- * How a line runs through its points: straight from point to point, or one smooth curve through all of them
- * (Catmull-Rom, as cubic Béziers). The path is plain SVG path data, so the sketch look draws a curve by hand too.
+ * How a line runs through its points: straight from point to point, one smooth curve through all of them
+ * (Catmull-Rom, as cubic Béziers), or an elbow line's level and upright runs with their corners rounded.
+ * The path is plain SVG path data, so the sketch look draws any of them by hand too.
  */
 import type { Point } from '../../core/model';
 import { midpoint } from './model';
@@ -16,18 +17,35 @@ function cubics(points: Point[]): Cubic[] {
   });
 }
 
+/** How a line runs: the value of its `route` style. */
+export type Run = 'straight' | 'curved' | 'elbow';
+export const runOf = (style: { route?: unknown }): Run => style.route === 'curved' || style.route === 'elbow' ? style.route : 'straight';
+
+const CORNER = 6;
+/** Straight runs with each corner rounded off (by less where a run is short). */
+function rounded(points: Point[]): string {
+  let d = `M ${points[0].x} ${points[0].y}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const a = points[i - 1], p = points[i], b = points[i + 1], la = Math.hypot(p.x - a.x, p.y - a.y), lb = Math.hypot(b.x - p.x, b.y - p.y), r = Math.min(CORNER, la / 2, lb / 2);
+    d += r > 0 ? ` L ${p.x - (p.x - a.x) / la * r} ${p.y - (p.y - a.y) / la * r} Q ${p.x} ${p.y} ${p.x + (b.x - p.x) / lb * r} ${p.y + (b.y - p.y) / lb * r}` : ` L ${p.x} ${p.y}`;
+  }
+  const last = points[points.length - 1];
+  return `${d} L ${last.x} ${last.y}`;
+}
+
 /** SVG path data for a line through `points`. */
-export function routePath(points: Point[], curved: boolean): string {
+export function routePath(points: Point[], run: Run): string {
   if (!points.length) return '';
-  const [first] = points;
+  const [first] = points, curved = run === 'curved';
+  if (run === 'elbow' && points.length > 2) return rounded(points);
   if (!curved || points.length < 3) return `M ${first.x} ${first.y} ` + points.slice(1).map(p => `L ${p.x} ${p.y}`).join(' ');
   return `M ${first.x} ${first.y} ` + cubics(points).map(([, c1, c2, b]) => `C ${c1.x} ${c1.y} ${c2.x} ${c2.y} ${b.x} ${b.y}`).join(' ');
 }
 
 const STEPS = 16;
 /** The points a line actually passes through: its own, or the curve's, closely enough to measure along. */
-export function routePoints(points: Point[], curved: boolean): Point[] {
-  if (!curved || points.length < 3) return points;
+export function routePoints(points: Point[], run: Run): Point[] {
+  if (run !== 'curved' || points.length < 3) return points;
   const out: Point[] = [points[0]];
   for (const [a, c1, c2, b] of cubics(points)) {
     for (let s = 1; s <= STEPS; s++) {
@@ -39,11 +57,11 @@ export function routePoints(points: Point[], curved: boolean): Point[] {
 }
 
 /** Halfway along the line, as drawn: where its label goes. */
-export const routeMiddle = (points: Point[], curved: boolean): Point => midpoint(routePoints(points, curved));
+export const routeMiddle = (points: Point[], run: Run): Point => midpoint(routePoints(points, run));
 
 /** Halfway along the line, as drawn, and which way the line runs there (a unit vector). */
-function halfway(points: Point[], curved: boolean): { at: Point; along: Point } {
-  const run = routePoints(points, curved);
+function halfway(points: Point[], how: Run): { at: Point; along: Point } {
+  const run = routePoints(points, how);
   const lengths = run.slice(1).map((p, i) => Math.hypot(p.x - run[i].x, p.y - run[i].y));
   let left = lengths.reduce((a, b) => a + b, 0) / 2;
   for (let i = 0; i < lengths.length; i++) {
@@ -62,8 +80,8 @@ const GAP = 6;
  * is the side facing up, or facing left on an upright line. The label moves out by as much of its box as faces
  * the line, so it clears a flat line by half its height and an upright one by half its width.
  */
-export function labelSpot(points: Point[], curved: boolean, place: unknown, label: { width: number; height: number }, lineWidth: number): Point {
-  const { at, along } = halfway(points, curved);
+export function labelSpot(points: Point[], run: Run, place: unknown, label: { width: number; height: number }, lineWidth: number): Point {
+  const { at, along } = halfway(points, run);
   if (place !== 'above' && place !== 'below') return at;
   let n = { x: along.y, y: -along.x };                                     // one side of the line
   if (n.y > 1e-6 || (Math.abs(n.y) <= 1e-6 && n.x > 0)) n = { x: -n.x, y: -n.y };   // now the side facing up (or left)

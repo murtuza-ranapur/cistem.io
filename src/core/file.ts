@@ -26,8 +26,21 @@ export interface CanvasFile extends Canvas {
 /** Upgrades a file from one format to the next. Keyed by the format it upgrades FROM. */
 export type Migrations = Readonly<Record<number, (file: Record<string, unknown>) => Record<string, unknown>>>;
 
-/** None yet: format 1 is the first. The first change to the model adds `1: file => …` here. */
-export const migrations: Migrations = {};
+type Loose = Record<string, unknown>;
+/** Format 1 had a yes-or-no style, `curved`. Format 2 has `route` (straight, curved, elbow) in its place. */
+const curvedToRoute = (style: unknown): unknown => {
+  if (!style || typeof style !== 'object' || !('curved' in style)) return style;
+  const { curved, ...rest } = style as Loose;
+  return curved === true ? { ...rest, route: 'curved' } : rest;
+};
+
+export const migrations: Migrations = {
+  1: file => ({
+    ...file,
+    ...('style' in file && { style: curvedToRoute(file.style) }),
+    shapes: Array.isArray(file.shapes) ? file.shapes.map((s: Loose) => ('style' in s ? { ...s, style: curvedToRoute(s.style) } : s)) : file.shapes,
+  }),
+};
 
 export function save(canvas: Canvas, catalogue: Catalogue): CanvasFile {
   const kinds: Record<string, number> = {};

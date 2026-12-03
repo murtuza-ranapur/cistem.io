@@ -28,7 +28,7 @@ Feature: Saving and opening a canvas
       And a "diamond" called "Paid?" at 200, 0
       And a "rectangle" called "Ship" at 400, 0
       When I save the canvas
-      Then the file says it is format 1
+      Then the file says it is format 2
       And the file lists the kinds "rectangle 1, diamond 1"
 
     Scenario: Undo history is not saved
@@ -64,7 +64,7 @@ Feature: Saving and opening a canvas
         """
         { "formatVersion": 7, "id": "c", "shapes": [] }
         """
-      Then the file is refused because "this file was saved by a newer cistem (format 7); this one reads up to format 1"
+      Then the file is refused because "this file was saved by a newer cistem (format 7); this one reads up to format 2"
 
   Rule: An older file is upgraded, one format at a time
 
@@ -98,6 +98,22 @@ Feature: Saving and opening a canvas
           { "id": "Orders", "definition": "rectangle", "location": { "x": 10, "y": 20 }, "size": { "width": 120, "height": 60 }, "label": "Orders" } ] }
         """
       Then I am told nothing
+
+  Rule: Format 2 gave lines a route (straight, curved or elbow) in place of a yes-or-no "curved"
+
+    Scenario: A curved line from a format 1 file is still curved
+      When I open this file:
+        """
+        { "formatVersion": 1, "id": "c", "shapes": [
+          { "id": "reads", "definition": "arrow", "location": { "x": 0, "y": 0 }, "size": { "width": 0, "height": 0 }, "bends": [],
+            "startLocation": { "x": 0, "y": 0 }, "endLocation": { "x": 100, "y": 50 }, "style": { "curved": true } },
+          { "id": "calls", "definition": "arrow", "location": { "x": 0, "y": 0 }, "size": { "width": 0, "height": 0 }, "bends": [],
+            "startLocation": { "x": 0, "y": 80 }, "endLocation": { "x": 100, "y": 130 }, "style": { "curved": false, "lineWidth": "thick" } } ] }
+        """
+      Then the "route" of "reads" is drawn "curved", from the shape itself
+      And the "route" of "calls" is drawn "straight", from the app
+      And the "lineWidth" of "calls" is drawn "thick", from the shape itself
+      And I am told "upgraded from format 1 to 2"
 
   Rule: What this version does not understand is kept, not thrown away
 

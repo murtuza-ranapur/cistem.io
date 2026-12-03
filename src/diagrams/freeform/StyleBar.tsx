@@ -8,13 +8,14 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isLine } from '../../core/model';
 import { styleFields } from '../../core/style';
 import { catalogue } from '../../domain/freeform';
-import { size } from '../../styles/types';
+import { route, size } from '../../styles/types';
 import { useEditor } from '../../store/editor';
 import { useDoc } from '../shared';
 import { styleShapes } from './actions';
-import { boxesOf, definitionOf, findShape, pointsOf, styleOf } from './model';
+import { boxesOf, definitionOf, findShape, styleOf } from './model';
+import { drawnLine } from './routes';
 import { useFreeUi } from './ui';
-import { Choices, DashGlyph, FillGlyph, MarkGlyph, MARKS, Popover, Swatches, swatchCss, WidthGlyph, words } from './stylePieces';
+import { Choices, DashGlyph, FillGlyph, MarkGlyph, MARKS, Popover, RouteGlyph, Swatches, swatchCss, WidthGlyph, words } from './stylePieces';
 
 const styles = catalogue.styles!;
 const BAR_H = 44;
@@ -35,7 +36,7 @@ export function StyleBar() {
     if (!shapes.length) return null;
     const boxes = boxesOf(d), xs: number[] = [], ys: number[] = [];
     for (const s of shapes) {
-      if (isLine(s)) for (const p of pointsOf(d, s, boxes)) { xs.push(p.x); ys.push(p.y); }
+      if (isLine(s)) for (const p of drawnLine(d, s, boxes).points) { xs.push(p.x); ys.push(p.y); }
       else { const b = boxes.get(s.id); if (b) { xs.push(b.x, b.x + b.width); ys.push(b.y, b.y + b.height); } }
     }
     if (!xs.length) return null;
@@ -85,10 +86,9 @@ export function StyleBar() {
           {close => <MarkList field="endMarker" value={value('endMarker')} pick={k => { set({ endMarker: k }); close(); }} />}
         </Popover>
       </>}
-      {takes('curved') && <button type="button" className={'sb-btn' + (value('curved') === true ? ' on' : '')} data-action="curve" title="Curved" aria-label="Curved"
-        aria-pressed={value('curved') === true} onClick={() => set({ curved: value('curved') !== true })}>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 19C7 4 17 20 21 5" /></svg>
-      </button>}
+      {takes('route') && <Popover label="How the line runs" opens="route" button={<><RouteGlyph run={String(value('route'))} /><Caret /></>}>
+        {close => <Choices field="route" value={value('route')} options={route.choices} pick={v => { set({ route: v }); close(); }} glyph={v => <RouteGlyph run={v} />} />}
+      </Popover>}
       {hasLine && <span className="sb-sep" />}
       {hasLine && <Popover label={hasEnds && !hasFill ? 'Line' : 'Border'} opens="lineDash lineWidth" button={<DashGlyph dash={String(value('lineDash'))} />}>
         {() => <div className="sb-rows">

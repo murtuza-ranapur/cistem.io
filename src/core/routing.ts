@@ -85,7 +85,22 @@ function search(a: Point, leaving: number, b: Point, arriving: number, blocks: R
   const xs = lines([area.x0, area.x1, a.x, b.x, midX, ...blocks.flatMap(r => [r.x0, r.x1])], area.x0, area.x1);
   const ys = lines([area.y0, area.y1, a.y, b.y, midY, ...blocks.flatMap(r => [r.y0, r.y1])], area.y0, area.y1);
   const nx = xs.length, ny = ys.length;
-  const blocked = (x: number, y: number) => { for (const r of blocks) if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) return true; return false; };
+
+  // Which moves are shut, marked once: `level[i * ny + j]` is the move from column i to i + 1 along row j, and
+  // `upright[i * ny + j]` the move from row j to j + 1 down column i. Every block's edge is a grid line, so a
+  // move is either wholly inside a block or wholly outside it.
+  const level = new Uint8Array(nx * ny), upright = new Uint8Array(nx * ny);
+  for (const r of blocks) {
+    let i0 = 0, j0 = 0;
+    while (i0 < nx && xs[i0] < r.x0) i0++;
+    while (j0 < ny && ys[j0] < r.y0) j0++;
+    for (let i = i0; i < nx && xs[i] < r.x1; i++) {
+      for (let j = j0; j < ny && ys[j] < r.y1; j++) {
+        if (ys[j] > r.y0 && i + 1 < nx) level[i * ny + j] = 1;
+        if (xs[i] > r.x0 && j + 1 < ny) upright[i * ny + j] = 1;
+      }
+    }
+  }
 
   // a state is a grid point and the direction the line arrived in
   const state = (i: number, j: number, d: number) => (i * ny + j) * 5 + d;
@@ -132,7 +147,7 @@ function search(a: Point, leaving: number, b: Point, arriving: number, blocks: R
       const ni = i + STEP[nd].x, nj = j + STEP[nd].y;
       if (ni < 0 || nj < 0 || ni >= nx || nj >= ny) continue;
       const next = state(ni, nj, nd);
-      if (settled[next] || blocked((xs[i] + xs[ni]) / 2, (ys[j] + ys[nj]) / 2)) continue;
+      if (settled[next] || (nd < 2 ? level[Math.min(i, ni) * ny + j] : upright[i * ny + Math.min(j, nj)])) continue;
       // among routes that cost the same, one that turns halfway between its ends is chosen: lines to a row of shapes then share a trunk
       const turning = d === ANY || d === nd ? 0 : turn - (xs[i] === midX || ys[j] === midY ? 0.001 : 0);
       const ng = g + Math.abs(xs[ni] - xs[i]) + Math.abs(ys[nj] - ys[j]) + turning;
@@ -164,6 +179,14 @@ export function corners(points: Point[]): Point[] {
  * Only the shapes near the line are searched (see `shapesNear`, which also says why that loses nothing).
  */
 export function route(from: RouteEnd, to: RouteEnd, shapes: readonly Box[], routing: Routing = ROUTING): Point[] {
+  return routed(from, to, shapes, routing).points;
+}
+
+/**
+ * The route, and the area that was searched for it. While no shape moves into, out of or within that area,
+ * and the ends stay put, the route is still right: so whoever draws lines can keep it until then.
+ */
+export function routed(from: RouteEnd, to: RouteEnd, shapes: readonly Box[], routing: Routing = ROUTING): { points: Point[]; area: Box } {
   const { clearance, turn } = routing;
   const out = Math.min(clearance, apart(from.at, to.at) / 2);          // ends closer than two clearances meet in the middle
   const a = setOff(from, out), b = setOff(to, out);
@@ -173,7 +196,7 @@ export function route(from: RouteEnd, to: RouteEnd, shapes: readonly Box[], rout
   const { area, near } = shapesNear(a, b, shapes, clearance);
   const found = search(a, leaving, b, arriving, keepOut(near, a, b, clearance), grown(area, 0), turn)
     ?? search(a, leaving, b, arriving, [], around(a, b, clearance), turn)!;
-  return whole(found.points);
+  return { points: whole(found.points), area };
 }
 
 /** How many times a line changes direction. */
