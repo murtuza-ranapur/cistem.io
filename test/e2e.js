@@ -76,6 +76,15 @@ class T {
   async node(id) { const d = await this.doc(); const n = d.model.nodes.find(n => n.id === id); if (!n) return null; return { ...n, ...d.layout.positions[id] }; }
   async nodeByName(name) { const d = await this.doc(); const n = d.model.nodes.find(n => n.name === name); return n && { ...n, ...d.layout.positions[n.id] }; }
   async box(sel) { const el = await this.page.$(sel); if (!el) throw new Error('no element ' + sel); return el.boundingBox(); }
+  /** Where `sel` is once it has stopped moving (a fit or a slide animates): still for 200ms, or after 4s. */
+  async stillBox(sel) {
+    let last = '', since = Date.now(), box = null;
+    for (const end = Date.now() + 4000; Date.now() < end; await this.page.waitForTimeout(40)) {
+      box = await this.box(sel); const now = JSON.stringify(box);
+      if (now !== last) { last = now; since = Date.now(); } else if (Date.now() - since >= 200) break;
+    }
+    return box;
+  }
   async center(sel) { const b = await this.box(sel); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }
   async clickNode(id, mods = []) { const b = await this.box(`[data-node="${id}"] rect.body`); for (const m of mods) await this.page.keyboard.down(m); await this.page.mouse.click(b.x + 20, b.y + 50); for (const m of mods) await this.page.keyboard.up(m); await this.page.waitForTimeout(500); /* inspector slide + reveal pan */ }
   async dragNodeTo(id, x, y) {
@@ -806,8 +815,8 @@ class T {
     await newSeq(t); await t.page.mouse.click(600, 400); await pasteSeq(t, seqText); await t.page.waitForTimeout(500); await t.page.keyboard.press('Escape');
     await t.page.click('#addNote'); await t.page.keyboard.type('far below'); await t.page.mouse.click(700, 820); await t.page.waitForTimeout(150);
     const c = await t.box('.cnote'); await t.page.mouse.move(c.x + c.width / 2, c.y + 6); await t.page.mouse.down(); await t.page.mouse.move(c.x + c.width / 2 + 500, c.y + 900, { steps: 8 }); await t.page.mouse.up(); await t.page.waitForTimeout(200);
-    await t.page.keyboard.press('Control+0'); await t.page.waitForTimeout(500);
-    const n = await t.box('.cnote'), vp = t.page.viewportSize();
+    await t.page.keyboard.press('Control+0');
+    const n = await t.stillBox('.cnote'), vp = t.page.viewportSize();
     assert(n.y + n.height <= vp.height && n.x + n.width <= vp.width && n.y >= 0, 'sticky in view after fit: ' + JSON.stringify(n));
   });
 
