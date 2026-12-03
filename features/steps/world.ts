@@ -14,7 +14,7 @@ export class CoreWorld extends World {
   refusal: string | null = null;
   project: Project = { id: 'project', name: 'Project', canvases: [] };
   /** The style sets; a scenario may change an app default. */
-  styles: Styles = { sets: structuredClone(styles.sets), types: styles.types };
+  styles: Styles = { fields: structuredClone(styles.fields), types: styles.types };
 
   get catalogue(): Catalogue { return { definitions: this.definitions, capabilities, project: this.project, styles: this.styles }; }
 

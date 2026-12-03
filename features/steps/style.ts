@@ -18,7 +18,7 @@ Given('I set the canvas style {string}', function (this: CoreWorld, style: strin
 When('I try to set the canvas style {string}', function (this: CoreWorld, style: string) { this.attempt(setCanvasStyle(parse(style))); });
 When('I clear the style {string} of {string}', function (this: CoreWorld, field: string, name: string) { this.apply(setStyle(name, { [field]: null })); });
 When("the app's default {string} becomes {string}", function (this: CoreWorld, field: string, value: string) {
-  for (const set of Object.values(this.styles.sets)) for (const f of set.fields) if (f.name === field) f.appDefault = value;
+  this.styles.fields[field].appDefault = value;
 });
 
 Then('the {string} of {string} is drawn {string}, from {word} {word}', function (this: CoreWorld, field: string, name: string, value: string, a: string, b: string) {
