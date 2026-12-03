@@ -20,6 +20,7 @@ import { readFile, signature, stable } from './files';
 import { backendFor, type Added, type DiagramInfo } from './backends';
 import { fitWhenDrawn } from './commands';
 import { hint, toast } from './ui';
+import { takeFromOtherWindow } from './persist';
 
 export interface Tab { key: string; kind: DiagramKind; title: string; cloudId?: string; version?: number; readonly?: boolean }
 export type Scope = 'local' | 'cloud' | 'view';
@@ -307,7 +308,7 @@ function watchOtherWindows() {
       const l = kept(m.key); if (!l) return;
       const theirs = diagram(l.open.kind).toFile(l.open.doc as never, l.meta);
       if (stable({ ...theirs, meta: { ...theirs.meta, updated: '' } }) === signature()) return;
-      replace(l.open, l.meta, { selection: editor().selection });
+      takeFromOtherWindow(() => replace(l.open, l.meta, { selection: editor().selection }));
       hint('Updated from another window', 1800);
     }
   });
