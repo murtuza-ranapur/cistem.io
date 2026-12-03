@@ -3,7 +3,7 @@
  * Everything here is worked out from the document; nothing is stored.
  */
 import { containerAt, drawnBoxes } from '../../core/box';
-import { isLine, type Box as DrawnBox, type ConnectorShape, type Point, type Shape, type ShapeDefinition, type Surface } from '../../core/model';
+import { isLine, shapeIndex, type Box as DrawnBox, type ConnectorShape, type Point, type Shape, type ShapeDefinition, type Surface } from '../../core/model';
 import { linePoints } from '../../core/geometry';
 import { catalogue, type FreeDoc } from '../../domain/freeform';
 import { measure } from '../../core/outline';
@@ -59,13 +59,39 @@ export function measureLabel(shape: Shape, style: Style) {
 }
 
 const styles = catalogue.styles!;
-/** What a shape is drawn with: its own style, its kind's, the canvas's, then the app's. */
-export const styleOf = (doc: FreeDoc, shape: Shape): Style => drawnStyle(shape, doc, definitionOf(shape), styles);
+/**
+ * What a shape is drawn with: its own style, its kind's, the canvas's, then the app's. Remembered while the shape
+ * and the canvas's style are the same objects, so a shape that didn't change keeps the very same style object
+ * and isn't drawn again when something else on the canvas moves.
+ */
+const drawnStyles = new WeakMap<Shape, { canvas: unknown; style: Style }>();
+export function styleOf(doc: FreeDoc, shape: Shape): Style {
+  const known = drawnStyles.get(shape);
+  if (known && known.canvas === doc.style) return known.style;
+  const style = drawnStyle(shape, doc, definitionOf(shape), styles);
+  drawnStyles.set(shape, { canvas: doc.style, style });
+  return style;
+}
 export const canvasStyleOf = (doc: FreeDoc): Style => drawnCanvasStyle(doc, styles);
 
-export const boxesOf = (doc: FreeDoc): Map<string, DrawnBox> => drawnBoxes(doc, catalogue, shape => measureLabel(shape, styleOf(doc, shape)));
+/**
+ * Where every shape is drawn, worked out once per version of the diagram. A box that comes out the same as last
+ * time is the very same object as last time, so only the shapes that really moved are drawn again.
+ */
+const boxesByDoc = new WeakMap<FreeDoc, Map<string, DrawnBox>>();
+const lastBox = new Map<string, DrawnBox>();
+const sameBox = (a: DrawnBox, b: DrawnBox) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+export function boxesOf(doc: FreeDoc): Map<string, DrawnBox> {
+  const known = boxesByDoc.get(doc);
+  if (known) return known;
+  const boxes = drawnBoxes(doc, catalogue, shape => measureLabel(shape, styleOf(doc, shape)));
+  for (const [id, box] of boxes) { const was = lastBox.get(id); if (was && sameBox(was, box)) boxes.set(id, was); else lastBox.set(id, box); }
+  if (lastBox.size > boxes.size * 4 + 1000) lastBox.clear();
+  boxesByDoc.set(doc, boxes);
+  return boxes;
+}
 export const definitionOf = (shape: Shape) => catalogue.definitions[shape.definition];
-export const findShape = (doc: FreeDoc, id: string) => doc.shapes.find(s => s.id === id);
+export const findShape = (doc: FreeDoc, id: string) => shapeIndex(doc).byId.get(id);
 
 const asBox = (b: DrawnBox): Box => ({ x: b.x, y: b.y, w: b.width, h: b.height });
 export const boxOfShape = (doc: FreeDoc, id: string): Box | null => { const b = boxesOf(doc).get(id); return b ? asBox(b) : null; };
@@ -94,7 +120,15 @@ export function connectableAt(doc: FreeDoc, p: Point, boxes = boxesOf(doc)): Sha
 }
 
 /** A line as drawn, through the drawn boxes of the shapes it is attached to. */
-export const pointsOf = (doc: FreeDoc, line: ConnectorShape, boxes = boxesOf(doc)) => linePoints(doc, line, id => boxes.get(id));
+/** A line's points; the same array as last time when they haven't moved, so the line isn't drawn again. */
+const lastPoints = new Map<string, Point[]>();
+export function pointsOf(doc: FreeDoc, line: ConnectorShape, boxes = boxesOf(doc)): Point[] {
+  const points = linePoints(doc, line, id => boxes.get(id)), was = lastPoints.get(line.id);
+  if (was && was.length === points.length && was.every((p, i) => p.x === points[i].x && p.y === points[i].y)) return was;
+  if (lastPoints.size > 20000) lastPoints.clear();
+  lastPoints.set(line.id, points);
+  return points;
+}
 
 /** Halfway along a line, measured along its length: where its label goes. */
 export function midpoint(points: Point[]): Point {

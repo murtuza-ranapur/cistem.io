@@ -1,3 +1,4 @@
+import { isDraft } from 'immer';
 import type { Style, StyleMap } from './style';
 /**
  * The core model: what a diagram IS, with nothing about how it is shown.
@@ -179,24 +180,55 @@ export const FORMAT_VERSION = 1;
 
 export const emptyCanvas = (id: string): Canvas => ({ id, formatVersion: FORMAT_VERSION, shapes: [] });
 
-export const shapeById = (canvas: Canvas, id: string): Shape | undefined => canvas.shapes.find(s => s.id === id);
+/**
+ * A canvas's shapes looked up by id, by container and by group. Worked out once per version of a canvas and
+ * remembered, so asking "what is inside this frame" in a loop over every shape doesn't scan the list each time.
+ * A canvas being edited (an Immer draft) changes under our feet, so its index is never remembered.
+ */
+export interface ShapeIndex {
+  byId: ReadonlyMap<string, Shape>;
+  children: ReadonlyMap<string, Shape[]>;
+  groups: ReadonlyMap<string, Shape[]>;
+  /** Where each shape is in the list (the drawing order). */
+  position: ReadonlyMap<string, number>;
+}
+const indexes = new WeakMap<readonly Shape[], ShapeIndex>();
+export function shapeIndex(canvas: Canvas): ShapeIndex {
+  const shapes = canvas.shapes, known = indexes.get(shapes);
+  if (known) return known;
+  const byId = new Map<string, Shape>(), children = new Map<string, Shape[]>(), groups = new Map<string, Shape[]>(), position = new Map<string, number>();
+  const add = (map: Map<string, Shape[]>, key: string, s: Shape) => { const list = map.get(key); if (list) list.push(s); else map.set(key, [s]); };
+  shapes.forEach((s, i) => {
+    if (!byId.has(s.id)) { byId.set(s.id, s); position.set(s.id, i); }   // the first wins, as a search from the front would find
+    if (s.parent !== undefined) add(children, s.parent, s);
+    if (s.groupId !== undefined) add(groups, s.groupId, s);
+  });
+  const index = { byId, children, groups, position };
+  if (!isDraft(shapes) && !isDraft(canvas)) indexes.set(shapes, index);
+  return index;
+}
+
+export const shapeById = (canvas: Canvas, id: string): Shape | undefined => shapeIndex(canvas).byId.get(id);
 
 /** The shapes directly inside `id`. */
-export const childrenOf = (canvas: Canvas, id: string): Shape[] => canvas.shapes.filter(s => s.parent === id);
+export const childrenOf = (canvas: Canvas, id: string): Shape[] => shapeIndex(canvas).children.get(id) ?? [];
 
 /**
  * Everything inside `id`, at any depth. Safe on a canvas with a loop of containers: an edit is applied before
  * the rules refuse it, so this can be asked of a canvas that is about to be thrown away.
  */
-export function insideOf(canvas: Canvas, id: string, seen = new Set([id])): Shape[] {
-  return childrenOf(canvas, id).filter(child => !seen.has(child.id)).flatMap(child => { seen.add(child.id); return [child, ...insideOf(canvas, child.id, seen)]; });
+export function insideOf(canvas: Canvas, id: string): Shape[] {
+  const { children } = shapeIndex(canvas), seen = new Set([id]), out: Shape[] = [];
+  const walk = (at: string) => { for (const child of children.get(at) ?? []) if (!seen.has(child.id)) { seen.add(child.id); out.push(child); walk(child.id); } };
+  walk(id);
+  return out;
 }
 
 /** The shapes that move when `id` moves: the shape, the rest of its group, and everything inside any of them. */
 export function movesWith(canvas: Canvas, id: string): Shape[] {
-  const shape = shapeById(canvas, id);
+  const index = shapeIndex(canvas), shape = index.byId.get(id);
   if (!shape) return [];
-  const together = shape.groupId === undefined ? [shape] : canvas.shapes.filter(s => s.groupId === shape.groupId);
+  const together = shape.groupId === undefined ? [shape] : index.groups.get(shape.groupId) ?? [shape];
   return [...new Set(together.flatMap(s => [s, ...insideOf(canvas, s.id)]))];
 }
 

@@ -29,7 +29,7 @@ function time(fn: () => void): number {
 
 const steps: [string, (c: ReturnType<typeof canvasOf>) => () => void][] = [
   ['work out where everything is drawn (drawnBoxes)', c => () => drawnBoxes(c, catalogue, measurer)],
-  ['check every rule (brokenRules)', c => () => brokenRules(c, catalogue)],
+  ['check every rule (brokenRules)', c => () => brokenRules(c, { ...catalogue })],   // a new catalogue each time: no remembered answer
   ['move one shape (edit + rules)', c => { const e = openEditor(c), id = c.shapes.find(s => !s.parent && s.definition !== 'frame' && s.definition !== 'arrow')!.id; return () => change(e, move(id, 8, 8), catalogue); }],
   ['move a frame with what is inside', c => { const e = openEditor(c), id = c.shapes.find(s => s.definition === 'frame')?.id ?? c.shapes[0].id; return () => change(e, move(id, 8, 8), catalogue); }],
   ['work out every shape\'s style (drawnStyle)', c => () => { for (const s of c.shapes) drawnStyle(s, c, catalogue.definitions[s.definition], catalogue.styles!); }],

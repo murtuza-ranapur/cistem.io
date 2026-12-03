@@ -89,7 +89,7 @@ async function redrawAll(page: Page): Promise<number> {
 // ---------- page load ----------
 {
   const runs: Record<string, number>[] = [];
-  for (let i = 0; i < RUNS; i++) { const { page, ms } = await freshApp(); runs.push(ms); await page.context().close(); }
+  for (let i = 0; i < 7; i++) { const { page, ms } = await freshApp(); runs.push(ms); await page.context().close(); }   // load times vary most: more runs
   rows.push({ name: 'page load: DOM ready', ms: median(runs.map(r => r.dom)) });
   rows.push({ name: 'page load: everything loaded', ms: median(runs.map(r => r.load)) });
   rows.push({ name: 'page load: app ready to use', ms: median(runs.map(r => r.ready)) });
