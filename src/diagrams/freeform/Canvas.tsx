@@ -10,6 +10,7 @@ import { backgroundOf } from './look';
 import { FreeMarkers, LineHandles, LineView, Ports, ResizeHandles, ShapeView } from './ShapeView';
 import { useFreeUi } from './ui';
 import { useGestures } from './useGestures';
+import { StyleBar } from './StyleBar';
 
 export function Canvas() {
   const d = useDoc('freeform');
@@ -65,6 +66,7 @@ export function Canvas() {
         </div>
       )}
       <LabelEditor />
+      <StyleBar />
     </>
   );
 }

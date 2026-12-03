@@ -1,88 +1,92 @@
 /**
- * The style controls, built from the style sets: each field gets a control chosen by its type (swatches for a
- * colour, a toggle for yes-or-no, buttons for a few choices, a list for more). A field added to a set shows up
- * here without new code. A field set at this level shows a reset, which puts it back to inheriting.
+ * The canvas's own settings, shown in the details panel when nothing is selected: its paper, and the look every
+ * shape and line on it starts with. Compact rows: a colour chip with a pop-over, then small picture buttons.
+ * A row with something set on the canvas shows a reset, which hands it back to the app's defaults.
+ * (Shapes and lines are styled from the toolbar that floats over them.)
  */
-import type { StyleField, Style } from '../../core/style';
-import { styleFields, canvasStyleFields } from '../../core/style';
+import type { ReactNode } from 'react';
+import { canvasStyleFields } from '../../core/style';
 import { catalogue } from '../../domain/freeform';
-import { CONTAINER_COLORS, type ContainerColor } from '../../domain/model';
 import { useDoc } from '../shared';
-import { styleCanvas, styleShapes } from './actions';
-import { canvasStyleOf, definitionOf, findShape, styleOf } from './model';
+import { styleCanvas } from './actions';
+import { canvasStyleOf } from './model';
+import { Choices, DashGlyph, FillGlyph, MarkGlyph, MARKS, Popover, Swatches, swatchCss, WidthGlyph, words } from './stylePieces';
 
 const styles = catalogue.styles!;
-type Choices = { choices?: readonly string[] };
+const APP = Object.fromEntries(canvasStyleFields(styles).map(f => [f.name, f.appDefault]));
 
-/** Which section a field goes in, and what it is called there. A field not listed goes in "More". */
-const PLACE: Record<string, [section: string, label: string]> = {
-  background: ['Background', 'Pattern'], backgroundColor: ['Background', 'Tint'],
-  fillColor: ['Fill', 'Colour'], fillMode: ['Fill', 'Style'],
-  lineColor: ['Line', 'Colour'], lineWidth: ['Line', 'Width'], lineDash: ['Line', 'Dash'],
-  startMarker: ['Ends', 'Start'], endMarker: ['Ends', 'End'],
-  textColor: ['Text', 'Colour'], font: ['Text', 'Font'], textSize: ['Text', 'Size'], bold: ['Text', 'Bold'], italic: ['Text', 'Italic'], align: ['Text', 'Align'],
-};
-const ORDER = ['Background', 'Fill', 'Line', 'Ends', 'Text', 'More'];
-const words = (v: string) => (v.charAt(0).toUpperCase() + v.slice(1)).replace(/-/g, ' ');
-
-/** The style of the selected shapes. Shows the first one's values; a change goes to every one that takes it. */
-export function ShapeStyle({ ids }: { ids: string[] }) {
-  const d = useDoc('freeform');
-  const shapes = ids.map(id => findShape(d, id)).filter(s => !!s);
-  if (!shapes.length) return null;
-  const fields = unique(shapes.flatMap(s => styleFields(definitionOf(s), styles)));
-  const shown = (name: string) => styleOf(d, shapes.find(s => styleFields(definitionOf(s), styles).some(f => f.name === name)) ?? shapes[0])[name];
-  const own = (name: string) => shapes.some(s => s.style?.[name] !== undefined);
-  return <Sections fields={fields} value={shown} own={own} set={set => styleShapes(ids, set)} />;
-}
-
-/** The canvas's own style and the defaults for every shape on it. */
 export function CanvasStyle() {
   const d = useDoc('freeform');
-  const drawn: Style = { ...canvasStyleOf(d) };
-  const fields = canvasStyleFields(styles);
-  const value = (name: string) => d.style?.[name] ?? drawn[name] ?? fields.find(f => f.name === name)?.appDefault;
-  return <Sections fields={fields} value={value} own={name => d.style?.[name] !== undefined} set={styleCanvas} defaults />;
-}
+  const own = d.style ?? {}, paper = canvasStyleOf(d);
+  const value = (name: string) => own[name] ?? paper[name] ?? APP[name];
+  const set = (values: Record<string, unknown>) => styleCanvas(values);
 
-/** `defaults`: these are the canvas's defaults for its shapes, so the shape sections say so. */
-function Sections({ fields, value, own, set, defaults }: { fields: StyleField[]; value: (name: string) => unknown; own: (name: string) => boolean; set: (s: Record<string, unknown>) => void; defaults?: boolean }) {
-  const bySection = new Map<string, StyleField[]>();
-  for (const f of fields) { const section = PLACE[f.name]?.[0] ?? 'More'; bySection.set(section, [...(bySection.get(section) ?? []), f]); }
-  return <>{ORDER.filter(s => bySection.has(s)).map(section => (
-    <div key={section} className="ff-style" data-style-section={section}>
-      <div className="cl-sec">{section === 'Background' ? 'Canvas' : defaults ? `Default ${section.toLowerCase()}` : section}</div>
-      <div className="look">
-        {bySection.get(section)!.map(f => <Row key={f.name} field={f} value={value(f.name)} own={own(f.name)} set={set} />)}
-      </div>
-    </div>
-  ))}</>;
-}
-
-function Row({ field, value, own, set }: { field: StyleField; value: unknown; own: boolean; set: (s: Record<string, unknown>) => void }) {
-  const label = PLACE[field.name]?.[1] ?? words(field.name);
-  const choices = (styles.types[field.type] as Choices | undefined)?.choices ?? [];
-  const pick = (v: unknown) => set({ [field.name]: v });
-  let control;
-  if (field.type === 'color') {
-    control = <span className="swatches">{choices.map(c => {
-      const p = CONTAINER_COLORS[c as ContainerColor];
-      return <button type="button" key={c} className={'swatch' + (value === c ? ' on' : '')} data-style={field.name} data-value={c} title={words(c)} aria-label={words(c)} aria-pressed={value === c}
-        style={{ '--sw': p ? `hsl(${p.h} ${p.s}% 55%)` : 'var(--panel-2)' } as React.CSSProperties} onClick={() => pick(c)} />;
-    })}</span>;
-  } else if (field.type === 'yes-no') {
-    control = <span className="seg"><button type="button" data-style={field.name} data-value={String(!value)} className={value ? 'on' : ''} aria-pressed={!!value} onClick={() => pick(!value)}>{value ? 'On' : 'Off'}</button></span>;
-  } else if (choices.length <= 4) {
-    control = <span className="seg">{choices.map(c => <button type="button" key={c} data-style={field.name} data-value={c} className={value === c ? 'on' : ''} aria-pressed={value === c} onClick={() => pick(c)}>{words(c)}</button>)}</span>;
-  } else {
-    control = <select data-style={field.name} value={String(value)} onChange={e => pick(e.target.value)}>{choices.map(c => <option key={c} value={c}>{words(c)}</option>)}</select>;
-  }
   return (
-    <div className="look-row">
-      <span className="look-l">{label}{own && <button type="button" className="ff-reset" data-style-reset={field.name} title="Set here: reset to inherited" aria-label={`Reset ${label}`} onClick={() => pick(null)}>↺</button>}</span>
-      {control}
+    <div className="ff-canvas-style">
+      <Row label="Paper" fields={['background', 'backgroundColor']} own={own}>
+        <Choices field="background" value={value('background')} options={['dots', 'grid', 'plain']} pick={v => set({ background: v })} glyph={v => <PaperGlyph pattern={v} />} />
+        <ColourChip field="backgroundColor" label="Paper tint" value={value('backgroundColor')} set={set} />
+      </Row>
+      <Row label="Shapes" fields={['fillColor', 'lineColor', 'fillMode']} own={own}>
+        <ColourChip field="fillColor" also="lineColor" label="Shape colour" value={value('fillColor')} set={set} />
+        <Choices field="fillMode" value={value('fillMode')} options={['tint', 'solid', 'outline']} pick={v => set({ fillMode: v })} glyph={m => <FillGlyph mode={m} />} />
+      </Row>
+      <Row label="Lines" fields={['lineWidth', 'lineDash']} own={own}>
+        <Choices field="lineWidth" value={value('lineWidth')} options={['thin', 'medium', 'thick']} pick={v => set({ lineWidth: v })} glyph={v => <WidthGlyph width={v} />} />
+        <Choices field="lineDash" value={value('lineDash')} options={['solid', 'dashed', 'dotted']} pick={v => set({ lineDash: v })} glyph={v => <DashGlyph dash={v} />} />
+      </Row>
+      <Row label="Line ends" fields={['startMarker', 'endMarker']} own={own}>
+        <EndPicker field="startMarker" value={value('startMarker')} start set={set} />
+        <span className="ffc-rule" aria-hidden="true" />
+        <EndPicker field="endMarker" value={value('endMarker')} set={set} />
+      </Row>
+      <Row label="Text" fields={['font', 'textSize', 'textColor']} own={own}>
+        <Choices field="font" value={value('font')} options={['sans', 'serif', 'mono', 'hand']} pick={v => set({ font: v })} glyph={v => <span className={'sb-font f-' + v}>Aa</span>} />
+        <Choices field="textSize" value={value('textSize')} options={['small', 'medium', 'large']} pick={v => set({ textSize: v })} glyph={v => <span className="sb-size">{v[0].toUpperCase()}</span>} />
+      </Row>
     </div>
+  );
+
+  function Row({ label, fields, own, children }: { label: string; fields: string[]; own: Record<string, unknown>; children: ReactNode }) {
+    const setHere = fields.some(f => own[f] !== undefined);
+    return (
+      <div className="ffc-row" data-style-row={label}>
+        <div className="ffc-head">
+          <span>{label}</span>
+          {setHere && <button type="button" className="ffc-reset" data-style-reset={fields.join(' ')} title="Back to the app's defaults"
+            onClick={() => set(Object.fromEntries(fields.map(f => [f, null])))}>Reset</button>}
+        </div>
+        <div className="ffc-controls">{children}</div>
+      </div>
+    );
+  }
+}
+
+/** A colour chip: the swatch and its name; the pop-over picks another. `also` gets the same colour (a shape's border). */
+function ColourChip({ field, also, label, value, set }: { field: string; also?: string; label: string; value: unknown; set: (v: Record<string, unknown>) => void }) {
+  return (
+    <Popover label={label} opens={field} className="ffc-chip" button={<><span className="sb-dot" style={{ '--sw': swatchCss(value) } as React.CSSProperties} /><span className="ffc-name">{words(String(value))}</span></>}>
+      {close => <Swatches field={field} value={value} pick={c => { set({ [field]: c, ...(also && { [also]: c }) }); close(); }} />}
+    </Popover>
   );
 }
 
-const unique = (fields: StyleField[]) => [...new Map(fields.map(f => [f.name, f])).values()];
+function EndPicker({ field, value, start = false, set }: { field: string; value: unknown; start?: boolean; set: (v: Record<string, unknown>) => void }) {
+  return (
+    <Popover label={start ? 'Start of every line' : 'End of every line'} opens={field} button={<MarkGlyph kind={String(value)} start={start} width={36} />}>
+      {close => <div className="sb-list">{MARKS.map(k => (
+        <button type="button" key={k} data-style={field} data-value={k} className={value === k ? 'on' : ''} aria-pressed={value === k} onClick={() => { set({ [field]: k }); close(); }}>
+          <MarkGlyph kind={k} start={start} width={36} /><span>{words(k)}</span>
+        </button>
+      ))}</div>}
+    </Popover>
+  );
+}
+
+const PaperGlyph = ({ pattern }: { pattern: string }) => (
+  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+    <rect x="1" y="1" width="16" height="16" rx="3" fill="none" stroke="currentColor" strokeOpacity=".35" />
+    {pattern === 'dots' && [5, 9, 13].flatMap(x => [5, 9, 13].map(y => <circle key={x + '-' + y} cx={x} cy={y} r=".9" fill="currentColor" />))}
+    {pattern === 'grid' && <path d="M6.3 1v16M11.7 1v16M1 6.3h16M1 11.7h16" stroke="currentColor" strokeOpacity=".6" strokeWidth=".8" />}
+  </svg>
+);

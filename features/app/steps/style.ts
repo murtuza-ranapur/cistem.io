@@ -36,16 +36,25 @@ When('I shift-click the line {string}', async function (this: AppWorld, label: s
 });
 When('I open the details panel with nothing selected', async function (this: AppWorld) {
   await this.page.keyboard.press('Escape'); await this.settle();
-  if (!(await this.page.locator('[data-style-section]').count())) await this.page.click('#panelBtn');
-  await this.page.waitForSelector('[data-style-section="Background"]');
+  if (!(await this.page.locator('.ff-canvas-style').count())) await this.page.click('#panelBtn');
+  await this.page.waitForSelector('.ff-canvas-style');
 });
-When('I choose {string} for {string} in the style panel', async function (this: AppWorld, value: string, field: string) {
-  const control = this.page.locator(`[data-style="${field}"]`).first();
-  if (await control.evaluate(e => e.tagName === 'SELECT')) await control.selectOption(value);
-  else await this.page.locator(`[data-style="${field}"][data-value="${value}"]`).first().click();
-  await this.settle();
+/** Click the choice; if it is inside a pop-over that isn't open, open the pop-over that holds it first. */
+When('I choose {string} for {string}', async function (this: AppWorld, value: string, field: string) {
+  const choice = this.page.locator(`[data-style="${field}"][data-value="${value}"]`).first();
+  if (!(await choice.isVisible())) { await this.page.locator(`[data-opens~="${field}"]`).first().click(); await this.settle(); }
+  await choice.click(); await this.settle();
 });
-When('I reset {string} in the style panel', async function (this: AppWorld, field: string) { await this.page.click(`[data-style-reset="${field}"]`); await this.settle(); });
+When('I go back to the canvas defaults from the toolbar', async function (this: AppWorld) {
+  await this.page.click('[data-opens~="reset"]'); await this.page.click('[data-action="reset-style"]'); await this.settle();
+});
+When('I swap the ends from the toolbar', async function (this: AppWorld) { await this.page.click('[data-action="swap-ends"]'); await this.settle(); });
+When('I reset the {string} row of the canvas style', async function (this: AppWorld, row: string) {
+  await this.page.click(`[data-style-row="${row}"] .ffc-reset`); await this.settle();
+});
+Then('the style toolbar is showing', async function (this: AppWorld) { await this.page.waitForSelector('.ff-stylebar', { state: 'visible' }); });
+Then('the style toolbar is not showing', async function (this: AppWorld) { assert.equal(await this.page.locator('.ff-stylebar').count(), 0); });
+Then('the canvas stores no style', async function (this: AppWorld) { assert.equal((await this.stored()).model.style, undefined); });
 
 Then('{string} stores the style {string} {string}', async function (this: AppWorld, label: string, field: string, value: string) {
   assert.equal(String((await stored(this, label)).style?.[field]), value);

@@ -121,6 +121,7 @@ export function useGestures() {
 
   const onPointerMove = (ev: React.PointerEvent<SVGSVGElement>) => {
     const d = drag.current, p = toWorld(ev.clientX, ev.clientY);
+    if (d && 'moved' in d && d.moved && !useFreeUi.getState().busy) useFreeUi.setState({ busy: true });
     if (!d) {
       // which shape's dots to show: the one under the pointer, or the one whose dot the pointer is on
       const onPort = (ev.target as Element).closest<SVGElement>('[data-port]')?.dataset.port?.split(':')[0];
@@ -187,6 +188,7 @@ export function useGestures() {
 
   const onPointerUp = (ev: React.PointerEvent<SVGSVGElement>) => {
     const d = drag.current; drag.current = null;
+    if (useFreeUi.getState().busy) useFreeUi.setState({ busy: false });
     if (!d) return;
     const p = toWorld(ev.clientX, ev.clientY);
     hint(null);

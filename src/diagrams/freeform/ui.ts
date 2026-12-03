@@ -14,6 +14,8 @@ interface FreeUi {
   /** A selection box being dragged out, and where a press-and-hold began (shown as a ring until the drag). */
   marquee: Box | null;
   hold: Point | null;
+  /** Something is being dragged (a shape, a handle, the view): the style toolbar steps out of the way. */
+  busy: boolean;
 }
 
-export const useFreeUi = create<FreeUi>(() => ({ editing: null, drawing: null, hover: null, dropInto: null, marquee: null, hold: null }));
+export const useFreeUi = create<FreeUi>(() => ({ editing: null, drawing: null, hover: null, dropInto: null, marquee: null, hold: null, busy: false }));
