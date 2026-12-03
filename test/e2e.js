@@ -10,17 +10,27 @@ async function openExample(page) { await page.click('#ioBtn'); await page.fill('
 require('fs').mkdirSync(OUT, { recursive: true });
 
 const results = [];
+/**
+ * Tests are collected first, then run four at a time (E2E_WORKERS), each in a fresh browser context of one
+ * shared browser: nothing saved leaks between them, and the browser is started once instead of 136 times.
+ */
+const queue = [];
+let browser;
 async function test(name, fn) {
   if (process.env.E2E_ONLY && !name.includes(process.env.E2E_ONLY)) return;
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
+  queue.push({ name, fn });
+}
+async function runOne({ name, fn }) {
+  const context = await browser.newContext({ viewport: { width: 1500, height: 950 } });
+  // what every test starts with, set once before the app first loads
+  await context.addInitScript(() => { if (!sessionStorage.getItem('e2e.started')) { sessionStorage.setItem('e2e.started', '1'); localStorage.setItem('cistem.loadView', 'on'); } });
+  const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/401|Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   const t = new T(page);
   try {
-    await page.goto(BASE + '/app'); await page.waitForTimeout(300);
-    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('cistem.loadView', 'on'); indexedDB.deleteDatabase('cistem'); }); await page.reload(); await page.waitForTimeout(600);
+    await page.goto(BASE + '/app'); await page.waitForSelector('#ioBtn');
     await openExample(page);
     await page.keyboard.press('Escape');
     await fn(t);
@@ -29,7 +39,17 @@ async function test(name, fn) {
   } catch (e) {
     await page.screenshot({ path: `${OUT}/${name.replace(/[^a-z0-9]+/gi, '_')}.png` }).catch(() => {});
     results.push({ name, ok: false, error: e.message }); process.stdout.write(`  FAIL ${name}\n       ${e.message.split('\n')[0]}\n`);
-  } finally { await browser.close(); }
+  } finally { await context.close(); }
+}
+async function runAll() {
+  browser = await chromium.launch();
+  const workers = Number(process.env.E2E_WORKERS || Math.min(4, require('os').cpus().length));
+  // the system clipboard is shared by every context in a browser, so tests that copy and paste run one at a time
+  const alone = queue.filter(q => /copy|paste|clipboard|cut/i.test(q.name)), together = queue.filter(q => !alone.includes(q));
+  let next = 0;
+  await Promise.all(Array.from({ length: workers }, async () => { while (next < together.length) await runOne(together[next++]); }));
+  for (const q of alone) await runOne(q);
+  await browser.close();
 }
 /** In the page: the open tab's document from IndexedDB. */
 function idbDoc() {
@@ -2046,6 +2066,7 @@ abstract class Entity { protected long version; }`;
     eq(await t.page.textContent('#syncText'), 'in this browser', 'carrying on without an account');
   });
 
+  await runAll();
   const failed = results.filter(r => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} passed${failed.length ? ' — screenshots in ' + OUT : ''}`);
   process.exit(failed.length ? 1 : 0);

@@ -24,11 +24,12 @@ export class AppWorld extends World {
   async box(label: string) { const b = await this.shape(label).locator('.ff-body').boundingBox(); assert.ok(b, `no shape labelled "${label}"`); return b; }
   /** The open diagram as this browser stored it, once saving has caught up (it is saved a moment after each change). */
   async stored(): Promise<any> {
-    let last = '', file: any = null;
-    for (let i = 0; i < 20; i++) {
+    // writes to the browser's storage land a little after each change: wait until it has held still for 250ms
+    let last = '', file: any = null, since = Date.now();
+    for (let i = 0; i < 80; i++) {
       file = await this.storedNow(); const now = JSON.stringify(file);
-      if (now === last) return file;
-      last = now; await this.page.waitForTimeout(250);
+      if (now !== last) { last = now; since = Date.now(); } else if (Date.now() - since >= 250) return file;
+      await this.page.waitForTimeout(50);
     }
     return file;
   }
@@ -40,6 +41,16 @@ export class AppWorld extends World {
     }));
   }
   async settle() { await this.page.waitForTimeout(120); }
+  /** Wait until the view has stopped moving (fit to view and selecting both slide it). */
+  async steadyView() {
+    // a slide can start a moment after the click: the view must hold still for 200ms
+    let last = '', since = Date.now();
+    for (let i = 0; i < 80; i++) {
+      const now = await this.page.$eval('#ffWorld', e => e.getAttribute('transform') ?? '');
+      if (now !== last) { last = now; since = Date.now(); } else if (Date.now() - since >= 200) return;
+      await this.page.waitForTimeout(40);
+    }
+  }
 }
 setWorldConstructor(AppWorld);
 
@@ -94,7 +105,7 @@ When('I press Delete', async function (this: AppWorld) { await this.page.keyboar
 When('I undo', async function (this: AppWorld) { await this.page.keyboard.press('Control+z'); await this.settle(); });
 When('I redo', async function (this: AppWorld) { await this.page.keyboard.press('Control+Shift+z'); await this.settle(); });
 When('I choose {string} in the panel', async function (this: AppWorld, button: string) { await this.page.getByRole('button', { name: button, exact: true }).click(); await this.settle(); });
-When('I reload the page', async function (this: AppWorld) { await this.page.waitForTimeout(500); await this.page.reload(); await this.page.waitForSelector('#ffSvg'); await this.settle(); });
+When('I reload the page', async function (this: AppWorld) { await this.stored(); await this.page.reload(); await this.page.waitForSelector('#ffSvg'); await this.settle(); });
 When('I note how wide {string} is', async function (this: AppWorld, label: string) { this.widths[label] = (await this.box(label)).width; });
 When('I open this file:', async function (this: AppWorld, text: string) {
   await this.page.click('#ioBtn'); await this.page.fill('#json', text); await this.page.click('#loadJson'); await this.page.waitForSelector('#ffSvg'); await this.settle();
@@ -122,7 +133,6 @@ Then('the shapes from back to front are {string}', async function (this: AppWorl
 Then('the panel shows {string}', async function (this: AppWorld, text: string) { assert.ok((await this.page.locator('#sheetBody').innerText()).includes(text)); });
 Then('the header counts {string}', async function (this: AppWorld, text: string) { assert.ok((await this.page.locator('header, #top, body').first().innerText()).includes(text)); });
 Then('the diagram is saved in this browser as a free-form canvas with {int} shape(s)', async function (this: AppWorld, n: number) {
-  await this.page.waitForTimeout(500);
   const file = await this.stored();
   assert.equal(file.kind, 'freeform'); assert.equal(file.model.formatVersion, 1); assert.equal(file.model.shapes.length, n);
 });

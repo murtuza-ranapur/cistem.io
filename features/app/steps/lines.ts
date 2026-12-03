@@ -7,7 +7,7 @@ const idOf = async (w: AppWorld, label: string) => {
   const id = await w.shape(label).first().getAttribute('data-shape'); assert.ok(id, `no shape labelled "${label}"`); return id;
 };
 const centreOf = async (w: AppWorld, label: string) => { const b = await w.box(label); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-const lines = async (w: AppWorld): Promise<any[]> => { await w.page.waitForTimeout(400); return (await w.stored()).model.shapes.filter((s: any) => 'bends' in s); };
+const lines = async (w: AppWorld): Promise<any[]> => { return (await w.stored()).model.shapes.filter((s: any) => 'bends' in s); };
 /** The only line in the diagram. */
 const theLine = async (w: AppWorld) => { const all = await lines(w); assert.equal(all.length, 1, `expected one line, found ${all.length}`); return all[0]; };
 /** A point on the canvas, on screen, `dx`/`dy` from the middle of the shape labelled `label`. */
@@ -30,9 +30,9 @@ Given('a free-form diagram with {string} at {int}, {int}, {string} at {int}, {in
     await this.page.goto(this.base + '/app');
     await this.page.click('#ioBtn'); await this.page.fill('#json', JSON.stringify(file)); await this.page.click('#loadJson');
     // zoomed out a little, so the panel that opens on selecting something never covers a shape
-    await this.page.waitForSelector('#ffSvg'); await this.page.click('#zfit'); await this.page.waitForTimeout(400);
+    await this.page.waitForSelector('#ffSvg'); await this.page.click('#zfit'); await this.steadyView();
     for (let i = 0; i < 3; i++) await this.page.click('#zout');
-    await this.page.waitForTimeout(300);
+    await this.steadyView();
   });
 
 async function dragFromDot(w: AppWorld, side: string, from: string, to: { x: number; y: number }) {

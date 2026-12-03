@@ -5,7 +5,6 @@ import type { AppWorld } from './app';
 
 /** The stored shape labelled `label`. */
 const stored = async (w: AppWorld, label: string) => {
-  await w.page.waitForTimeout(400);
   const s = (await w.stored()).model.shapes.find((x: any) => x.label === label); assert.ok(s, `no shape labelled "${label}" saved`); return s;
 };
 const centreOf = async (w: AppWorld, label: string) => { const b = await w.box(label); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
@@ -22,9 +21,9 @@ Given('a free-form diagram with:', async function (this: AppWorld, table: DataTa
   const file = { version: 4, kind: 'freeform', meta: { title: 'Frames' }, layout: {}, model: { formatVersion: 1, id: 'c', shapes } };
   await this.page.goto(this.base + '/app');
   await this.page.click('#ioBtn'); await this.page.fill('#json', JSON.stringify(file)); await this.page.click('#loadJson');
-  await this.page.waitForSelector('#ffSvg'); await this.page.click('#zfit'); await this.page.waitForTimeout(400);
+  await this.page.waitForSelector('#ffSvg'); await this.page.click('#zfit'); await this.steadyView();
   for (let i = 0; i < 3; i++) await this.page.click('#zout');
-  await this.page.waitForTimeout(300);
+  await this.steadyView();
 });
 
 /** The view's transform once it has stopped moving (selecting can slide it to keep the selection clear of the panel). */
