@@ -40,3 +40,34 @@ export function routePoints(points: Point[], curved: boolean): Point[] {
 
 /** Halfway along the line, as drawn: where its label goes. */
 export const routeMiddle = (points: Point[], curved: boolean): Point => midpoint(routePoints(points, curved));
+
+/** Halfway along the line, as drawn, and which way the line runs there (a unit vector). */
+function halfway(points: Point[], curved: boolean): { at: Point; along: Point } {
+  const run = routePoints(points, curved);
+  const lengths = run.slice(1).map((p, i) => Math.hypot(p.x - run[i].x, p.y - run[i].y));
+  let left = lengths.reduce((a, b) => a + b, 0) / 2;
+  for (let i = 0; i < lengths.length; i++) {
+    if ((left <= lengths[i] || i === lengths.length - 1) && lengths[i]) {
+      const a = run[i], b = run[i + 1], t = Math.min(1, left / lengths[i]);
+      return { at: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, along: { x: (b.x - a.x) / lengths[i], y: (b.y - a.y) / lengths[i] } };
+    }
+    left -= lengths[i];
+  }
+  return { at: run[0] ?? { x: 0, y: 0 }, along: { x: 1, y: 0 } };
+}
+
+const GAP = 6;
+/**
+ * Where a line's label goes: on the line halfway along (middle), or just clear of it, above or below. "Above"
+ * is the side facing up, or facing left on an upright line. The label moves out by as much of its box as faces
+ * the line, so it clears a flat line by half its height and an upright one by half its width.
+ */
+export function labelSpot(points: Point[], curved: boolean, place: unknown, label: { width: number; height: number }, lineWidth: number): Point {
+  const { at, along } = halfway(points, curved);
+  if (place !== 'above' && place !== 'below') return at;
+  let n = { x: along.y, y: -along.x };                                     // one side of the line
+  if (n.y > 1e-6 || (Math.abs(n.y) <= 1e-6 && n.x > 0)) n = { x: -n.x, y: -n.y };   // now the side facing up (or left)
+  if (place === 'below') n = { x: -n.x, y: -n.y };
+  const out = Math.abs(n.x) * label.width / 2 + Math.abs(n.y) * label.height / 2 + lineWidth / 2 + GAP;
+  return { x: at.x + n.x * out, y: at.y + n.y * out };
+}

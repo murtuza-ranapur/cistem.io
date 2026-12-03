@@ -134,6 +134,14 @@ Feature: Styling shapes, lines and the canvas
       And I curve the line from the toolbar
       Then "reads" is drawn by hand
 
+    Scenario: A line's label above the line, then below it
+      When I click the line "reads"
+      And I choose "above" for "labelPosition"
+      Then "reads" stores the style "labelPosition" "above"
+      And the label of "reads" is clear of the line, above it
+      When I choose "below" for "labelPosition"
+      Then the label of "reads" is clear of the line, below it
+
     Scenario: Swapping the ends
       When I click the line "reads"
       And I choose "filled-diamond" for "startMarker"
