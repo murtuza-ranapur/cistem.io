@@ -25,6 +25,19 @@ Feature: Elbow lines
       And I choose "elbow" for "route"
       Then the line has no corners
 
+  Rule: An arrowhead has room before the corner
+
+    Scenario: Coming round under a shape, the line runs straight into its arrowhead
+      When I open this file:
+        """
+        { "version": 4, "kind": "freeform", "meta": { "title": "Arrowhead" }, "layout": {}, "model": { "formatVersion": 3, "id": "c", "shapes": [
+          { "id": "a", "definition": "rectangle", "location": { "x": 0, "y": 0 }, "size": { "width": 120, "height": 60 }, "label": "Orders" },
+          { "id": "b", "definition": "rectangle", "location": { "x": 300, "y": 0 }, "size": { "width": 120, "height": 60 }, "label": "Ledger" },
+          { "id": "l", "definition": "arrow", "location": { "x": 0, "y": 0 }, "size": { "width": 0, "height": 0 }, "bends": [], "style": { "route": "elbow" },
+            "start": { "shape": "a", "surface": "right" }, "end": { "shape": "b", "surface": "bottom" } } ] } }
+        """
+      Then the line runs straight into its arrowhead
+
   Rule: An elbow line finds a new way when things move
 
     Scenario: A shape is dragged into its way, and out again

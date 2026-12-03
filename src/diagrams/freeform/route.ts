@@ -21,7 +21,8 @@ function cubics(points: Point[]): Cubic[] {
 export type Run = 'straight' | 'curved' | 'elbow';
 export const runOf = (style: { route?: unknown }): Run => style.route === 'curved' || style.route === 'elbow' ? style.route : 'straight';
 
-const CORNER = 6;
+/** How far a corner is rounded. */
+export const CORNER = 6;
 /** Straight runs with each corner rounded off (by less where a run is short). */
 function rounded(points: Point[]): string {
   let d = `M ${points[0].x} ${points[0].y}`;

@@ -13,7 +13,8 @@ import { isLine, type Box, type ConnectorShape, type Point } from '../../core/mo
 import { ROUTING, corners, routed, type RouteEnd } from '../../core/routing';
 import type { FreeDoc } from '../../domain/freeform';
 import { boxesOf, definitionOf, midpoint, pointsOf, styleOf } from './model';
-import { runOf, type Run } from './route';
+import { lineWidth, markLength } from './look';
+import { CORNER, runOf, type Run } from './route';
 
 interface Kept { key: string; areas: Box[]; points: Point[]; legs: Point[][] }
 interface Known { boxes: Map<string, Box> | null; shapes: Map<string, Box>; inTheWay: Box[]; routes: Map<string, Kept> }
@@ -46,11 +47,15 @@ function upToDate(doc: FreeDoc, boxes: Map<string, Box>): Known {
 function elbow(doc: FreeDoc, line: ConnectorShape, boxes: Map<string, Box>): Kept {
   const k = upToDate(doc, boxes), through = pointsOf(doc, line, boxes), last = through.length - 1;
   const sides = lineEnds(doc, line, id => boxes.get(id));                // a floating end's side is worked out, not stored
-  const key = through.map(p => `${p.x},${p.y}`).join(' ') + `|${sides.start?.side ?? ''}|${sides.end?.side ?? ''}`;
+  // an end with a mark runs straight past it and the rounded corner, so the mark never sits on the bend
+  const style = styleOf(doc, line), width = lineWidth(style, true);
+  const lead = (mark: unknown) => { const l = markLength(mark, width); return l ? l + CORNER + 6 : undefined; };
+  const leads = { start: lead(style.startMarker), end: lead(style.endMarker) };
+  const key = through.map(p => `${p.x},${p.y}`).join(' ') + `|${sides.start?.side ?? ''}|${sides.end?.side ?? ''}|${leads.start ?? ''}|${leads.end ?? ''}`;
   const kept = k.routes.get(line.id);
   if (kept && kept.key === key) return kept;
   // each end leaves square to the side it is attached to; a bend, or a free end, sets off whichever way is best
-  const ends: RouteEnd[] = through.map((at, i) => ({ at, side: i === 0 ? sides.start?.side : i === last ? sides.end?.side : undefined }));
+  const ends: RouteEnd[] = through.map((at, i) => i === 0 ? { at, side: sides.start?.side, lead: leads.start } : i === last ? { at, side: sides.end?.side, lead: leads.end } : { at });
   const legs: Point[][] = [], areas: Box[] = [];
   for (let i = 0; i < last; i++) { const r = routed(ends[i], ends[i + 1], k.inTheWay); legs.push(r.points); areas.push(r.area); }
   const made = { key, areas, legs, points: last < 1 ? through : corners(legs.flat()) };

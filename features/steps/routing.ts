@@ -16,16 +16,24 @@ const setOff = (e: RouteEnd, by: number): Point => e.side ? { x: e.at.x + out[e.
 
 function find(w: CoreWorld, from: RouteEnd, to: RouteEnd) {
   found = route(from, to, everyBox(w).map(s => ({ ...s.location, ...s.size })));
-  const by = Math.min(ROUTING.clearance, (Math.abs(from.at.x - to.at.x) + Math.abs(from.at.y - to.at.y)) / 2);
-  between = [setOff(from, by), setOff(to, by)];
+  const room = Math.abs(from.at.x - to.at.x) + Math.abs(from.at.y - to.at.y);
+  const wa = Math.max(ROUTING.clearance, from.lead ?? 0), wb = Math.max(ROUTING.clearance, to.lead ?? 0), k = Math.min(1, room / (wa + wb));
+  between = [setOff(from, wa * k), setOff(to, wb * k)];
 }
 When('a line finds its way from the {side} of {string} to the {side} of {string}', function (this: CoreWorld, s1: Surface, a: string, s2: Surface, b: string) { find(this, end(this, s1, a), end(this, s2, b)); });
+When('a line finds its way from the {side} of {string} to the {side} of {string}, arriving straight for {int}', function (this: CoreWorld, s1: Surface, a: string, s2: Surface, b: string, lead: number) {
+  find(this, end(this, s1, a), { ...end(this, s2, b), lead });
+});
 When('a line finds its way from {int}, {int} to {int}, {int}', function (this: CoreWorld, x0: number, y0: number, x1: number, y1: number) { find(this, { at: { x: x0, y: y0 } }, { at: { x: x1, y: y1 } }); });
 
 const written = (points: Point[]) => points.map(p => `${p.x},${p.y}`).join(' ');
 const heading = (a: Point, b: Point) => b.x > a.x ? 'right' : b.x < a.x ? 'left' : b.y > a.y ? 'down' : 'up';
 
 Then('the route is {string}', function (expected: string) { assert.equal(written(found), expected); });
+Then('the route arrives in a straight run of {int}', function (n: number) {
+  const a = found[found.length - 2], b = found[found.length - 1];
+  assert.equal(Math.abs(a.x - b.x) + Math.abs(a.y - b.y), n, written(found));
+});
 Then('the route has {int} turn(s)', function (n: number) { assert.equal(turns(found), n, written(found)); });
 Then('the route sets off to the {word}', function (way: string) { assert.equal(heading(found[0], found[1]), way, written(found)); });
 Then('the route arrives heading {word}', function (way: string) { assert.equal(heading(found[found.length - 2], found[found.length - 1]), way, written(found)); });

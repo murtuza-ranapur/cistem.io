@@ -71,6 +71,13 @@ export function alignAt(style: Style, left: number, right: number): { x: number;
  * The mark at one end of a line, pointing at `tip` from `from`: its path, whether it is filled, and how far back
  * the line should stop so it doesn't poke through. Sizes grow a little with the line's width.
  */
+/** How far back along the line an end mark reaches: an arrowhead's length, a diamond's, a circle's width. */
+export function markLength(kind: unknown, width: number): number {
+  if (!kind || kind === 'none') return 0;
+  const s = 9 + width * 1.5;
+  return kind === 'diamond' || kind === 'filled-diamond' ? s * 1.4 : kind === 'circle' ? 2 * s / 2.6 : s;
+}
+
 export function endMark(kind: unknown, tip: Point, from: Point, width: number): { d: string; filled: boolean; back: number } | null {
   if (!kind || kind === 'none') return null;
   const len = Math.hypot(tip.x - from.x, tip.y - from.y) || 1, ux = (tip.x - from.x) / len, uy = (tip.y - from.y) / len;
