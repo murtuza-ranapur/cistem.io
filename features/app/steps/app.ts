@@ -150,3 +150,7 @@ Then('the diagram is saved in this browser as a free-form canvas with {int} shap
 Then('I am told {string}', async function (this: AppWorld, text: string) {
   await this.page.waitForFunction(t => document.body.innerText.includes(t), text, { timeout: 3000 });
 });
+Then('the label field in the panel has a rounded border and room round its text', async function (this: AppWorld) {
+  const look = await this.page.locator('[data-ff="label"]').evaluate(el => { const c = getComputedStyle(el); return { radius: parseFloat(c.borderRadius), padding: parseFloat(c.paddingLeft) }; });
+  assert.ok(look.radius >= 4 && look.padding >= 6, `the label field has a ${look.radius}px corner and ${look.padding}px of padding: the browser's own look`);
+});
