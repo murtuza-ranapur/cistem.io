@@ -66,6 +66,10 @@ Feature: The bar along the bottom of a phone
       When I tap "Text" on the bar
       Then the choices are above the bar and clear of "Orders"
 
+    Scenario: Delete can be read: red words, not a red block
+      When I tap "Orders"
+      Then "Delete" on the bar has no background
+
     Scenario: Delete (the line stays, with a loose end)
       Given I tap "Orders"
       When I tap "Delete" on the bar
