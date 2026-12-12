@@ -1,17 +1,20 @@
 Feature: The bar along the bottom of a phone
   On a narrow screen a bar along the bottom holds what you need next, in reach of a thumb. With
-  nothing selected: things to add, and how the diagram is doing. With something selected: what can
+  nothing selected: things to add, and for a diagram that has one, its verdict. With something selected: what can
   be done to it. The bar is given its actions; the same ones a wide screen's toolbar offers.
 
   Background:
     Given I am on a phone
     And a free-form diagram with "Orders" and "Ledger" joined by a line "reads"
 
-  Rule: Nothing selected: things to add, and the verdict
+  Rule: Nothing selected: things to add
 
     Scenario: What the bar offers
       Then the bar offers "Add, Line, Text, Sticky"
-      And the bar reads "2 shapes · 1 line"
+
+    Scenario: A diagram with a verdict shows it on the bar
+      When I tap the title and choose "New diagram", then "Class"
+      Then the bar reads "0 classes · 0 relations"
 
     Scenario: Add opens the palette
       When I tap "Add" on the bar
@@ -20,7 +23,7 @@ Feature: The bar along the bottom of a phone
     Scenario: Adding a line from the bar
       When I tap "Line" on the bar
       And I tap empty canvas
-      Then the bar reads "2 shapes · 2 lines"
+      Then the diagram has 2 shapes and 2 lines
 
   Rule: Something selected: what can be done to it
 
@@ -61,14 +64,14 @@ Feature: The bar along the bottom of a phone
     Scenario: Delete (the line stays, with a loose end)
       Given I tap "Orders"
       When I tap "Delete" on the bar
-      Then the bar reads "1 shape · 1 line"
+      Then the diagram has 1 shape and 1 line
       And the bar offers "Add, Line, Text, Sticky"
 
     Scenario: Duplicate
       Given I tap "Ledger"
       When I tap "Duplicate" on the bar
       And I tap empty canvas
-      Then the bar reads "3 shapes · 1 line"
+      Then the diagram has 3 shapes and 1 line
 
     Scenario: Label starts typing on the shape
       Given I tap "Orders"

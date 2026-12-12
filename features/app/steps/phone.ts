@@ -119,3 +119,7 @@ Then('the choices are above the bar and clear of {string}', async function (this
   assert.ok(shape.y >= (await rect(this, '#top'))!.height, `"${label}" has slid under the top bar`);
 });
 Then('there is no bottom bar', async function (this: AppWorld) { assert.equal(await this.page.locator('#bar').count(), 0); });
+Then('the diagram has {int} shape(s) and {int} line(s)', async function (this: AppWorld, shapes: number, lines: number) {
+  const all = (await this.stored()).model.shapes as any[], drawn = all.filter(s => 'bends' in s).length;
+  assert.deepEqual({ shapes: all.length - drawn, lines: drawn }, { shapes, lines });
+});
