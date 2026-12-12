@@ -1,4 +1,7 @@
-/** The top bar: title, save status, verdict and the toolbar. */
+/**
+ * The top bar: title, save status, verdict and the toolbar. On a narrow screen it is one row: the title becomes a
+ * button that lists the diagrams, and all but undo and redo moves under a "more" button (see narrow.css).
+ */
 import { goHome, useRoute } from '../home/route';
 import { useLoadView } from '../store/loadView';
 import { copyImage } from '../store/imageExport';
@@ -8,12 +11,15 @@ import { useHistory } from '../store/history';
 import * as history from '../store/history';
 import { useCloud, saveNow, signIn, type SyncStatus } from '../store/cloud';
 import { useUi, togglePanel } from '../store/ui';
-import { useTabs } from '../store/tabs';
+import { useTabs, activate, canClose, closeTab, newTab } from '../store/tabs';
 import { openDrawer, signOutHere, copyView } from '../store/projects';
 import { fitView, organise } from '../store/commands';
 import { diagram } from '../diagrams';
 import { Icon, IconButton } from './Icon';
 import { useDismiss } from './hooks';
+import { openMenu, type MenuItem } from './Menu';
+import { promptDialog } from './Dialogs';
+import { NEW_ITEMS } from './TabBar';
 import { TimerButton } from '../timer/Timer';
 
 export function Header() {
@@ -26,6 +32,7 @@ export function Header() {
       <button type="button" id="homeBtn" className="brand" title="Home page" aria-label="cistem.dev home page" onClick={goHome}><span className="logo" /><span className="name">cistem<span className="tld">.dev</span></span></button>
       <ProjectSwitcher />
       <TitleInput />
+      <TitleButton />
       {m.HeaderInfo && <m.HeaderInfo />}
       <SyncButton />
       <VerdictBadge />
@@ -44,6 +51,7 @@ export function Header() {
         <IconButton id="ioBtn" icon="ic-save" label="Export or import" title="Export / import JSON" onClick={() => useUi.setState({ ioOpen: 'export' })} />
         <span className="sep" />
         <Account />
+        <MoreButton />
       </div>
     </header>
   );
@@ -91,6 +99,59 @@ function TitleInput() {
       }}
       onBlur={() => { setDraft(null); history.end(); }}
     />
+  );
+}
+
+/** On a narrow screen, the title: tap it for the open diagrams, a new one, or to rename or close this one. */
+function TitleButton() {
+  const title = useEditor(s => s.meta.title);
+  const kind = useEditor(s => s.open.kind);
+  const { list, active, project } = useTabs();
+  const readonly = project?.scope === 'view';
+  const rename = async () => {
+    const t = await promptDialog({ title: 'Rename diagram', label: 'Title', value: title, confirm: 'Rename' });
+    if (t?.trim()) changeMeta(m => { m.title = t.trim(); });
+  };
+  const items = (): MenuItem[] => [
+    ...list.map(t => ({ label: t.title || 'Untitled', id: 'd-' + t.key, checked: t.key === active, run: () => void activate(t.key) })),
+    ...(readonly ? [] : [
+      { label: 'New diagram', id: 'd-new', sep: true, items: () => NEW_ITEMS.map(it => ({ label: it.title, id: 'd-new-' + it.kind, run: () => void newTab(it.kind) })) },
+      { label: 'Rename…', id: 'd-rename', run: () => void rename() },
+    ]),
+    { label: 'Close this diagram', id: 'd-close', disabled: !canClose(), run: () => void closeTab(active) },
+    { label: 'All projects…', id: 'd-projects', sep: true, run: openDrawer },
+  ];
+  return (
+    <button type="button" id="titleBtn" className="title-btn" aria-haspopup="menu" aria-label={`${title}, ${diagram(kind).label} diagram. Switch diagram`}
+      onClick={e => openMenu(e.currentTarget, 'Diagrams', items())}>
+      <span className="tb-text">{title}</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </button>
+  );
+}
+
+/** On a narrow screen, everything in the toolbar but undo and redo. */
+function MoreButton() {
+  const panelOpen = useUi(s => s.panelOpen);
+  const { status, user } = useCloud();
+  const [text] = SYNC_TEXT[status](!!user);
+  const viewOnly = useTabs(s => s.project?.scope === 'view');
+  const share = () => { if (!user) { signIn(); return; } useUi.setState({ shareOpen: {} }); };
+  const items = (): MenuItem[] => [
+    ...(viewOnly ? [{ label: 'Make a copy (this one is view only)', id: 'm-copy', run: () => void copyView() }] : []),
+    { label: 'Fit to view', id: 'm-fit', run: () => fitView() },
+    { label: 'Auto-organise', id: 'm-organise', run: organise },
+    { label: 'Details panel', id: 'm-panel', checked: panelOpen, run: togglePanel },
+    { label: 'Share', id: 'm-share', sep: true, run: share },
+    { label: 'Copy as image', id: 'm-image', run: () => void copyImage() },
+    { label: 'Export or import', id: 'm-io', run: () => useUi.setState({ ioOpen: 'export' }) },
+    { label: `Save now (${text})`, id: 'm-save', sep: true, disabled: !(status === 'dirty' || status === 'error'), run: () => void saveNow() },
+    user ? { label: `Sign out ${user.login}`, id: 'm-signout', run: () => void signOutHere() } : { label: 'Sign in with GitHub', id: 'm-signin', run: signIn },
+  ];
+  return (
+    <button type="button" id="moreBtn" className="icon" aria-haspopup="menu" aria-label="More" title="More" onClick={e => openMenu(e.currentTarget, 'More', items())}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg>
+    </button>
   );
 }
 

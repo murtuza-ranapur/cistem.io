@@ -29,7 +29,8 @@ async function fingers(w: AppWorld, paths: { from: Spot; to: Spot }[], holdMs = 
   if (holdMs) await w.page.waitForTimeout(holdMs);
   for (let i = 1; i <= 10; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i / 10) }); await w.page.waitForTimeout(16); }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await cdp.detach(); await w.settle();
+  // the browser swallows a tap that comes straight after a flick (it takes it as "stop scrolling"): let the flick finish
+  await cdp.detach(); await w.page.waitForTimeout(350);
 }
 const by = (from: Spot, dx: number, dy: number) => ({ from, to: { x: from.x + dx, y: from.y + dy } });
 /** Longer than the app waits before a press is a long press. */

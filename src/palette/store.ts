@@ -1,12 +1,14 @@
 /** The palette's own state, per browser: open or collapsed, and what you add most (for the collapsed pill). */
 import { create } from 'zustand';
 import { storage } from '../lib/browser';
+import { isNarrow } from '../ui/narrow';
 
 const OPEN = 'cistem.palette', USE = 'cistem.palette.use';
 const readUse = (): Record<string, number> => { try { return JSON.parse(storage.get(USE) ?? '{}') ?? {}; } catch { return {}; } };
 
 export const usePalette = create<{ open: boolean; use: Record<string, number>; quick: { x: number; y: number } | null }>(() => ({
-  open: storage.get(OPEN) !== 'closed',
+  // as you left it; the first time, open on a wide screen and closed on a narrow one, where it would cover the canvas
+  open: storage.get(OPEN) ? storage.get(OPEN) !== 'closed' : !isNarrow(),
   use: readUse(),
   /** quick add: where it opened (client coordinates), or null */
   quick: null,

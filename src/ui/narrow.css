@@ -1,0 +1,38 @@
+/*
+ * The app on a narrow screen (a phone held upright): 700px wide or less, the same width as in narrow.ts.
+ * Everything that differs from the wide layout is in this file.
+ */
+
+/* only on a narrow screen: the title as a button, and the "more" button */
+.title-btn,#moreBtn{display:none}
+
+@media (max-width:700px){
+  /* one row at the top, then the canvas; the details panel still comes up from the bottom */
+  #app{grid-template-rows:56px 1fr auto;grid-template-areas:"top" "stage" "inspector"}
+  #tabs{display:none}                                   /* the title lists the diagrams */
+
+  #top{flex-wrap:nowrap;height:56px;padding:0 6px 0 10px;gap:4px}
+  #top .brand{margin-right:2px}
+  #top .brand .name,#top .sw-title,#top .title,#top .sync,#top .total,#top .tag,#top #copyView{display:none}
+  #top .switcher{padding:0;width:44px;height:44px;justify-content:center}
+
+  /* the title: tap it for the project's diagrams */
+  #top .title-btn{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;height:44px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--fg);font:600 15px var(--font);cursor:pointer}
+  .title-btn:active,.title-btn[aria-expanded="true"]{background:var(--line-2)}
+  .title-btn .tb-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .title-btn svg{flex:none;color:var(--muted)}
+
+  /* the verdict shrinks to its dot */
+  #top .verdict{flex:none;padding:6px;gap:0}
+  #top .verdict #verdict,#top .verdict .lat{display:none}
+
+  /* undo, redo and "more": everything else is under "more" */
+  #top .actions{gap:0;order:0;width:auto;margin-left:auto;overflow:visible}
+  #top .actions>*{display:none}
+  #top .actions>#undoBtn,#top .actions>#redoBtn,#top .actions>#moreBtn{display:inline-flex}
+  #top .actions button.icon{width:44px;height:44px}
+
+  /* menus are tapped with a finger */
+  .ctx{min-width:230px}
+  .ctx button{min-height:44px;font-size:15px;padding:8px 12px}
+}

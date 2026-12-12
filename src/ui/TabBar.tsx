@@ -75,7 +75,7 @@ function TabItem({ tab, on, only, list }: { tab: Tab; on: boolean; only: boolean
   );
 }
 
-const NEW_ITEMS: { kind: DiagramKind; title: string; sub: string }[] = [
+export const NEW_ITEMS: { kind: DiagramKind; title: string; sub: string }[] = [
   { kind: 'system', title: 'System', sub: 'Components with capacity, environments, load' },
   { kind: 'sequence', title: 'Sequence', sub: 'Who calls whom, in order — drag between lifelines' },
   { kind: 'class', title: 'Class', sub: 'Types, fields, methods and how they relate' },
