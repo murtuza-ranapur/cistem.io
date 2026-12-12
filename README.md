@@ -34,6 +34,8 @@ bun run test:e2e                       # browser tests against :4173
 
 ## Code layout
 
+How pointer and touch input is organised: see [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ```
 src/
   domain/     the model, capacity engine, parsers and file format: plain TypeScript, no UI

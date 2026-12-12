@@ -1,11 +1,16 @@
 /**
  * The drawing surface every canvas is built on: an <svg> with the dot grid, wheel and trackpad pan/zoom,
  * two-finger pinch, the right-click menu, and a world group transformed by the view.
- * Canvases put their drawing inside and handle their own pointer gestures.
+ * Canvases put their drawing inside. A canvas that passes `intents` is told what the hand is doing (see
+ * src/input); one that doesn't yet gets the raw pointer events and works it out itself.
  */
-import { forwardRef, useEffect, useImperativeHandle, useRef, type ReactNode } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, type ReactNode } from 'react';
 import { useEditor, setView, ZOOM } from '../store/editor';
-import { setSurface, setHover, wheelPanZoom } from '../store/viewport';
+import { setSurface, setHover, toWorld, wheelPanZoom } from '../store/viewport';
+import { hasMod } from '../lib/browser';
+import type { Intents, Press } from '../input/intents';
+import { mouseRules } from '../input/mouse';
+import { touchRules } from '../input/touch';
 import { openContextMenu } from './ContextMenu';
 
 interface Props {
@@ -21,6 +26,8 @@ interface Props {
   defs?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** What the canvas does with a tap, a drag, a long press. With this, the raw pointer handlers below are not used. */
+  intents?: Intents<any>;
   onPointerDown?: (ev: React.PointerEvent<SVGSVGElement>) => void;
   onPointerMove?: (ev: React.PointerEvent<SVGSVGElement>) => void;
   onPointerUp?: (ev: React.PointerEvent<SVGSVGElement>) => void;
@@ -44,7 +51,14 @@ export const Surface = forwardRef<SVGSVGElement, Props>(function Surface(p, ref)
     return () => el.removeEventListener('wheel', wheel);
   }, []);
 
-  // two fingers: pinch to zoom around their midpoint
+  // a canvas with intents: a finger and a mouse each have their own rules for what a press means
+  const rules = useMemo(() => p.intents && { touch: touchRules(p.intents), mouse: mouseRules(p.intents) }, [p.intents]);
+  const rulesFor = (ev: React.PointerEvent) => rules && (ev.pointerType === 'touch' ? rules.touch : rules.mouse);
+  const press = (ev: React.PointerEvent | React.MouseEvent): Press => ({
+    at: toWorld(ev.clientX, ev.clientY), screen: { x: ev.clientX, y: ev.clientY }, target: ev.target as Element, shift: ev.shiftKey, mod: hasMod(ev as unknown as KeyboardEvent),
+  });
+
+  // two fingers: they move the view with them, and pinching zooms around the point between them
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ d: number; k: number; cx: number; cy: number; vx: number; vy: number } | null>(null);
   const down = (ev: React.PointerEvent<SVGSVGElement>) => {
@@ -53,10 +67,13 @@ export const Surface = forwardRef<SVGSVGElement, Props>(function Surface(p, ref)
     if (touches.current.size === 2) {
       const [a, b] = [...touches.current.values()], v = useEditor.getState().view;
       pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), k: v.k, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, vx: v.x, vy: v.y };
-      p.onPinchStart?.();
+      p.onPinchStart?.(); rules?.touch.cancel();
       return;
     }
-    p.onPointerDown?.(ev);
+    if (!rules) { p.onPointerDown?.(ev); return; }
+    if (ev.button !== 0) return;
+    ev.currentTarget.setPointerCapture(ev.pointerId);
+    rulesFor(ev)!.down(press(ev));
   };
   const move = (ev: React.PointerEvent<SVGSVGElement>) => {
     if (ev.pointerType === 'mouse') setHover({ x: ev.clientX, y: ev.clientY });
@@ -65,22 +82,26 @@ export const Surface = forwardRef<SVGSVGElement, Props>(function Surface(p, ref)
     if (pc && touches.current.size === 2) {
       const [a, b] = [...touches.current.values()], r = svg.current!.getBoundingClientRect();
       const k = Math.min(ZOOM.max, Math.max(ZOOM.min, pc.k * Math.hypot(a.x - b.x, a.y - b.y) / pc.d));
-      const cx = pc.cx - r.left, cy = pc.cy - r.top;
-      setView({ k, x: cx - (cx - pc.vx) * (k / pc.k), y: cy - (cy - pc.vy) * (k / pc.k) });
+      // the point that was between the fingers when they came down stays between them
+      const cx = pc.cx - r.left, cy = pc.cy - r.top, nx = (a.x + b.x) / 2 - r.left, ny = (a.y + b.y) / 2 - r.top;
+      setView({ k, x: nx - (cx - pc.vx) * (k / pc.k), y: ny - (cy - pc.vy) * (k / pc.k) });
       return;
     }
-    p.onPointerMove?.(ev);
+    if (rules) rulesFor(ev)!.move(press(ev)); else p.onPointerMove?.(ev);
   };
   const up = (ev: React.PointerEvent<SVGSVGElement>) => {
     touches.current.delete(ev.pointerId);
     if (touches.current.size < 2) pinch.current = null;
-    p.onPointerUp?.(ev);
+    if (!rules) p.onPointerUp?.(ev);
+    else if (ev.type === 'pointercancel') rulesFor(ev)!.cancel();
+    else rulesFor(ev)!.up(press(ev));
   };
+  const doubleClick = (ev: React.MouseEvent<SVGSVGElement>) => { if (p.intents) p.intents.doubleTap?.(press(ev)); else p.onDoubleClick?.(ev); };
 
   return (
     <svg id={p.id} ref={svg} className={p.className} xmlns="http://www.w3.org/2000/svg" tabIndex={-1} aria-label={p.label}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-      onPointerLeave={() => { setHover(null); p.onPointerLeave?.(); }} onDoubleClick={p.onDoubleClick} onContextMenu={openContextMenu}>
+      onPointerLeave={() => { setHover(null); p.onPointerLeave?.(); }} onDoubleClick={doubleClick} onContextMenu={openContextMenu}>
       <defs>
         <Grid id={p.gridId ?? `grid-${p.id}`} pattern={p.background?.pattern ?? 'dots'} />
         {p.defs}
