@@ -17,8 +17,7 @@ Given('a free-form diagram with {string} and {string} joined by a line {string}'
   await this.page.goto(this.base + '/app');
   await this.openIo(); await this.page.fill('#json', JSON.stringify(file)); await this.page.click('#loadJson');
   await this.page.waitForSelector('#ffSvg'); await this.fit();
-  for (let i = 0; i < 3; i++) await this.page.click('#zout');
-  await this.steadyView();
+  await this.zoomOut(3);
 });
 
 /** A point a third of the way along a line, away from its label. */

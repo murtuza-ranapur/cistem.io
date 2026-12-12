@@ -1,17 +1,18 @@
 Feature: The top of the screen on a phone
-  On a narrow screen the canvas needs the room. The top bar is one row: the diagram's title, undo,
-  redo and "more". The title lists the diagrams, in place of the row of tabs; everything else in
-  the toolbar is under "more". On a wide screen nothing changes.
+  On a narrow screen the canvas has the whole screen. There is no bar across the top: the diagram's
+  title is a chip floating at the top left, and undo, redo and "more" are a pill at the top right.
+  The title lists the diagrams, in place of the row of tabs; everything else in the toolbar is
+  under "more". On a wide screen nothing changes.
 
-  Rule: One row, and the canvas right under it
+  Rule: The canvas has the whole screen, and the top floats over it
 
     Background:
       Given I am on a phone
       And a free-form diagram with "Orders" and "Ledger" joined by a line "reads"
 
-    Scenario: The top bar is one row and the tabs are gone
-      Then the top bar is 56 pixels tall
-      And the canvas starts right under the top bar
+    Scenario: No bar across the top, and the tabs are gone
+      Then the canvas has the whole screen
+      And the title floats at the top left and undo at the top right, with the canvas showing between them
       And nothing runs off the side of the screen
 
     Scenario: Undo and redo stay in reach

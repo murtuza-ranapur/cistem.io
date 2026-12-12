@@ -28,7 +28,7 @@ When('I tap {int} pixels below the line {string}', async function (this: AppWorl
   const p = await onLine(this, label); await this.page.touchscreen.tap(p.x, p.y + by); await this.settle();
 });
 Given('the diagram is zoomed out to a quarter size or less', async function (this: AppWorld) {
-  for (let i = 0; i < 12 && (await onLine(this, 'reads')).zoom > 0.25; i++) { await this.page.click('#zout'); await this.steadyView(); }
+  for (let i = 0; i < 12 && (await onLine(this, 'reads')).zoom > 0.25; i++) await this.zoomOut();
   const { zoom } = await onLine(this, 'reads'); assert.ok(zoom <= 0.25, `still at ${zoom}`);
 });
 
@@ -57,11 +57,18 @@ Then('the style toolbar does not cover the line {string}', async function (this:
 const rect = (w: AppWorld, selector: string) => w.page.locator(selector).boundingBox();
 const pickFromMenu = async (w: AppWorld, label: string) => { await w.page.getByRole('menu').getByText(label, { exact: true }).click(); await w.settle(); };
 
-Then('the top bar is {int} pixels tall', async function (this: AppWorld, px: number) { assert.equal(Math.round((await rect(this, '#top'))!.height), px); });
-Then('the canvas starts right under the top bar', async function (this: AppWorld) {
-  const top = (await rect(this, '#top'))!, stage = (await rect(this, '#stage'))!;
-  assert.equal(Math.round(stage.y), Math.round(top.y + top.height));
+Then('the canvas has the whole screen', async function (this: AppWorld) {
+  const stage = (await rect(this, '#stage'))!;
+  assert.deepEqual([stage.x, stage.y, stage.width, stage.height], [0, 0, PHONE.width, PHONE.height]);
   assert.equal(await this.page.locator('#tabs').isVisible(), false, 'the row of tabs is showing');
+});
+Then('the title floats at the top left and undo at the top right, with the canvas showing between them', async function (this: AppWorld) {
+  const title = (await rect(this, '#titleBtn'))!, undo = (await rect(this, '#undoBtn'))!;
+  assert.ok(title.x > 4 && title.x < 24 && title.y > 4 && title.y < 40, `the title is at ${title.x}, ${title.y}`);
+  assert.ok(undo.x > title.x + title.width, 'undo is not to the right of the title');
+  // between the two, it is the canvas you touch
+  const between = { x: (title.x + title.width + undo.x) / 2 - 22, y: title.y + title.height / 2 };
+  assert.ok(await this.page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#stage'), [between.x, between.y]), 'something covers the canvas between the title and undo');
 });
 Then('nothing runs off the side of the screen', async function (this: AppWorld) {
   assert.equal(await this.page.evaluate(() => document.documentElement.scrollWidth), PHONE.width);
@@ -90,14 +97,15 @@ Then('the {string} button is showing', async function (this: AppWorld, name: str
 Then('there is no "more" button', async function (this: AppWorld) { assert.equal(await this.page.locator('#moreBtn').isVisible(), false); assert.equal(await this.page.locator('#titleBtn').isVisible(), false); });
 
 // ---- the bottom bar ----
-const onBar = (w: AppWorld, label: string) => w.page.locator('#bar .bar-btn').filter({ has: w.page.getByText(label, { exact: true }) });
+/** A button on the bottom bar, by its words (or, for the round + that has none, its name). */
+const onBar = (w: AppWorld, label: string) => w.page.locator(`#bar [aria-label="${label}"]`).or(w.page.locator('#bar .bar-btn').filter({ has: w.page.getByText(label, { exact: true }) })).first();
 Then('the bar offers {string}', async function (this: AppWorld, labels: string) {
   await this.page.waitForFunction(want => [...document.querySelectorAll('#bar .bar-label')].map(e => e.textContent).join(', ') === want, labels, { timeout: 4000 })
     .catch(async () => assert.equal((await this.page.locator('#bar .bar-label').allTextContents()).join(', '), labels));
 });
 Then('the bar reads {string}', async function (this: AppWorld, text: string) {
-  await this.page.waitForFunction(want => document.querySelector('#bar .bar-verdict')?.textContent === want, text, { timeout: 4000 })
-    .catch(async () => assert.equal(await this.page.locator('#bar .bar-verdict').textContent(), text));
+  await this.page.waitForFunction(want => document.querySelector('#barVerdict')?.textContent === want, text, { timeout: 4000 })
+    .catch(async () => assert.equal(await this.page.locator('#barVerdict').textContent(), text));
 });
 When('I tap {string} on the bar', async function (this: AppWorld, label: string) { await onBar(this, label).tap(); await this.settle(); });
 When('I tap {string} on the bar and choose {string} for {string}', async function (this: AppWorld, label: string, value: string, field: string) {
@@ -117,14 +125,14 @@ Then('the choices are above the bar and clear of {string}', async function (this
   const tray = (await rect(this, '#barTray'))!, bar = (await rect(this, '#bar'))!, shape = await this.box(label);
   assert.ok(tray.y + tray.height <= bar.y, 'the choices run under the bar');
   assert.ok(shape.y + shape.height <= tray.y, `"${label}" (down to ${Math.round(shape.y + shape.height)}) is under the choices (from ${Math.round(tray.y)})`);
-  assert.ok(shape.y >= (await rect(this, '#top'))!.height, `"${label}" has slid under the top bar`);
+  const top = (await rect(this, '#top'))!; assert.ok(shape.y >= top.y + top.height, `"${label}" has slid under the title`);
 });
 Then('there is no bottom bar', async function (this: AppWorld) { assert.equal(await this.page.locator('#bar').count(), 0); });
 Then('the diagram has {int} shape(s) and {int} line(s)', async function (this: AppWorld, shapes: number, lines: number) {
   const all = (await this.stored()).model.shapes as any[], drawn = all.filter(s => 'bends' in s).length;
   assert.deepEqual({ shapes: all.length - drawn, lines: drawn }, { shapes, lines });
 });
-Then('the bar has no verdict', async function (this: AppWorld) { await this.settle(); assert.equal(await this.page.locator('#bar .bar-verdict').count(), 0); });
+Then('the bar has no verdict', async function (this: AppWorld) { await this.settle(); assert.equal(await this.page.locator('#barVerdict').count(), 0); });
 Then('{string} on the bar has no background', async function (this: AppWorld, label: string) {
   assert.equal(await onBar(this, label).evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
 });
@@ -163,3 +171,23 @@ When('I tap above the sheet', async function (this: AppWorld) { await still(this
 When('I drag the sheet up', async function (this: AppWorld) { await dragSheet(this, -420); });
 When('I drag the sheet down', async function (this: AppWorld) { await dragSheet(this, 340); });
 When("I tap the sheet's close button", async function (this: AppWorld) { await sheet(this).locator('.sheet-close').tap(); await this.settle(); });
+
+// ---- the floating layout ----
+Then('the bar offers {int} things to add', async function (this: AppWorld, n: number) { await this.settle(); assert.equal(await this.page.locator('#bar .bar-btn').count(), n); });
+Then('every shape is clear of what floats over the canvas', async function (this: AppWorld) {
+  await this.steadyView();
+  const top = (await rect(this, '#top'))!, bar = (await rect(this, '#bar'))!;
+  for (const el of await this.page.locator('[data-shape] .ff-body').all()) {
+    const b = (await el.boundingBox())!;
+    assert.ok(b.y >= top.y + top.height && b.y + b.height <= bar.y && b.x >= 0 && b.x + b.width <= PHONE.width, `a shape at ${Math.round(b.x)}, ${Math.round(b.y)} (${Math.round(b.width)} × ${Math.round(b.height)}) is under the title or the bar, or off the screen`);
+  }
+});
+Then('the verdict floats just above the bar', async function (this: AppWorld) {
+  const v = (await rect(this, '#barVerdict'))!, bar = (await rect(this, '#bar'))!;
+  assert.ok(v.y + v.height <= bar.y && v.y + v.height > bar.y - 40, `the verdict ends at ${v.y + v.height}; the bar starts at ${bar.y}`);
+});
+Then('there are no zoom buttons', async function (this: AppWorld) { assert.equal(await this.page.locator('#zout').isVisible(), false); });
+Then('the zoom buttons are showing, and there is no fit button over the canvas', async function (this: AppWorld) {
+  assert.equal(await this.page.locator('#zout').isVisible(), true); assert.equal(await this.page.locator('#fitBtn').count(), 0);
+});
+When('I tap the fit button', async function (this: AppWorld) { await this.page.locator('#fitBtn').tap(); await this.steadyView(); });

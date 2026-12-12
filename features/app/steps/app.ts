@@ -47,10 +47,22 @@ export class AppWorld extends World {
     if (await this.page.locator('#ioBtn').isVisible()) await this.page.click('#ioBtn');
     else { await this.page.click('#moreBtn'); await this.page.click('[data-menu="m-io"]'); }
   }
-  /** Fit the diagram to the view: the toolbar's button, or on a narrow screen the same thing under "more". */
+  /** Zoom out a step, `times` over: the zoom buttons, or on a narrow screen (which has none) a pinch, as a trackpad sends it. */
+  async zoomOut(times = 1) {
+    const buttons = await this.page.locator('#zout').isVisible();
+    for (let i = 0; i < times; i++) {
+      if (buttons) await this.page.click('#zout');
+      else await this.page.locator('#stage svg').first().evaluate(svg => {
+        const r = svg.getBoundingClientRect();
+        svg.dispatchEvent(new WheelEvent('wheel', { deltaY: 18.2, ctrlKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }));
+      });
+    }
+    await this.steadyView();
+  }
+  /** Fit the diagram to the view: the toolbar's button, or on a narrow screen the round one above the bottom bar. */
   async fit() {
     if (await this.page.locator('#zfit').isVisible()) await this.page.click('#zfit');
-    else { await this.page.click('#moreBtn'); await this.page.click('[data-menu="m-fit"]'); }
+    else await this.page.click('#fitBtn');
     await this.steadyView();
   }
   /** Wait until the view has stopped moving (fit to view and selecting both slide it). */

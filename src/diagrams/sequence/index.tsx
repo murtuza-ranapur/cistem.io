@@ -4,7 +4,7 @@ import { seqToFile } from '../../domain/document';
 import { animate } from '../../lib/browser';
 import { fmtMs } from '../../lib/format';
 import { editor, setView } from '../../store/editor';
-import { getSurface } from '../../store/viewport';
+import { getSurface, clearBox } from '../../store/viewport';
 import type { DiagramModule, Verdict } from '../types';
 import { SeqCanvas } from './Canvas';
 import { usePalette } from './Rail';
@@ -35,9 +35,10 @@ function verdict(d: SeqDoc): Verdict {
 function fit(animated: boolean) {
   const svg = getSurface(); if (!svg) return;
   const r = svg.getBoundingClientRect(); if (!r.width) return;
-  const b = seqBounds(editor().open.doc as SeqDoc);
-  const k = Math.min(1, Math.max(0.4, Math.min((r.width - 60) / b.w, (r.height - 40) / b.h)));
-  const target = { k, x: Math.max(20, (r.width - b.w * k) / 2), y: 14 }, from = editor().view;
+  // top to bottom, only the part nothing floats over (a narrow screen's title and bottom bar)
+  const clear = clearBox(), b = seqBounds(editor().open.doc as SeqDoc);
+  const k = Math.min(1, Math.max(0.4, Math.min((r.width - 60) / b.w, (clear.h - 40) / b.h)));
+  const target = { k, x: Math.max(20, (r.width - b.w * k) / 2), y: clear.y + 14 }, from = editor().view;
   animate(animated ? 220 : 0, t => setView({ k: from.k + (target.k - from.k) * t, x: from.x + (target.x - from.x) * t, y: from.y + (target.y - from.y) * t }));
 }
 

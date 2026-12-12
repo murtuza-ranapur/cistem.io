@@ -83,7 +83,7 @@ To change the breakpoint, change one line in `narrow.ts`.
 
 ```
 src/ui/
-  tokens.css       sizes named once: --tap, --top-h, --bar-h, --safe-b
+  tokens.css       sizes named once: --tap, --float, --chip-h, --bar-h, --over-bar…
   App.css          the shell: what goes where on a narrow screen
   Header.css       the top bar      (Header.tsx)
   Menu.css         pop-up menus     (Menu.tsx)
@@ -99,7 +99,12 @@ The older, wide-screen rules are still in `src/style.css` (940 lines, not split 
 - The title is an input on a wide screen and a button on a narrow one. Both are rendered; CSS shows one.
 - Components that only exist on a narrow screen (the bottom bar, sheets) are rendered by `useNarrow()`, so their stylesheets need no `[data-narrow]`.
 
-Tests: `features/app/phone-top-bar.feature`.
+**On a narrow screen the canvas has the whole screen, and everything floats over it:** the title chip and the undo pill at the top, the bottom bar, the verdict and the fit button. Nothing takes a strip.
+
+- Because the canvas runs under them, the view has to know how much of its top and bottom edge is covered. `BottomBar.tsx` measures the floating pieces once and tells it (`setChrome` in `src/store/viewport.ts`); fit to view, "the middle" and revealing a selection all keep clear. A diagram that fits itself (a sequence) asks `clearBox()`.
+- The bottom bar is never empty. Beside the + that opens everything, it keeps four things to hand: the keys a diagram pins (`barTools` in its module, optional), filled up with what you add most from its palette. A new kind of diagram gets a full bar with no list written.
+
+Tests: `features/app/phone-top-bar.feature`, `features/app/phone-floating.feature`.
 
 # How actions work
 

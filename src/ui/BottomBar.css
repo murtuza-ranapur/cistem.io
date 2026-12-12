@@ -1,11 +1,18 @@
 /*
- * The bar along the bottom of a narrow screen (BottomBar.tsx), and the tray of choices that opens above it.
- * The bar is only rendered on a narrow screen, so nothing here needs to ask.
+ * The bar floating at the bottom of a narrow screen (BottomBar.tsx), with what sits just above it: the verdict,
+ * the fit button, and the tray of choices. All of it is only rendered on a narrow screen, so nothing here needs to ask.
  */
-#bar{grid-area:bar;position:relative;display:flex;align-items:stretch;gap:2px;height:calc(var(--bar-h) + var(--safe-b));padding:0 6px var(--safe-b);
-  background:var(--panel);border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:none;z-index:9}
+#bar{position:fixed;z-index:9;left:var(--float);right:var(--float);bottom:calc(var(--bar-gap) + var(--safe-b));height:var(--bar-h);box-sizing:border-box;
+  display:flex;align-items:center;gap:2px;padding:0 8px;border:1px solid var(--line);border-radius:26px;background:var(--panel);box-shadow:var(--float-shadow);
+  overflow-x:auto;scrollbar-width:none}
 #bar::-webkit-scrollbar{display:none}
-.bar-btn{flex:none;min-width:56px;height:var(--bar-h);padding:0 6px;border:0;border-radius:10px;background:transparent;color:var(--fg);font:500 11px var(--font);
+
+/* the one dark button: everything that can be added */
+.bar-add{flex:none;width:52px;height:52px;margin-right:4px;border:0;border-radius:50%;background:var(--fg);color:var(--panel);display:grid;place-items:center;cursor:pointer}
+.bar-add:active{opacity:.8}
+.bar-add svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+
+.bar-btn{flex:1 0 auto;min-width:56px;max-width:92px;height:54px;padding:0 6px;border:0;border-radius:16px;background:transparent;color:var(--fg);font:500 11px var(--font);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
 .bar-btn:active,.bar-btn.on{background:var(--sel-soft);color:var(--sel)}
 .bar-btn.danger{color:var(--crit);background:transparent}          /* red words, not the solid red of a dialog's delete button */
@@ -14,17 +21,25 @@
 .bar-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .bar-ic svg.ff-ico,.bar-ic svg.pal-sticky{width:24px;height:20px}
 .bar-t{font:600 17px Georgia,serif}.bar-word{font-size:12px}
-.bar-label{white-space:nowrap}
-.bar-verdict{margin:auto 4px auto auto;flex:none;font-size:12px}
+.bar-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* just above the bar: how the diagram is doing (left) and fit to view (right) */
+.float-verdict{position:fixed;z-index:8;left:var(--float);bottom:calc(var(--over-bar) + 12px);max-width:calc(100% - 2 * var(--float) - 56px);height:34px;box-sizing:border-box;
+  padding:0 12px;border:1px solid var(--line);border-radius:17px;background:var(--panel);box-shadow:var(--float-shadow);font-size:12.5px;white-space:nowrap;overflow:hidden}
+.float-verdict.ok,.float-verdict.warn,.float-verdict.crit,.float-verdict.none{background:var(--panel)}     /* a chip, not the header's tinted badge */
+.float-fit{position:fixed;z-index:8;right:var(--float);bottom:calc(var(--over-bar) + 12px);width:var(--tap);height:var(--tap);border:1px solid var(--line);border-radius:50%;
+  background:var(--panel);box-shadow:var(--float-shadow);color:var(--fg);display:grid;place-items:center;cursor:pointer}
+.float-fit svg{width:20px;height:20px}
+.float-fit:active{background:var(--panel-2)}
 
 /* a group's choices, just above the bar */
-#barTray{position:fixed;left:8px;right:8px;bottom:calc(var(--bar-h) + 8px + var(--safe-b));z-index:10;display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 14px;
-  padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);max-height:44vh;overflow-y:auto}
+#barTray{position:fixed;left:var(--float);right:var(--float);bottom:calc(var(--over-bar) + 8px);z-index:10;display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 14px;
+  padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--float-shadow);max-height:52vh;overflow-y:auto}
 /* each action is a caption over its choices; short ones sit side by side */
 .tray-row{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%}
 .tray-cap{font:500 10.5px var(--font);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 #barTray .sb-seg{display:flex;flex-wrap:wrap;gap:2px}
 #barTray .sb-seg button{min-width:var(--tap);height:var(--tap)}
-#barTray .sb-swatches{display:flex;flex-wrap:wrap;gap:4px;width:auto}
-#barTray .sb-swatch{width:29px;height:29px}
+#barTray .sb-swatches{display:flex;flex-wrap:wrap;gap:3px;width:auto}
+#barTray .sb-swatch{width:28px;height:28px}
 #barTray .sb-swatch:not(.sb-custom){background:var(--sw)}        /* and it keeps its colour once tapped (a touch leaves hover on) */

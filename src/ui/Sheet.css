@@ -4,9 +4,9 @@
  */
 .sheet-back{position:fixed;inset:0;z-index:30;background:#000;opacity:calc(.32*(1 - var(--drawer-swipe-progress,0)));transition:opacity 280ms var(--ease)}
 .sheet-back[data-starting-style],.sheet-back[data-ending-style]{opacity:0}
-/* a sheet the canvas is used behind slides up from behind the bottom bar, which stays in reach; one that dims the screen covers it */
+/* a sheet the canvas is used behind comes up behind the floating bottom bar, which stays in reach; one that dims the screen covers it */
 .sheet-view{position:fixed;inset:0;z-index:8;display:flex;align-items:flex-end;pointer-events:none}
-.sheet-view:not(.modal) .sheet{padding-bottom:calc(var(--bar-h) + var(--safe-b))}
+.sheet-view:not(.modal) .sheet{padding-bottom:calc(var(--over-bar) + 8px)}
 .sheet-view.modal{z-index:31}
 .sheet{pointer-events:auto;box-sizing:border-box;width:100%;max-height:86%;display:flex;flex-direction:column;background:var(--panel);color:var(--fg);
   border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -6px 28px -10px rgba(16,24,40,.28);outline:none;
