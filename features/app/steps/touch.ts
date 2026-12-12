@@ -5,8 +5,8 @@ import type { AppWorld } from './app';
 
 type Spot = { x: number; y: number };
 const centre = async (w: AppWorld, label: string): Promise<Spot> => { const b = await w.box(label); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-/** A spot on the canvas with nothing on it: near the bottom left, clear of the diagram and the panels. */
-const empty = async (w: AppWorld): Promise<Spot> => { const b = (await w.page.locator('#ffSvg').boundingBox())!; return { x: b.x + 30, y: b.y + b.height - 30 }; };
+/** A spot on the canvas with nothing on it: low on the left, clear of the diagram and above everything that floats at the bottom. */
+const empty = async (w: AppWorld): Promise<Spot> => { const b = (await w.page.locator('#ffSvg').boundingBox())!; return { x: b.x + 30, y: b.y + b.height - 190 }; };
 const view = (w: AppWorld) => w.page.$eval('#ffWorld', e => e.getAttribute('transform') ?? '');
 const zoom = async (w: AppWorld) => Number(/scale\(([\d.]+)\)/.exec(await view(w))?.[1]);
 const stored = async (w: AppWorld, label: string) => { const s = (await w.stored()).model.shapes.find((x: any) => x.label === label); assert.ok(s, `no shape "${label}" saved`); return s; };

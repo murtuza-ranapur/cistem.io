@@ -1,7 +1,8 @@
 /**
- * The bar along the bottom of a narrow screen, in reach of a thumb.
+ * The bar floating at the bottom of a narrow screen, in reach of a thumb, with the verdict and a fit button just
+ * above it.
  *
- * With nothing selected it holds things to add, and the diagram's verdict. With something selected it holds what
+ * With nothing selected it holds things to add. With something selected it holds what
  * can be done to it: the diagram's actions (src/actions), in groups; a group with choices opens a tray above the
  * bar. The bar knows nothing about shapes: it shows whatever actions it is given.
  */
@@ -10,11 +11,12 @@ import type { Action } from '../actions/action';
 import { diagram } from '../diagrams';
 import type { Tool } from '../diagrams/types';
 import { use as addFromPalette, useSections } from '../palette/Palette';
-import { setPaletteOpen } from '../palette/store';
+import { mostUsed, setPaletteOpen, usePalette } from '../palette/store';
+import { fitView } from '../store/commands';
 import { useEditor } from '../store/editor';
 import { useLoadView } from '../store/loadView';
 import { togglePanel } from '../store/ui';
-import { panBy, toScreen } from '../store/viewport';
+import { panBy, setChrome, toScreen } from '../store/viewport';
 import { styleGroups } from '../styles/fields';
 import { Icon } from './Icon';
 import { openMenu } from './Menu';
@@ -22,12 +24,33 @@ import { openMenu } from './Menu';
 export function BottomBar() {
   const kind = useEditor(s => s.open.kind);
   const selected = useEditor(s => !!s.selection?.ids.length);
+  // the canvas runs under all of this: tell the view how much of its top and bottom edge is floated over
+  const bar = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const top = document.getElementById('top')?.getBoundingClientRect().bottom ?? 0, under = bar.current!.getBoundingClientRect().top;
+    setChrome(top + 12, innerHeight - under + 12);
+    return () => setChrome(0, 0);
+  }, []);
   return (
-    <nav id="bar" aria-label={selected ? 'What is selected' : 'Add to the diagram'}>
-      {/* keyed by kind: each kind of diagram brings its own hooks */}
-      {selected ? <ForSelection key={kind} /> : <ToAdd key={kind} />}
-    </nav>
+    <>
+      {!selected && <Verdict />}
+      <button type="button" id="fitBtn" className="float-fit" aria-label="Fit to view" title="Fit to view" onClick={() => fitView()}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+      </button>
+      <nav id="bar" ref={bar} aria-label={selected ? 'What is selected' : 'Add to the diagram'}>
+        {/* keyed by kind: each kind of diagram brings its own hooks */}
+        {selected ? <ForSelection key={kind} /> : <ToAdd key={kind} />}
+      </nav>
+    </>
   );
+}
+
+/** How the diagram is doing, for a diagram that has a verdict: a chip floating just above the bar. */
+function Verdict() {
+  const open = useEditor(s => s.open);
+  useLoadView(s => s.on);   // the system verdict follows the load switch
+  const v = diagram(open.kind).verdict(open.doc as never);
+  return v && <span id="barVerdict" className={'float-verdict verdict ' + v.status} title={v.title}><span className="dot" /><span>{v.text}</span>{v.detail && <span className="lat">{v.detail}</span>}</span>;
 }
 
 function Button({ id, label, icon, on, danger, run }: { id: string; label: string; icon: ReactNode; on?: boolean; danger?: boolean; run(el: HTMLElement): void }) {
@@ -38,18 +61,26 @@ function Button({ id, label, icon, on, danger, run }: { id: string; label: strin
   );
 }
 
-/** Nothing selected: the palette, the few things this diagram keeps to hand, and how the diagram is doing. */
+/** How many things to add sit beside the + on the bar. */
+const TO_HAND = 4;
+
+/**
+ * Nothing selected: a + for everything that can be added, and beside it the few things kept to hand. Those are
+ * the ones this kind of diagram pins (barTools), filled up with what you add most, so the bar is full on every
+ * kind of diagram and nobody writes its list.
+ */
 function ToAdd() {
-  const open = useEditor(s => s.open);
-  useLoadView(s => s.on);   // the system verdict follows the load switch
-  const m = diagram(open.kind), items = useSections().flatMap(s => s.items);
+  const kind = useEditor(s => s.open.kind);
+  const used = usePalette(s => s.use);
+  const m = diagram(kind), items = useSections().flatMap(s => s.items);
   const pinned = (m.barTools ?? []).map(key => items.find(it => it.key === key)).filter(it => !!it);
-  const v = m.verdict(open.doc as never);
+  const toHand = [...pinned, ...mostUsed(items.filter(it => !pinned.includes(it)), used, TO_HAND)].slice(0, TO_HAND);
   return (
     <>
-      <Button id="add" label="Add" icon={<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>} run={() => setPaletteOpen(true)} />
-      {pinned.map(it => <Button key={it.key} id={'add-' + it.key} label={it.label} icon={it.icon} run={() => addFromPalette(it)} />)}
-      {v && <span className={'bar-verdict verdict ' + v.status} title={v.title}><span className="dot" /><span>{v.text}</span>{v.detail && <span className="lat">{v.detail}</span>}</span>}
+      <button type="button" className="bar-add" data-bar="add" aria-label="Add" title="Everything you can add" onClick={() => setPaletteOpen(true)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      </button>
+      {toHand.map(it => <Button key={it.key} id={'add-' + it.key} label={it.label} icon={it.icon} run={() => addFromPalette(it)} />)}
     </>
   );
 }

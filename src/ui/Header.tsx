@@ -103,7 +103,7 @@ function TitleInput() {
   );
 }
 
-/** On a narrow screen, the title: tap it for the open diagrams, a new one, or to rename or close this one. */
+/** On a narrow screen, the title: a chip floating over the canvas. Tap it for the open diagrams, a new one, or to rename or close this one. */
 function TitleButton() {
   const title = useEditor(s => s.meta.title);
   const kind = useEditor(s => s.open.kind);
@@ -121,11 +121,12 @@ function TitleButton() {
     ]),
     { label: 'Close this diagram', id: 'd-close', disabled: !canClose(), run: () => void closeTab(active) },
     { label: 'All projects…', id: 'd-projects', sep: true, run: openDrawer },
+    { label: 'Home page', id: 'd-home', run: goHome },
   ];
   return (
     <button type="button" id="titleBtn" className="title-btn" aria-haspopup="menu" aria-label={`${title}, ${diagram(kind).label} diagram. Switch diagram`}
       onClick={e => openMenu(e.currentTarget, 'Diagrams', items())}>
-      <span className="tb-text">{title}</span>
+      <span className="logo" aria-hidden="true" /><span className="tb-text">{title}</span>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </button>
   );

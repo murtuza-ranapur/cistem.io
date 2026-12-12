@@ -4,7 +4,14 @@
  */
 :root{
   --tap:44px;                                        /* the smallest thing a finger is asked to hit */
-  --top-h:56px;                                      /* the bar across the top of a narrow screen */
-  --bar-h:56px;                                      /* the bar across the bottom */
-  --safe-b:env(safe-area-inset-bottom,0px);          /* the strip a phone keeps for its own gestures */
+  --float:12px;                                      /* how far a floating piece sits from the screen's edge */
+  --chip-h:48px;                                     /* the title chip and the undo pill at the top */
+  --bar-h:68px;                                      /* the bar floating at the bottom */
+  --bar-gap:18px;                                    /* between that bar and the bottom of the screen */
+  --safe-t:env(safe-area-inset-top,0px);             /* the strips a phone keeps for itself */
+  --safe-b:env(safe-area-inset-bottom,0px);
+  /* from the bottom of the screen to just above the bar: where things that sit over it start */
+  --over-bar:calc(var(--bar-h) + var(--bar-gap) + var(--safe-b));
+  /* a floating piece: a panel-coloured pill with a soft shadow */
+  --float-shadow:0 1px 2px rgba(16,24,40,.08),0 10px 28px -10px rgba(16,24,40,.28);
 }

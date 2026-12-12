@@ -44,6 +44,7 @@ export const system: DiagramModule<'system'> = {
   toFile: (doc, meta) => toFile(doc, meta),
 
   Canvas, usePalette, quickAdd: true, Panel,
+  barTools: ['service', 'db', 'queue', 'cache'],
   HeaderInfo: LoadButton,
   Tools: SystemTools,
   panelFor: sel => sel?.type === 'node' || sel?.type === 'edge' || sel?.type === 'container',

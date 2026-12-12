@@ -1,5 +1,5 @@
-Feature: The bar along the bottom of a phone
-  On a narrow screen a bar along the bottom holds what you need next, in reach of a thumb. With
+Feature: The bar at the bottom of a phone
+  On a narrow screen a bar floating at the bottom holds what you need next, in reach of a thumb. With
   nothing selected: things to add, and for a diagram that has one, its verdict. With something selected: what can
   be done to it. The bar is given its actions; the same ones a wide screen's toolbar offers.
 
@@ -10,7 +10,7 @@ Feature: The bar along the bottom of a phone
   Rule: Nothing selected: things to add
 
     Scenario: What the bar offers
-      Then the bar offers "Add, Line, Text, Sticky"
+      Then the bar offers "Line, Text, Sticky, Rectangle"
 
     Scenario: A diagram with a verdict shows it on the bar
       When I tap the title and choose "New diagram", then "Sequence"
@@ -74,7 +74,7 @@ Feature: The bar along the bottom of a phone
       Given I tap "Orders"
       When I tap "Delete" on the bar
       Then the diagram has 1 shape and 1 line
-      And the bar offers "Add, Line, Text, Sticky"
+      And the bar offers "Line, Text, Sticky, Rectangle"
 
     Scenario: Duplicate
       Given I tap "Ledger"
@@ -101,3 +101,4 @@ Feature: The bar along the bottom of a phone
       When I click "Orders"
       Then the style toolbar is showing
       And there is no bottom bar
+      And the zoom buttons are showing, and there is no fit button over the canvas
