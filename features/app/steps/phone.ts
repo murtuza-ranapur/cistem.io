@@ -109,7 +109,8 @@ When('I type {string} and press Enter', async function (this: AppWorld, text: st
 });
 Then('the style toolbar is not on the screen', async function (this: AppWorld) { assert.equal(await this.page.locator('.ff-stylebar').isVisible(), false); });
 Then('the details panel is not showing', async function (this: AppWorld) {
-  await this.settle(); assert.ok((await this.page.locator('#inspector').boundingBox())!.height < 4, 'the details panel is open');
+  // on a phone it is a sheet, which isn't there at all when shut
+  await this.settle(); const panel = this.page.locator('#inspector'), b = await panel.count() ? await panel.boundingBox() : null; assert.ok(!b || b.height < 4, 'the details panel is open');
 });
 Then('the choices are above the bar and clear of {string}', async function (this: AppWorld, label: string) {
   await this.steadyView();
@@ -124,3 +125,41 @@ Then('the diagram has {int} shape(s) and {int} line(s)', async function (this: A
   assert.deepEqual({ shapes: all.length - drawn, lines: drawn }, { shapes, lines });
 });
 Then('the bar has no verdict', async function (this: AppWorld) { await this.settle(); assert.equal(await this.page.locator('#bar .bar-verdict').count(), 0); });
+Then('{string} on the bar has no background', async function (this: AppWorld, label: string) {
+  assert.equal(await onBar(this, label).evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+});
+
+// ---- sheets ----
+const sheet = (w: AppWorld) => w.page.locator('.sheet');
+/** Wait for a sheet to finish sliding. */
+const still = async (w: AppWorld) => { let last = -1; for (let i = 0; i < 40; i++) { const y = (await sheet(w).boundingBox())?.y ?? -2; if (y === last) return; last = y; await w.page.waitForTimeout(80); } };
+async function dragSheet(w: AppWorld, by: number) {
+  await still(w);
+  const b = (await sheet(w).boundingBox())!, x = b.x + b.width / 2, from = b.y + 14;
+  const cdp = await w.page.context().newCDPSession(w.page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: from }] });
+  for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: from + by * i / 12 }] }); await w.page.waitForTimeout(16); }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach(); await w.page.waitForTimeout(450);
+}
+Then('the {string} sheet is open', async function (this: AppWorld, title: string) { await this.page.locator('.sheet .sheet-title', { hasText: title }).waitFor(); await still(this); });
+Then('no sheet is open', async function (this: AppWorld) { await sheet(this).waitFor({ state: 'detached' }); });
+Then('the sheet reaches the bottom of the screen', async function (this: AppWorld) { const b = (await sheet(this).boundingBox())!; assert.ok(Math.abs(b.y + b.height - PHONE.height) <= 1, `the sheet ends at ${b.y + b.height}`); });
+Then('the sheet covers less than half the screen', async function (this: AppWorld) { await still(this); const b = (await sheet(this).boundingBox())!; assert.ok(b.y > PHONE.height / 2 && b.y < PHONE.height - 150, `the sheet starts at ${Math.round(b.y)}`); });
+Then('the sheet fills the screen', async function (this: AppWorld) { await still(this); const b = (await sheet(this).boundingBox())!; assert.ok(b.y <= 2, `the sheet starts at ${Math.round(b.y)}`); });
+Then('the bottom bar is on top of the sheet', async function (this: AppWorld) {
+  const bar = (await rect(this, '#bar'))!;
+  assert.ok(await this.page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#bar'), [bar.x + 30, bar.y + bar.height / 2]), 'the sheet covers the bottom bar');
+});
+Then('{string} is above the sheet', async function (this: AppWorld, label: string) {
+  await this.steadyView(); await still(this);
+  const s = await this.box(label), top = (await sheet(this).boundingBox())!.y;
+  assert.ok(s.y + s.height < top, `"${label}" runs down to ${Math.round(s.y + s.height)}; the sheet starts at ${Math.round(top)}`);
+  assert.ok(s.y > 56, `"${label}" has slid under the top bar`);
+});
+Then('the sheet shows {string}', async function (this: AppWorld, text: string) { await sheet(this).getByText(text, { exact: true }).first().waitFor(); });
+When('I pick {string} from the sheet', async function (this: AppWorld, tool: string) { await still(this); await sheet(this).locator(`[data-fftool="${tool}"]`).tap(); await this.page.waitForTimeout(400); await this.page.keyboard.press('Escape'); await this.settle(); });
+When('I tap above the sheet', async function (this: AppWorld) { await still(this); await this.page.touchscreen.tap(200, 200); await this.settle(); });
+When('I drag the sheet up', async function (this: AppWorld) { await dragSheet(this, -420); });
+When('I drag the sheet down', async function (this: AppWorld) { await dragSheet(this, 340); });
+When("I tap the sheet's close button", async function (this: AppWorld) { await sheet(this).locator('.sheet-close').tap(); await this.settle(); });

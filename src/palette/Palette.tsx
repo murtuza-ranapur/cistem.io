@@ -3,6 +3,8 @@
  * the canvas things (a sticky on every kind). Collapses to a pill: search plus the four you add most.
  * Quick add is the same search at the pointer: double-click empty canvas, or / with the palette shut.
  */
+import { Sheet } from '../ui/Sheet';
+import { useNarrow } from '../ui/narrow';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useEditor } from '../store/editor';
 import { diagram } from '../diagrams';
@@ -87,8 +89,8 @@ export function Palette() {
   const sections = useSections();
   const [q, setQ] = useState(''), [sel, setSel] = useState(0);
   const results = useMemo(() => searchItems(sections, q), [sections, q]);
-  const ref = useRef<HTMLDivElement>(null);
-  // fit-to-view and new things keep clear of it
+  const ref = useRef<HTMLDivElement>(null), narrow = useNarrow();
+  // fit-to-view and new things keep clear of it (as a sheet it has no ref: nothing to keep clear of)
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) { setLeftInset(0); return; }
@@ -119,14 +121,9 @@ export function Palette() {
       </div>
     );
   }
-  return (
-    <div id="palette" className="pal" ref={ref} aria-label="Add to the diagram">
-      <div className="pal-head">
-        <span className="pal-title">{{ sequence: 'Tools', freeform: 'Shapes' }[diagram(useEditor.getState().open.kind).kind as string] ?? 'Components'}</span>
-        <button type="button" className="pal-min" id="palClose" title="Collapse" aria-label="Collapse the palette" onClick={() => setPaletteOpen(false)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
-        </button>
-      </div>
+  const title = { sequence: 'Tools', freeform: 'Shapes' }[diagram(useEditor.getState().open.kind).kind as string] ?? 'Components';
+  const inside = (
+    <>
       <label className="pal-search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
         <input id="palSearch" type="search" placeholder="Search…" autoComplete="off" spellCheck={false} value={q} onChange={e => setQ(e.target.value)}
@@ -143,6 +140,23 @@ export function Palette() {
             </section>
           ))}
       </div>
+    </>
+  );
+  // on a narrow screen it is a sheet: it comes up when asked for, and goes away once something is picked
+  if (narrow) return (
+    <Sheet label={title} open onClose={() => setPaletteOpen(false)} modal>
+      <div id="palette" className="pal" aria-label="Add to the diagram" onClick={e => { if ((e.target as Element).closest('.pal-tile, .pal-row')) setPaletteOpen(false); }}>{inside}</div>
+    </Sheet>
+  );
+  return (
+    <div id="palette" className="pal" ref={ref} aria-label="Add to the diagram">
+      <div className="pal-head">
+        <span className="pal-title">{title}</span>
+        <button type="button" className="pal-min" id="palClose" title="Collapse" aria-label="Collapse the palette" onClick={() => setPaletteOpen(false)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
+        </button>
+      </div>
+      {inside}
     </div>
   );
 }

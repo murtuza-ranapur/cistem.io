@@ -108,3 +108,19 @@ An action only produces edits. Things that change the screen and not the canvas 
 `src/ui/BottomBar.tsx` (a narrow screen's toolbar) shows whatever actions it is given and knows nothing about shapes. The floating toolbar on a wide screen (`freeform/StyleBar.tsx`) still has its own list; moving it onto actions is a later change.
 
 Tests: `features/core/actions.feature` (the actions themselves, no browser) and `features/app/phone-bottom-bar.feature`.
+
+# How sheets work
+
+On a narrow screen the details panel and the things to add come up from the bottom as sheets.
+
+```
+src/ui/Sheet.tsx        the door: fetches the sheet only on a narrow screen
+src/ui/SheetPanel.tsx   the sheet itself, on Base UI's drawer (the only use of that library)
+```
+
+- A component that is a side panel on a wide screen and a sheet on a narrow one renders `<Sheet>` when `useNarrow()` says so. `Inspector.tsx` and `Palette.tsx` do this; what goes inside is the same either way.
+- `rests` are the heights a sheet can rest at. `modal` dims the screen and closes on a tap outside.
+- A sheet the canvas is used behind tells the view how much of the canvas it covers (`setBottomInset`), so fitting and revealing a selection keep clear of it.
+- Base UI is about 30 KB gzipped. It is a separate file that a wide screen never downloads.
+
+Tests: `features/app/phone-sheets.feature`.

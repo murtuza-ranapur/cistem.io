@@ -25,8 +25,14 @@ const rect = () => surface?.getBoundingClientRect() ?? new DOMRect(0, 0, innerWi
 /** How much of the canvas's left edge the floating palette covers: fitting and "the middle" keep clear of it. */
 let inset = 0;
 export const setLeftInset = (px: number) => { inset = Math.max(0, px); };
-/** The part of the canvas you can see past the palette (null: the whole of it). */
-const clear = () => { const r = rect(); const i = Math.min(inset, r.width * 0.5); return new DOMRect(r.left + i, r.top, r.width - i, r.height); };
+/** How much of the canvas's bottom edge a sheet covers (a narrow screen's details): fitting and revealing keep clear of it. */
+let under = 0;
+export const setBottomInset = (px: number) => { under = Math.max(0, px); };
+/** The part of the canvas you can see past the palette and above a sheet (null: the whole of it). */
+const clear = () => {
+  const r = rect(), i = Math.min(inset, r.width * 0.5), b = Math.min(under, r.height * 0.6);
+  return new DOMRect(r.left + i, r.top, r.width - i, r.height - b);
+};
 
 export function toWorld(clientX: number, clientY: number): Point {
   const r = rect(), v = editor().view;
@@ -72,11 +78,11 @@ export function fitTo(box: Box | null, opts: { animated?: boolean; maxK?: number
 /** Pan just enough that `box` is fully visible (e.g. under the details panel once it slides in). */
 export function reveal(box: Box | null, pad = 24) {
   if (!box || !surface) return;
-  const r = rect(), v = editor().view;
+  const r = rect(), v = editor().view, height = clear().height;
   const sx0 = box.x * v.k + v.x, sy0 = box.y * v.k + v.y, sx1 = sx0 + box.w * v.k, sy1 = sy0 + box.h * v.k;
   let dx = 0, dy = 0;
   if (sx1 > r.width - pad) dx = r.width - pad - sx1; else if (sx0 < pad) dx = pad - sx0;
-  if (sy1 > r.height - pad) dy = r.height - pad - sy1; else if (sy0 < pad) dy = pad - sy0;
+  if (sy1 > height - pad) dy = height - pad - sy1; else if (sy0 < pad) dy = pad - sy0;
   if (dx || dy) moveViewTo({ ...v, x: v.x + dx, y: v.y + dy }, 200);
 }
 
