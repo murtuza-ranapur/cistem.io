@@ -1,6 +1,6 @@
 /** The class diagram: types, their members, and how they relate. */
 import { noteBoxes } from '../../notes/boxes';
-import { blankCls, type ClassDoc } from '../../domain/cls';
+import { blankCls } from '../../domain/cls';
 import { clsToFile } from '../../domain/document';
 import { primary } from '../../store/editor';
 import * as history from '../../store/history';
@@ -16,7 +16,6 @@ import { Canvas } from './Canvas';
 import { Panel } from './Panel';
 import { usePalette } from './Rail';
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function keydown(ev: KeyboardEvent): boolean {
   const mod = hasMod(ev), k = ev.key.toLowerCase();
@@ -40,7 +39,7 @@ export const classes: DiagramModule<'class'> = {
   Canvas, usePalette, Panel,
   // the panel always has something: a class, a relation, or the diagram's generators and Code tab
   panelFor: sel => !!sel,
-  verdict: (d: ClassDoc) => ({ status: 'none', text: `${plural(d.classes.length, 'class', 'classes')} · ${plural(d.relations.length, 'relation', 'relations')}` }),
+  verdict: () => null,                                  // nothing to judge, and a count of classes tells you nothing
   bounds: d => {
     // sticky notes count too, so fit-to-view never cuts one off
     const boxes = [classBounds(d), ...noteBoxes(d.notes)].filter((b): b is NonNullable<typeof b> => !!b);

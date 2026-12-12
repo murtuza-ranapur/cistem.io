@@ -123,3 +123,4 @@ Then('the diagram has {int} shape(s) and {int} line(s)', async function (this: A
   const all = (await this.stored()).model.shapes as any[], drawn = all.filter(s => 'bends' in s).length;
   assert.deepEqual({ shapes: all.length - drawn, lines: drawn }, { shapes, lines });
 });
+Then('the bar has no verdict', async function (this: AppWorld) { await this.settle(); assert.equal(await this.page.locator('#bar .bar-verdict').count(), 0); });

@@ -13,8 +13,13 @@ Feature: The bar along the bottom of a phone
       Then the bar offers "Add, Line, Text, Sticky"
 
     Scenario: A diagram with a verdict shows it on the bar
+      When I tap the title and choose "New diagram", then "Sequence"
+      Then the bar reads "Sequence"
+
+    Scenario: A drawing or a class diagram has no verdict, and no count in its place
+      Then the bar has no verdict
       When I tap the title and choose "New diagram", then "Class"
-      Then the bar reads "0 classes · 0 relations"
+      Then the bar has no verdict
 
     Scenario: Add opens the palette
       When I tap "Add" on the bar
