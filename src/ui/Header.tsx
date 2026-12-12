@@ -1,6 +1,6 @@
 /**
  * The top bar: title, save status, verdict and the toolbar. On a narrow screen it is one row: the title becomes a
- * button that lists the diagrams, and all but undo and redo moves under a "more" button (see narrow.css).
+ * button that lists the diagrams, and all but undo and redo moves under a "more" button (see Header.css).
  */
 import { goHome, useRoute } from '../home/route';
 import { useLoadView } from '../store/loadView';

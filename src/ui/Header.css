@@ -1,0 +1,26 @@
+/*
+ * The top bar on a narrow screen (Header.tsx): one row with the title, undo, redo and "more".
+ * The wide layout's rules are still in style.css.
+ */
+
+/* these two only exist for a narrow screen */
+.title-btn,#moreBtn{display:none}
+
+[data-narrow] #top{flex-wrap:nowrap;height:var(--top-h);padding:0 6px 0 10px;gap:4px}
+[data-narrow] #top .brand{margin-right:2px}
+[data-narrow] #top .brand .name,[data-narrow] #top .sw-title,[data-narrow] #top .title,[data-narrow] #top .sync,[data-narrow] #top .total,
+[data-narrow] #top .tag,[data-narrow] #top #copyView,[data-narrow] #top .verdict{display:none}       /* the verdict is on the bottom bar */
+[data-narrow] #top .switcher{padding:0;width:var(--tap);height:var(--tap);justify-content:center}
+
+/* the title: tap it for the project's diagrams */
+[data-narrow] #top .title-btn{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;height:var(--tap);padding:0 8px;border:0;border-radius:8px;
+  background:transparent;color:var(--fg);font:600 15px var(--font);cursor:pointer}
+[data-narrow] .title-btn:active,[data-narrow] .title-btn[aria-expanded="true"]{background:var(--line-2)}
+[data-narrow] .title-btn .tb-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-narrow] .title-btn svg{flex:none;color:var(--muted)}
+
+/* undo, redo and "more": everything else is under "more" */
+[data-narrow] #top .actions{gap:0;order:0;width:auto;margin-left:auto;overflow:visible}
+[data-narrow] #top .actions>*{display:none}
+[data-narrow] #top .actions>#undoBtn,[data-narrow] #top .actions>#redoBtn,[data-narrow] #top .actions>#moreBtn{display:inline-flex}
+[data-narrow] #top .actions button.icon{width:var(--tap);height:var(--tap)}

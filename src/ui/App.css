@@ -1,0 +1,8 @@
+/*
+ * The shell on a narrow screen: what goes where. One row at the top, the canvas, and a bar along the bottom.
+ * "Narrow" is decided in narrow.ts, which marks the page with data-narrow; no stylesheet knows the width.
+ */
+[data-narrow] #app{grid-template-rows:var(--top-h) 1fr auto auto;grid-template-areas:"top" "stage" "inspector" "bar"}
+/* done differently here: the tabs (the title lists the diagrams), the toolbar that floats over a selection and
+   the palette's collapsed pill (the bottom bar does both jobs) */
+[data-narrow] #tabs,[data-narrow] .ff-stylebar,[data-narrow] #palette.pal-pill{display:none}

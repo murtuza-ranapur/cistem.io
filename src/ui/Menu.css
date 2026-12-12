@@ -1,0 +1,3 @@
+/* Pop-up menus on a narrow screen (Menu.tsx): rows a finger can hit. The wide layout's rules are in style.css. */
+[data-narrow] .ctx{min-width:230px}
+[data-narrow] .ctx button{min-height:var(--tap);font-size:15px;padding:8px 12px}

@@ -68,17 +68,36 @@ A `Drag` is `start()`, `move(to)`, `end(at)` and an optional `click()` for when 
 
 # How the phone layout works
 
-The same components are used at every width. A narrow screen (700 px or less) only changes where they sit and which of them show.
+The same components are used at every width. A narrow screen only changes where they sit and which of them show.
+
+**One place decides what "narrow" is.** `src/ui/narrow.ts` holds the width (700 px). While the screen is that narrow it marks the page with `data-narrow`. Stylesheets key off the mark and never mention a width:
+
+```css
+.thing { ... }                  /* always */
+[data-narrow] .thing { ... }    /* on a narrow screen */
+```
+
+To change the breakpoint, change one line in `narrow.ts`.
+
+**One stylesheet beside each component.** To change how something looks on a phone, open the file named after it:
 
 ```
-src/ui/narrow.css   everything that differs on a narrow screen, in one media query
-src/ui/narrow.ts    the same width for the rare case code must ask (isNarrow)
+src/ui/
+  tokens.css       sizes named once: --tap, --top-h, --bar-h, --safe-b
+  App.css          the shell: what goes where on a narrow screen
+  Header.css       the top bar      (Header.tsx)
+  Menu.css         pop-up menus     (Menu.tsx)
+  BottomBar.css    the bottom bar and its tray (BottomBar.tsx)
+  Sheet.css        sheets           (Sheet.tsx, SheetPanel.tsx)
 ```
 
-- To change how something looks on a phone, edit `narrow.css`. No other stylesheet has phone rules for the top bar.
-- The header renders the same buttons at every width. `narrow.css` hides most of them, and the "more" button (hidden on a wide screen) offers the same commands as a menu.
+They are imported in `src/main.tsx`, in that order, so which rule wins never depends on which component loaded first. A stylesheet uses a token's name, never its number.
+
+The older, wide-screen rules are still in `src/style.css` (940 lines, not split yet).
+
+- The header renders the same buttons at every width. `Header.css` hides most of them on a narrow screen, and the "more" button (hidden on a wide one) offers the same commands as a menu.
 - The title is an input on a wide screen and a button on a narrow one. Both are rendered; CSS shows one.
-- `isNarrow()` is used once: the shapes palette starts closed the first time on a narrow screen.
+- Components that only exist on a narrow screen (the bottom bar, sheets) are rendered by `useNarrow()`, so their stylesheets need no `[data-narrow]`.
 
 Tests: `features/app/phone-top-bar.feature`.
 

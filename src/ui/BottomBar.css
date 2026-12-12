@@ -1,0 +1,30 @@
+/*
+ * The bar along the bottom of a narrow screen (BottomBar.tsx), and the tray of choices that opens above it.
+ * The bar is only rendered on a narrow screen, so nothing here needs to ask.
+ */
+#bar{grid-area:bar;position:relative;display:flex;align-items:stretch;gap:2px;height:calc(var(--bar-h) + var(--safe-b));padding:0 6px var(--safe-b);
+  background:var(--panel);border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:none;z-index:9}
+#bar::-webkit-scrollbar{display:none}
+.bar-btn{flex:none;min-width:56px;height:var(--bar-h);padding:0 6px;border:0;border-radius:10px;background:transparent;color:var(--fg);font:500 11px var(--font);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.bar-btn:active,.bar-btn.on{background:var(--sel-soft);color:var(--sel)}
+.bar-btn.danger{color:var(--crit);background:transparent}          /* red words, not the solid red of a dialog's delete button */
+.bar-btn.danger:active{background:var(--crit-soft)}
+.bar-ic{height:22px;display:flex;align-items:center;justify-content:center}
+.bar-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bar-ic svg.ff-ico,.bar-ic svg.pal-sticky{width:24px;height:20px}
+.bar-t{font:600 17px Georgia,serif}.bar-word{font-size:12px}
+.bar-label{white-space:nowrap}
+.bar-verdict{margin:auto 4px auto auto;flex:none;font-size:12px}
+
+/* a group's choices, just above the bar */
+#barTray{position:fixed;left:8px;right:8px;bottom:calc(var(--bar-h) + 8px + var(--safe-b));z-index:10;display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 14px;
+  padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);max-height:44vh;overflow-y:auto}
+/* each action is a caption over its choices; short ones sit side by side */
+.tray-row{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%}
+.tray-cap{font:500 10.5px var(--font);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+#barTray .sb-seg{display:flex;flex-wrap:wrap;gap:2px}
+#barTray .sb-seg button{min-width:var(--tap);height:var(--tap)}
+#barTray .sb-swatches{display:flex;flex-wrap:wrap;gap:4px;width:auto}
+#barTray .sb-swatch{width:29px;height:29px}
+#barTray .sb-swatch:not(.sb-custom){background:var(--sw)}        /* and it keeps its colour once tapped (a touch leaves hover on) */
