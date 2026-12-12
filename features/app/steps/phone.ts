@@ -6,11 +6,16 @@ import type { AppWorld } from './app';
 /** A mid-size phone held upright. */
 const PHONE = { width: 412, height: 839 };
 
-Given('I am on a phone', async function (this: AppWorld) {
-  const browser = this.page.context().browser()!;
-  await this.page.context().close();
-  this.page = await (await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true })).newPage();
-});
+/** A small tablet held upright: narrow enough for the details panel to lie along the bottom, too wide for the phone layout. */
+const TABLET = { width: 820, height: 1100 };
+async function screen(w: AppWorld, viewport: { width: number; height: number }, touch: boolean) {
+  const browser = w.page.context().browser()!;
+  await w.page.context().close();
+  w.page = await (await browser.newContext({ viewport, hasTouch: touch, isMobile: touch })).newPage();
+}
+Given('I am on a phone', async function (this: AppWorld) { await screen(this, PHONE, true); });
+Given('I am on a small tablet', async function (this: AppWorld) { await screen(this, TABLET, true); });
+Given('I am on a wide screen', async function (this: AppWorld) { await screen(this, { width: 1400, height: 860 }, false); });
 
 const centre = async (w: AppWorld, label: string) => { const b = await w.box(label); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 /** A point a third of the way along a line (away from its label), and how many screen pixels one diagram unit is. */
@@ -30,8 +35,9 @@ Given('the diagram is zoomed out to a quarter size or less', async function (thi
 Then('the whole style toolbar is on the screen', async function (this: AppWorld) {
   await this.settle();
   const b = await this.page.locator('.ff-stylebar').boundingBox(); assert.ok(b, 'no style toolbar');
-  assert.ok(b.x >= 0 && b.x + b.width <= PHONE.width, `the toolbar runs from ${Math.round(b.x)} to ${Math.round(b.x + b.width)} on a screen ${PHONE.width} wide`);
-  assert.ok(b.y >= 0 && b.y + b.height <= PHONE.height, `the toolbar runs from ${Math.round(b.y)} down to ${Math.round(b.y + b.height)} on a screen ${PHONE.height} tall`);
+  const size = this.page.viewportSize()!;
+  assert.ok(b.x >= 0 && b.x + b.width <= size.width, `the toolbar runs from ${Math.round(b.x)} to ${Math.round(b.x + b.width)} on a screen ${size.width} wide`);
+  assert.ok(b.y >= 0 && b.y + b.height <= size.height, `the toolbar runs from ${Math.round(b.y)} down to ${Math.round(b.y + b.height)} on a screen ${size.height} tall`);
 });
 Then('the line is selected', async function (this: AppWorld) { assert.equal(await this.page.locator('.ff-line.on').count(), 1); });
 
@@ -62,8 +68,8 @@ Then('nothing runs off the side of the screen', async function (this: AppWorld) 
   for (const el of await this.page.locator('#top button:visible').all()) { const b = (await el.boundingBox())!; assert.ok(b.x >= 0 && b.x + b.width <= PHONE.width, `${await el.getAttribute('id')} is off the screen`); }
 });
 When('I tap the {string} button', async function (this: AppWorld, name: string) { await this.page.getByRole('button', { name, exact: true }).tap(); await this.settle(); });
-Then('the shapes palette is closed', async function (this: AppWorld) { await this.page.waitForSelector('#palOpen'); });
-Then('the shapes palette is open', async function (this: AppWorld) { assert.equal(await this.page.locator('#palOpen').count(), 0); });
+Then('the shapes palette is closed', async function (this: AppWorld) { await this.page.waitForSelector('#palette.pal-pill', { state: 'attached' }); });
+Then('the shapes palette is open', async function (this: AppWorld) { await this.page.waitForSelector('#palette.pal'); });
 
 When('I tap the title and choose {string}', async function (this: AppWorld, label: string) { await this.page.locator('#titleBtn').tap(); await pickFromMenu(this, label); });
 When('I tap the title and choose {string}, then {string}', async function (this: AppWorld, first: string, second: string) {
@@ -82,3 +88,34 @@ Then('the details panel is showing', async function (this: AppWorld) { await thi
 Then('the tabs are showing', async function (this: AppWorld) { assert.equal(await this.page.locator('#tabs').isVisible(), true); });
 Then('the {string} button is showing', async function (this: AppWorld, name: string) { assert.equal(await this.page.getByRole('button', { name, exact: true }).isVisible(), true); });
 Then('there is no "more" button', async function (this: AppWorld) { assert.equal(await this.page.locator('#moreBtn').isVisible(), false); assert.equal(await this.page.locator('#titleBtn').isVisible(), false); });
+
+// ---- the bottom bar ----
+const onBar = (w: AppWorld, label: string) => w.page.locator('#bar .bar-btn').filter({ has: w.page.getByText(label, { exact: true }) });
+Then('the bar offers {string}', async function (this: AppWorld, labels: string) {
+  await this.page.waitForFunction(want => [...document.querySelectorAll('#bar .bar-label')].map(e => e.textContent).join(', ') === want, labels, { timeout: 4000 })
+    .catch(async () => assert.equal((await this.page.locator('#bar .bar-label').allTextContents()).join(', '), labels));
+});
+Then('the bar reads {string}', async function (this: AppWorld, text: string) {
+  await this.page.waitForFunction(want => document.querySelector('#bar .bar-verdict')?.textContent === want, text, { timeout: 4000 })
+    .catch(async () => assert.equal(await this.page.locator('#bar .bar-verdict').textContent(), text));
+});
+When('I tap {string} on the bar', async function (this: AppWorld, label: string) { await onBar(this, label).tap(); await this.settle(); });
+When('I tap {string} on the bar and choose {string} for {string}', async function (this: AppWorld, label: string, value: string, field: string) {
+  await onBar(this, label).tap(); await this.page.locator(`#barTray [data-style="${field}"][data-value="${value}"]`).tap(); await this.settle();
+});
+When('I tap {string} on the bar and choose {string}', async function (this: AppWorld, label: string, item: string) { await onBar(this, label).tap(); await pickFromMenu(this, item); });
+When('I type {string} and press Enter', async function (this: AppWorld, text: string) {
+  await this.page.waitForFunction(() => document.activeElement?.id === 'ffEdit'); await this.page.keyboard.press('End'); await this.page.keyboard.type(text); await this.page.keyboard.press('Enter'); await this.settle();
+});
+Then('the style toolbar is not on the screen', async function (this: AppWorld) { assert.equal(await this.page.locator('.ff-stylebar').isVisible(), false); });
+Then('the details panel is not showing', async function (this: AppWorld) {
+  await this.settle(); assert.ok((await this.page.locator('#inspector').boundingBox())!.height < 4, 'the details panel is open');
+});
+Then('the choices are above the bar and clear of {string}', async function (this: AppWorld, label: string) {
+  await this.steadyView();
+  const tray = (await rect(this, '#barTray'))!, bar = (await rect(this, '#bar'))!, shape = await this.box(label);
+  assert.ok(tray.y + tray.height <= bar.y, 'the choices run under the bar');
+  assert.ok(shape.y + shape.height <= tray.y, `"${label}" (down to ${Math.round(shape.y + shape.height)}) is under the choices (from ${Math.round(tray.y)})`);
+  assert.ok(shape.y >= (await rect(this, '#top'))!.height, `"${label}" has slid under the top bar`);
+});
+Then('there is no bottom bar', async function (this: AppWorld) { assert.equal(await this.page.locator('#bar').count(), 0); });

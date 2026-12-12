@@ -1,0 +1,91 @@
+Feature: The bar along the bottom of a phone
+  On a narrow screen a bar along the bottom holds what you need next, in reach of a thumb. With
+  nothing selected: things to add, and how the diagram is doing. With something selected: what can
+  be done to it. The bar is given its actions; the same ones a wide screen's toolbar offers.
+
+  Background:
+    Given I am on a phone
+    And a free-form diagram with "Orders" and "Ledger" joined by a line "reads"
+
+  Rule: Nothing selected: things to add, and the verdict
+
+    Scenario: What the bar offers
+      Then the bar offers "Add, Line, Text, Sticky"
+      And the bar reads "2 shapes · 1 line"
+
+    Scenario: Add opens the palette
+      When I tap "Add" on the bar
+      Then the shapes palette is open
+
+    Scenario: Adding a line from the bar
+      When I tap "Line" on the bar
+      And I tap empty canvas
+      Then the bar reads "2 shapes · 2 lines"
+
+  Rule: Something selected: what can be done to it
+
+    Scenario: A shape's actions take the place of the floating toolbar
+      When I tap "Orders"
+      Then the bar offers "Colour, Fill, Line, Text, Look, Label, Duplicate, Delete, More"
+      And the style toolbar is not on the screen
+
+    Scenario: A line's actions
+      When I tap the line "reads"
+      Then the bar offers "Colour, Line, Ends, Route, Text, Look, Label, Duplicate, Delete, More"
+
+    Scenario: Selecting does not open the details panel by itself
+      When I tap "Orders"
+      Then the details panel is not showing
+
+    Scenario: One colour for the fill and the border
+      Given I tap "Orders"
+      When I tap "Colour" on the bar and choose "blue" for "colour"
+      Then "Orders" stores the style "fillColor" "blue"
+      And "Orders" stores the style "lineColor" "blue"
+
+    Scenario: A choice from a group
+      Given I tap "Orders"
+      When I tap "Fill" on the bar and choose "solid" for "fillMode"
+      Then "Orders" stores the style "fillMode" "solid"
+
+    Scenario: A line's end
+      Given I tap the line "reads"
+      When I tap "Ends" on the bar and choose "diamond" for "endMarker"
+      Then "reads" stores the style "endMarker" "diamond"
+
+    Scenario: The choices never cover what they change
+      Given I tap "Orders"
+      When I tap "Text" on the bar
+      Then the choices are above the bar and clear of "Orders"
+
+    Scenario: Delete (the line stays, with a loose end)
+      Given I tap "Orders"
+      When I tap "Delete" on the bar
+      Then the bar reads "1 shape · 1 line"
+      And the bar offers "Add, Line, Text, Sticky"
+
+    Scenario: Duplicate
+      Given I tap "Ledger"
+      When I tap "Duplicate" on the bar
+      And I tap empty canvas
+      Then the bar reads "3 shapes · 1 line"
+
+    Scenario: Label starts typing on the shape
+      Given I tap "Orders"
+      When I tap "Label" on the bar
+      And I type " service" and press Enter
+      Then I see the shape "Orders service"
+
+    Scenario: The details panel is under More
+      Given I tap "Orders"
+      When I tap "More" on the bar and choose "Details panel"
+      Then the details panel is showing
+
+  Rule: A wide screen has no bottom bar
+
+    Scenario: The toolbar floats over the selection, as before
+      Given I am on a wide screen
+      And a free-form diagram with "Orders" and "Ledger" joined by a line "reads"
+      When I click "Orders"
+      Then the style toolbar is showing
+      And there is no bottom bar

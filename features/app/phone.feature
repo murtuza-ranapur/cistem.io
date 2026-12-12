@@ -2,11 +2,14 @@ Feature: On a phone
   The app is used on a narrow touch screen too. What you need stays on the screen, and what you
   touch is sized for a finger, however far the diagram is zoomed out.
 
-  Background:
-    Given I am on a phone
-    And a free-form diagram with "Orders" and "Ledger" joined by a line "reads"
+  Rule: The style toolbar stays on the screen where the details panel lies along the bottom
 
-  Rule: The style toolbar stays on the screen
+    A phone has a bar along the bottom in place of this toolbar. A window a little wider (a small
+    tablet, a narrow browser window) still has the toolbar, with the details panel under the canvas.
+
+    Background:
+      Given I am on a small tablet
+      And a free-form diagram with "Orders" and "Ledger" joined by a line "reads"
 
     Scenario: Selecting a shape shows the whole toolbar
       When I tap "Orders"
@@ -21,11 +24,19 @@ Feature: On a phone
 
   Rule: A dialog's buttons stay on the screen
 
+    Background:
+      Given I am on a phone
+      And a free-form diagram with "Orders" and "Ledger" joined by a line "reads"
+
     Scenario: Every button in the import and export dialog can be reached
       When I open the import and export dialog
       Then every button in the dialog is on the screen
 
   Rule: A line is picked up by a band the size of a finger, whatever the zoom
+
+    Background:
+      Given I am on a phone
+      And a free-form diagram with "Orders" and "Ledger" joined by a line "reads"
 
     Scenario: Zoomed far out, a tap just beside the line still selects it
       Given the diagram is zoomed out to a quarter size or less

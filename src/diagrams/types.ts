@@ -2,7 +2,8 @@
  * What every kind of diagram provides. The app shell (header, tabs, panel, keyboard, clipboard, right-click
  * menu) talks to the open diagram only through this, so adding a kind means adding one folder.
  */
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import type { Action } from '../actions/action';
 import type { DiagramKind, DiagramFile, SequenceFile, ClassFile, FreeformFile } from '../domain/document';
 import type { DocOf, Meta, Selection } from '../store/editor';
 import type { Box, Point } from '../store/viewport';
@@ -25,6 +26,10 @@ export interface DiagramModule<K extends DiagramKind = DiagramKind> {
   usePalette(): PaletteSection[];
   /** Double-clicking empty canvas opens quick add (search, then it lands where you clicked). */
   quickAdd?: boolean;
+  /** Things to add that a narrow screen keeps on its bottom bar: keys of palette items. */
+  barTools?: string[];
+  /** What the bottom bar offers for the selection (a hook). Without it: duplicate and delete. */
+  useBar?(): Bar;
   /** The details panel body. */
   Panel: ComponentType;
   /** Extra header items: beside the title (e.g. the system's load) and among the toolbar buttons. */
@@ -69,3 +74,19 @@ export interface MadeFrom {
   extra: { label: string; run(): void }[];
 }
 export type AnyFile = DiagramFile | SequenceFile | ClassFile | FreeformFile;
+
+/** Something on a bar that changes the screen, not the diagram: start typing a label, open a panel. */
+export interface Tool { id: string; label: string; icon: ReactNode; run(): void }
+
+/** What a diagram gives the bottom bar for what is selected. */
+export interface Bar {
+  /** What can be done to the selection (see src/actions). */
+  actions: Action[];
+  tools: Tool[];
+  /** Do an action, with the choice made. */
+  run(action: Action, choice?: unknown): void;
+  /** A picture of one of an action's choices. */
+  Glyph: ComponentType<{ action: Action; value: unknown }>;
+  /** All of an action's choices, to pick from. */
+  Choices: ComponentType<{ action: Action; pick(choice: unknown): void }>;
+}

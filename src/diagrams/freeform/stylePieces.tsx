@@ -117,3 +117,36 @@ export function Popover({ label, opens, button, children, className = '' }: { la
     </span>
   );
 }
+
+export const AlignGlyph = ({ align }: { align: string }) => (
+  <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"
+    d={{ left: 'M1 2h12M1 6h8M1 10h10', centre: 'M1 2h12M3 6h8M2 10h10', right: 'M1 2h12M5 6h8M3 10h10' }[align]} /></svg>
+);
+/** Where a label sits, as a picture: a box with a bar inside it (top, middle, bottom) or outside it (above, below). */
+export const PlaceGlyph = ({ at }: { at: string }) => {
+  const y = { above: 1, top: 6.5, middle: 10, bottom: 13.5, below: 19 }[at] ?? 10;
+  return (
+    <svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true">
+      <rect x="2" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1.2" />
+      <path d={`M5 ${y}h8`} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+};
+/** Clean or by hand, as a picture: a square drawn straight or wobbly. */
+export const LookGlyph = ({ look }: { look: string }) => (
+  <svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">
+    <path d={look === 'sketch' ? 'M3.5 3.2 C8 2.6 13 3.6 18.6 2.9 M18.2 2.5 C18.9 7 18.1 11 18.7 15.2 M18.9 14.8 C13 15.6 8 14.5 3.1 15.3 M3.4 15.6 C2.8 11 3.7 7 3 2.7' : 'M3 3h16v12H3z'}
+      fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
+/** How a hand-drawn shape is filled, as a picture. */
+export const HatchGlyph = ({ fill }: { fill: string }) => {
+  const lines = fill === 'hatch' ? 'M5 15L13 3M9 15L17 3M3 11L9 3M13 15L17 9' : fill === 'cross-hatch' ? 'M5 15L13 3M11 15L17 7M5 3L15 15M3 9L9 15' : fill === 'zigzag' ? 'M3 13L6 5L9 13L12 5L15 13L18 5' : '';
+  return (
+    <svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">
+      <rect x="2.5" y="2.5" width="17" height="13" rx="2" fill={fill === 'solid' ? 'currentColor' : 'none'} fillOpacity=".5" stroke="currentColor" strokeOpacity=".5" />
+      {lines && <path d={lines} stroke="currentColor" strokeWidth="1.1" fill="none" />}
+      {fill === 'dots' && [6, 11, 16].flatMap(x => [6, 11].map(y => <circle key={x + '-' + y} cx={x} cy={y} r="1.1" fill="currentColor" />))}
+    </svg>
+  );
+};

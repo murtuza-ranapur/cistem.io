@@ -4,29 +4,36 @@
  */
 import type { StyleField, StyleMap } from '../core/style';
 
-const field = (name: string, type: string, appDefault: unknown, forWhat: 'shape' | 'canvas' = 'shape'): StyleField => ({ name, type, appDefault, for: forWhat });
+const field = (name: string, type: string, appDefault: unknown, group?: string, when?: Record<string, unknown>): StyleField =>
+  ({ name, type, appDefault, for: group === 'canvas' ? 'canvas' : 'shape', ...(group && group !== 'canvas' && { group }), ...(when && { when }) });
+
+/** The groups style fields are shown in, in order, and what each is called. */
+export const styleGroups: { id: string; label: string }[] = [
+  { id: 'colour', label: 'Colour' }, { id: 'fill', label: 'Fill' }, { id: 'line', label: 'Line' }, { id: 'ends', label: 'Ends' },
+  { id: 'route', label: 'Route' }, { id: 'text', label: 'Text' }, { id: 'look', label: 'Look' },
+];
 
 export const styleFields: StyleField[] = [
   // every kind of shape
-  field('lineColor', 'color', 'neutral'),
-  field('lineWidth', 'width', 'medium'),
-  field('lineDash', 'dash', 'solid'),
-  field('look', 'look', 'clean'),
-  field('textColor', 'color', 'neutral'),
-  field('font', 'font', 'sans'),
-  field('textSize', 'size', 'medium'),
-  field('bold', 'yes-no', false),
-  field('italic', 'yes-no', false),
-  field('align', 'align', 'centre'),
-  field('labelPosition', 'label-position', 'middle'),
+  field('lineColor', 'color', 'neutral', 'line'),
+  field('lineWidth', 'width', 'medium', 'line'),
+  field('lineDash', 'dash', 'solid', 'line'),
+  field('look', 'look', 'clean', 'look'),
+  field('textColor', 'color', 'neutral', 'text'),
+  field('font', 'font', 'sans', 'text'),
+  field('textSize', 'size', 'medium', 'text'),
+  field('bold', 'yes-no', false, 'text'),
+  field('italic', 'yes-no', false, 'text'),
+  field('align', 'align', 'centre', 'text'),
+  field('labelPosition', 'label-position', 'middle', 'text'),
   // shapes with an inside
-  field('fillColor', 'color', 'neutral'),
-  field('fillMode', 'fill-mode', 'tint'),
-  field('fillStyle', 'sketch-fill', 'hatch'),
+  field('fillColor', 'color', 'neutral', 'fill'),
+  field('fillMode', 'fill-mode', 'tint', 'fill'),
+  field('fillStyle', 'sketch-fill', 'hatch', 'fill', { look: 'sketch' }),
   // lines
-  field('startMarker', 'marker', 'none'),
-  field('endMarker', 'marker', 'arrow'),
-  field('route', 'route', 'straight'),
+  field('startMarker', 'marker', 'none', 'ends'),
+  field('endMarker', 'marker', 'arrow', 'ends'),
+  field('route', 'route', 'straight', 'route'),
   // the canvas itself
   field('background', 'pattern', 'dots', 'canvas'),
   field('backgroundColor', 'color', 'neutral', 'canvas'),

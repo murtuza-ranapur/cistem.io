@@ -1,4 +1,5 @@
 /** Interface state that isn't part of a document: the details panel, messages, menus and dialogs. */
+import { isNarrow } from '../ui/narrow';
 import { create } from 'zustand';
 import { storage } from '../lib/browser';
 
@@ -31,7 +32,8 @@ interface UiState {
 }
 
 export const useUi = create<UiState>(() => ({
-  panelMode: (() => { const v = storage.get(PANEL_KEY); return v === 'pinned' || v === 'hidden' ? v : 'auto'; })(),
+  // as you left it; the first time, it opens by itself on a wide screen and stays shut on a narrow one (the bottom bar has a button for it)
+  panelMode: (() => { const v = storage.get(PANEL_KEY); return v === 'pinned' || v === 'hidden' ? v : v === 'auto' || !isNarrow() ? 'auto' : 'hidden'; })(),
   panelHeld: false,
   panelQuietFor: '',
   panelOpen: false,
