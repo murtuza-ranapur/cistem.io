@@ -1,0 +1,10 @@
+/*
+ * Sizes the phone layout is built from, each named once. A stylesheet uses the name, never the number.
+ * (Colours, fonts and the shadow are older and live at the top of style.css.)
+ */
+:root{
+  --tap:44px;                                        /* the smallest thing a finger is asked to hit */
+  --top-h:56px;                                      /* the bar across the top of a narrow screen */
+  --bar-h:56px;                                      /* the bar across the bottom */
+  --safe-b:env(safe-area-inset-bottom,0px);          /* the strip a phone keeps for its own gestures */
+}

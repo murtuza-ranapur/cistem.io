@@ -1,7 +1,13 @@
 import './style.css';
 import './notes/notes.css';
 import './ui/projects.css';
-import './ui/narrow.css';
+// the shell's own pieces, one stylesheet beside each component (the order is the order they win in)
+import './ui/tokens.css';
+import './ui/App.css';
+import './ui/Header.css';
+import './ui/Menu.css';
+import './ui/BottomBar.css';
+import './ui/Sheet.css';
 // the sketch look's fonts, served as files of their own (a bundled stylesheet would carry them inline, for everyone)
 document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/fonts/fonts.css' }));
 import { createRoot } from 'react-dom/client';
