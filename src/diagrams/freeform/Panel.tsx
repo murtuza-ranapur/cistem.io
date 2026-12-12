@@ -94,7 +94,7 @@ function LabelField({ id, value }: { id: string; value: string }) {
   const [draft, setDraft] = useState<string | null>(null);
   // Shift+Enter for a new line, Enter to finish, as on the canvas
   const text = draft ?? value;
-  return <textarea data-ff="label" value={text} placeholder="Type a label" rows={Math.min(6, Math.max(1, text.split('\n').length))}
+  return <textarea data-ff="label" className="textarea-field" value={text} placeholder="Type a label" rows={Math.min(6, Math.max(1, text.split('\n').length))}
     onFocus={() => history.begin()}
     onChange={e => { setDraft(e.target.value); label(id, e.target.value); }}
     onBlur={() => { setDraft(null); history.end(); }}

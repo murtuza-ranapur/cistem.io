@@ -97,3 +97,8 @@
 .sheet .pal{position:static;width:auto;max-height:none;border:0;border-radius:0;box-shadow:none;background:transparent;padding-bottom:12px}
 .sheet .pal-grid.compact{grid-template-columns:repeat(6,1fr)}
 .sheet .pal-tile{min-height:48px}
+
+/* a phone's browser zooms the whole page in when you tap a field with small text: fields in a sheet are 16px */
+@media (max-width:700px){
+  .sheet input,.sheet textarea,.sheet select{font-size:16px}
+}

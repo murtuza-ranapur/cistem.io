@@ -15,6 +15,11 @@ Feature: Free-form diagrams in the app
     Then I see 1 shape
     And I see a shape labelled "Orders"
 
+  Scenario: The label field in the panel looks like a field
+    Given I add a rectangle and label it "Orders"
+    When I select "Orders"
+    Then the label field in the panel has a rounded border and room round its text
+
   Scenario: Every plain shape can be added
     When I add a rectangle and label it "one"
     And I add a "rounded box" and label it "two"
