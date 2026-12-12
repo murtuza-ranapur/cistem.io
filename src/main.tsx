@@ -1,6 +1,7 @@
 import './style.css';
 import './notes/notes.css';
 import './ui/projects.css';
+import './ui/narrow.css';
 // the sketch look's fonts, served as files of their own (a bundled stylesheet would carry them inline, for everyone)
 document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/fonts/fonts.css' }));
 import { createRoot } from 'react-dom/client';

@@ -15,8 +15,8 @@ Given('a free-form diagram with {string} and {string} joined by a line {string}'
     { id: 'l', definition: 'arrow', location: { x: 0, y: 0 }, size: { width: 0, height: 0 }, label: line, bends: [],
       start: { shape: 'a', surface: 'right', position: 0.5 }, end: { shape: 'b', surface: 'left', position: 0.5 } }] } };
   await this.page.goto(this.base + '/app');
-  await this.page.click('#ioBtn'); await this.page.fill('#json', JSON.stringify(file)); await this.page.click('#loadJson');
-  await this.page.waitForSelector('#ffSvg'); await this.page.click('#zfit'); await this.steadyView();
+  await this.openIo(); await this.page.fill('#json', JSON.stringify(file)); await this.page.click('#loadJson');
+  await this.page.waitForSelector('#ffSvg'); await this.fit();
   for (let i = 0; i < 3; i++) await this.page.click('#zout');
   await this.steadyView();
 });

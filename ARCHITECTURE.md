@@ -65,3 +65,19 @@ A `Drag` is `start()`, `move(to)`, `end(at)` and an optional `click()` for when 
 ## Tests
 
 `features/app/touch.feature` has one scenario per finger rule, run with real touch events on a phone-sized screen. The mouse rules are covered by every other feature in `features/app`.
+
+# How the phone layout works
+
+The same components are used at every width. A narrow screen (700 px or less) only changes where they sit and which of them show.
+
+```
+src/ui/narrow.css   everything that differs on a narrow screen, in one media query
+src/ui/narrow.ts    the same width for the rare case code must ask (isNarrow)
+```
+
+- To change how something looks on a phone, edit `narrow.css`. No other stylesheet has phone rules for the top bar.
+- The header renders the same buttons at every width. `narrow.css` hides most of them, and the "more" button (hidden on a wide screen) offers the same commands as a menu.
+- The title is an input on a wide screen and a button on a narrow one. Both are rendered; CSS shows one.
+- `isNarrow()` is used once: the shapes palette starts closed the first time on a narrow screen.
+
+Tests: `features/app/phone-top-bar.feature`.

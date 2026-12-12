@@ -42,6 +42,17 @@ export class AppWorld extends World {
     }));
   }
   async settle() { await this.page.waitForTimeout(120); }
+  /** Open the import and export dialog: the toolbar's button, or on a narrow screen the same thing under "more". */
+  async openIo() {
+    if (await this.page.locator('#ioBtn').isVisible()) await this.page.click('#ioBtn');
+    else { await this.page.click('#moreBtn'); await this.page.click('[data-menu="m-io"]'); }
+  }
+  /** Fit the diagram to the view: the toolbar's button, or on a narrow screen the same thing under "more". */
+  async fit() {
+    if (await this.page.locator('#zfit').isVisible()) await this.page.click('#zfit');
+    else { await this.page.click('#moreBtn'); await this.page.click('[data-menu="m-fit"]'); }
+    await this.steadyView();
+  }
   /** Wait until the view has stopped moving (fit to view and selecting both slide it). */
   async steadyView() {
     // a slide can start a moment after the click: the view must hold still for 200ms

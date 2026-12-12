@@ -35,7 +35,7 @@ Then('the whole style toolbar is on the screen', async function (this: AppWorld)
 });
 Then('the line is selected', async function (this: AppWorld) { assert.equal(await this.page.locator('.ff-line.on').count(), 1); });
 
-When('I open the import and export dialog', async function (this: AppWorld) { await this.page.click('#ioBtn'); await this.page.waitForSelector('#io'); await this.settle(); });
+When('I open the import and export dialog', async function (this: AppWorld) { await this.openIo(); await this.page.waitForSelector('#io'); await this.settle(); });
 Then('every button in the dialog is on the screen', async function (this: AppWorld) {
   for (const button of await this.page.locator('#io button').all()) {
     const b = await button.boundingBox(), name = (await button.textContent()) || (await button.getAttribute('aria-label'));
@@ -46,3 +46,39 @@ Then('the style toolbar does not cover the line {string}', async function (this:
   const bar = await this.page.locator('.ff-stylebar').boundingBox(), p = await onLine(this, label); assert.ok(bar, 'no style toolbar');
   assert.ok(p.y < bar.y || p.y > bar.y + bar.height, `the toolbar (${Math.round(bar.y)} to ${Math.round(bar.y + bar.height)}) lies over the line at ${Math.round(p.y)}`);
 });
+
+// ---- the top bar ----
+const rect = (w: AppWorld, selector: string) => w.page.locator(selector).boundingBox();
+const pickFromMenu = async (w: AppWorld, label: string) => { await w.page.getByRole('menu').getByText(label, { exact: true }).click(); await w.settle(); };
+
+Then('the top bar is {int} pixels tall', async function (this: AppWorld, px: number) { assert.equal(Math.round((await rect(this, '#top'))!.height), px); });
+Then('the canvas starts right under the top bar', async function (this: AppWorld) {
+  const top = (await rect(this, '#top'))!, stage = (await rect(this, '#stage'))!;
+  assert.equal(Math.round(stage.y), Math.round(top.y + top.height));
+  assert.equal(await this.page.locator('#tabs').isVisible(), false, 'the row of tabs is showing');
+});
+Then('nothing runs off the side of the screen', async function (this: AppWorld) {
+  assert.equal(await this.page.evaluate(() => document.documentElement.scrollWidth), PHONE.width);
+  for (const el of await this.page.locator('#top button:visible').all()) { const b = (await el.boundingBox())!; assert.ok(b.x >= 0 && b.x + b.width <= PHONE.width, `${await el.getAttribute('id')} is off the screen`); }
+});
+When('I tap the {string} button', async function (this: AppWorld, name: string) { await this.page.getByRole('button', { name, exact: true }).tap(); await this.settle(); });
+Then('the shapes palette is closed', async function (this: AppWorld) { await this.page.waitForSelector('#palOpen'); });
+Then('the shapes palette is open', async function (this: AppWorld) { assert.equal(await this.page.locator('#palOpen').count(), 0); });
+
+When('I tap the title and choose {string}', async function (this: AppWorld, label: string) { await this.page.locator('#titleBtn').tap(); await pickFromMenu(this, label); });
+When('I tap the title and choose {string}, then {string}', async function (this: AppWorld, first: string, second: string) {
+  await this.page.locator('#titleBtn').tap(); await pickFromMenu(this, first); await pickFromMenu(this, second);
+});
+When('I answer {string}', async function (this: AppWorld, text: string) { await this.page.getByRole('dialog').locator('input').fill(text); await this.page.keyboard.press('Enter'); await this.settle(); });
+Then('the title reads {string}', async function (this: AppWorld, title: string) { await this.page.waitForFunction(t => document.querySelector('#titleBtn .tb-text')?.textContent === t, title); });
+Then('I see the shape {string}', async function (this: AppWorld, label: string) { await this.box(label); });
+
+When('I choose {string} under more', async function (this: AppWorld, label: string) {
+  await this.page.locator('#moreBtn').tap(); await pickFromMenu(this, label); await this.steadyView().catch(() => {});
+});
+Then('the import and export dialog is open', async function (this: AppWorld) { await this.page.waitForSelector('#io'); });
+Then('the details panel is showing', async function (this: AppWorld) { await this.page.waitForFunction(() => { const p = document.getElementById('inspector'); return !!p && !p.classList.contains('closed') && p.getBoundingClientRect().height > 40; }); });
+
+Then('the tabs are showing', async function (this: AppWorld) { assert.equal(await this.page.locator('#tabs').isVisible(), true); });
+Then('the {string} button is showing', async function (this: AppWorld, name: string) { assert.equal(await this.page.getByRole('button', { name, exact: true }).isVisible(), true); });
+Then('there is no "more" button', async function (this: AppWorld) { assert.equal(await this.page.locator('#moreBtn').isVisible(), false); assert.equal(await this.page.locator('#titleBtn').isVisible(), false); });
