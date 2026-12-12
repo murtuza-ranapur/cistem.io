@@ -42,16 +42,21 @@ export function StyleBar() {
     if (!xs.length) return null;
     const left = Math.min(...xs) * view.k + view.x, right = Math.max(...xs) * view.k + view.x;
     const top = Math.min(...ys) * view.k + view.y, bottom = Math.max(...ys) * view.k + view.y;
-    const above = top - BAR_H - 22;
-    return { x: Math.max(8, (left + right) / 2), y: above > 8 ? above : bottom + 22 };
+    // above, it is placed by its bottom edge: on a narrow screen it wraps onto a second row, and must still clear the selection
+    const above = top - BAR_H - 22 > 8;
+    return { x: Math.max(8, (left + right) / 2), y: above ? top - 22 : bottom + 22, above };
   }, [d, shapes, view]);
   const hidden = !at || editing || drawing || busy || marquee;
   useLayoutEffect(() => {
     const el = bar.current; if (!el) { setNudge(0); return; }
     const r = el.getBoundingClientRect(), base = r.left - nudge;
-    const panel = document.getElementById('inspector'), open = panel && !panel.classList.contains('closed') ? panel.getBoundingClientRect().left : window.innerWidth;
-    const right = Math.min(open, window.innerWidth) - 8, left = el.parentElement?.getBoundingClientRect().left ?? 0;
-    const want = base + r.width > right ? right - r.width - base : base < left + 8 ? left + 8 - base : 0;
+    const left = el.parentElement?.getBoundingClientRect().left ?? 0;
+    // the details panel is only in the way when it stands beside the canvas; on a narrow screen it lies along the bottom
+    const panel = document.getElementById('inspector'), p = panel && !panel.classList.contains('closed') ? panel.getBoundingClientRect() : null;
+    const beside = p && p.left > left + 8 && p.top < r.bottom && p.bottom > r.top;
+    const right = (p && beside ? Math.min(p.left, window.innerWidth) : window.innerWidth) - 8;
+    // too far right: pull it back; and the left edge wins, so a bar wider than the room never starts off-screen
+    const want = Math.max(left + 8 - base, base + r.width > right ? right - r.width - base : 0);
     if (Math.abs(want - nudge) > 1) setNudge(want);
   });
   if (hidden || !at) return null;
@@ -68,7 +73,7 @@ export function StyleBar() {
   const anyOwn = shapes.some(s => s.style && Object.keys(s.style).length);
 
   return (
-    <div className="ff-stylebar" role="toolbar" aria-label="Style" ref={bar} style={{ left: at.x + nudge, top: at.y }} onPointerDown={e => e.stopPropagation()}>
+    <div className={'ff-stylebar' + (at.above ? ' above' : '')} role="toolbar" aria-label="Style" ref={bar} style={{ left: at.x + nudge, top: at.y }} onPointerDown={e => e.stopPropagation()}>
       <Popover label="Colour" opens="color" button={<><span className="sb-dot" style={{ '--sw': swatchCss(colour) } as React.CSSProperties} /><Caret /></>}>
         {close => <Swatches field="color" value={colour} pick={c => { paint(c); close(); }} />}
       </Popover>
