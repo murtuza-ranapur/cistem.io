@@ -857,7 +857,7 @@ abstract class Entity { protected long version; }`;
     // boxes don't overlap
     const boxes = await t.page.$$eval('.cl-box .cl-body', els => els.map(e => e.getBoundingClientRect()).map(r => ({ x: r.x, y: r.y, w: r.width, h: r.height })));
     for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++) { const A = boxes[a], B = boxes[b]; assert(A.x + A.w <= B.x || B.x + B.w <= A.x || A.y + A.h <= B.y || B.y + B.h <= A.y, 'no overlap'); }
-    eq((await t.page.textContent('#verdict')), '5 classes · 4 relations');
+    eq(await t.page.$('#verdictWrap'), null, 'a class diagram has no verdict: no count in the header');
   });
 
   await test('class: drag a box\'s dot onto another class and pick the relation', async t => {

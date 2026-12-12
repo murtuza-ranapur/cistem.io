@@ -1,4 +1,4 @@
-/** The whole app: header, tabs, the rail of tools, the canvas, the details panel, and the overlays. */
+/** The whole app: header, tabs, the rail of tools, the canvas, the details panel, and the overlays; on a narrow screen, a bar along the bottom. */
 import { useEditor } from '../store/editor';
 import { Header } from './Header';
 import { TabBar } from './TabBar';
@@ -11,9 +11,12 @@ import { Dialogs } from './Dialogs';
 import { MenuHost } from './Menu';
 import { ShareDialog } from './ShareDialog';
 import { useRoute } from '../home/route';
+import { BottomBar } from './BottomBar';
+import { useNarrow } from './narrow';
 
 export function App() {
   const kind = useEditor(s => s.open.kind);
+  const narrow = useNarrow();
   const home = useRoute(s => s.view === 'home');   // covered by the home page: out of reach, not unmounted
   return (
     <div id="app" data-kind={kind} inert={home} aria-hidden={home || undefined}>
@@ -21,6 +24,7 @@ export function App() {
       <TabBar />
       <Stage />
       <Inspector />
+      {narrow && <BottomBar />}
       <Drawer />
       <ConflictBanner />
       {!home && <Toast />}

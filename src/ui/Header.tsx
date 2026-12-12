@@ -21,6 +21,7 @@ import { openMenu, type MenuItem } from './Menu';
 import { promptDialog } from './Dialogs';
 import { NEW_ITEMS } from './TabBar';
 import { TimerButton } from '../timer/Timer';
+import { startTimer, stopTimer, useTimer } from '../timer/store';
 
 export function Header() {
   const kind = useEditor(s => s.open.kind);
@@ -136,6 +137,11 @@ function MoreButton() {
   const { status, user } = useCloud();
   const [text] = SYNC_TEXT[status](!!user);
   const viewOnly = useTabs(s => s.project?.scope === 'view');
+  const timerOn = useTimer(t => t.state !== 'off');
+  const timer = async () => {
+    const minutes = Number(await promptDialog({ title: 'Start a timer', label: 'Minutes', value: '45', confirm: 'Start' }));
+    if (minutes > 0) startTimer(minutes * 60e3);
+  };
   const share = () => { if (!user) { signIn(); return; } useUi.setState({ shareOpen: {} }); };
   const items = (): MenuItem[] => [
     ...(viewOnly ? [{ label: 'Make a copy (this one is view only)', id: 'm-copy', run: () => void copyView() }] : []),
@@ -145,6 +151,7 @@ function MoreButton() {
     { label: 'Share', id: 'm-share', sep: true, run: share },
     { label: 'Copy as image', id: 'm-image', run: () => void copyImage() },
     { label: 'Export or import', id: 'm-io', run: () => useUi.setState({ ioOpen: 'export' }) },
+    timerOn ? { label: 'Stop the timer', id: 'm-timer', run: stopTimer } : { label: 'Start a timer…', id: 'm-timer', run: () => void timer() },
     { label: `Save now (${text})`, id: 'm-save', sep: true, disabled: !(status === 'dirty' || status === 'error'), run: () => void saveNow() },
     user ? { label: `Sign out ${user.login}`, id: 'm-signout', run: () => void signOutHere() } : { label: 'Sign in with GitHub', id: 'm-signin', run: signIn },
   ];

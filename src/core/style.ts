@@ -28,6 +28,10 @@ export interface StyleField {
   appDefault: unknown;
   /** "shape": shapes take it (the canvas can set a default for them); "canvas": the canvas's own. */
   for: 'shape' | 'canvas';
+  /** The fields it is shown with ("fill", "text"), wherever style is offered. */
+  group?: string;
+  /** It only matters while other fields have these values: how a hand-drawn shape is filled, while its look is sketch. */
+  when?: Record<string, unknown>;
 }
 
 /** The style fields by name, and the types their values can have. */

@@ -14,7 +14,6 @@ Feature: Free-form diagrams in the app
     When I add a rectangle and label it "Orders"
     Then I see 1 shape
     And I see a shape labelled "Orders"
-    And the header counts "1 shape"
 
   Scenario: Every plain shape can be added
     When I add a rectangle and label it "one"

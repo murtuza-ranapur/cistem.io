@@ -2,8 +2,8 @@
  * Free-form: plain shapes you place, label and move. The first kind of diagram built on the core model
  * (src/core), where every change is an edit checked against one set of rules.
  */
-import { blankFree, type FreeDoc } from '../../domain/freeform';
-import { isLine } from '../../core/model';
+import { useBar } from './bar';
+import { blankFree } from '../../domain/freeform';
 import { freeToFile } from '../../domain/document';
 import { primary } from '../../store/editor';
 import { hasMod } from '../../lib/browser';
@@ -27,7 +27,6 @@ function keydown(ev: KeyboardEvent): boolean {
   return !!dirs[ev.key] && nudge(...dirs[ev.key]);
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const freeform: DiagramModule<'freeform'> = {
   kind: 'freeform',
@@ -36,11 +35,9 @@ export const freeform: DiagramModule<'freeform'> = {
   blank: blankFree,
   toFile: (doc, meta) => freeToFile(doc, meta),
   Canvas, usePalette, Panel,
+  barTools: ['line', 'text', 'sticky'], useBar,
   panelFor: sel => !!sel,
-  verdict: (d: FreeDoc) => {
-    const lines = d.shapes.filter(isLine).length, shapes = d.shapes.length - lines;
-    return { status: 'none', text: plural(shapes, 'shape', 'shapes') + (lines ? ' · ' + plural(lines, 'line', 'lines') : '') };
-  },
+  verdict: () => null,                                  // a drawing has nothing to judge, and a count of its shapes tells you nothing
   bounds: freeBounds,
   selectionBox: (d, sel) => (sel.type === 'shape' ? boxOfShape(d, sel.ids[0]) : null),
   selectionAt(target) {

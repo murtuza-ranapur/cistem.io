@@ -81,3 +81,30 @@ src/ui/narrow.ts    the same width for the rare case code must ask (isNarrow)
 - `isNarrow()` is used once: the shapes palette starts closed the first time on a narrow screen.
 
 Tests: `features/app/phone-top-bar.feature`.
+
+# How actions work
+
+An **action** is one thing that can be done to what is selected, and the edits that do it. In backend terms: the list of commands a client may send for this resource in its current state, with the request body already built.
+
+```
+Selection ──▶ Action ──produces──▶ Edit ──▶ Editor.change
+```
+
+Actions are worked out, never listed by hand:
+
+```
+src/actions/
+  action.ts        the Action record, and actionsFor(canvas, selection, catalogue)
+  fromStyle.ts     one action per style field the selected shapes take
+  fromCommands.ts  one action per command that applies (group, order, delete)
+```
+
+- **A new style field** (`src/styles/fields.ts`): one entry, with the group it is shown in. It appears on the bar for every shape that takes it.
+- **A new style type** needs one more line: its picture, in `PICTURES` in `src/diagrams/freeform/bar.tsx`.
+- **A new command**: one entry in `fromCommands.ts`, saying which selections it applies to.
+
+An action only produces edits. Things that change the screen and not the canvas (open the palette, start typing a label) are **tools**, kept apart, so the list of actions can also be given to Claude or checked on the server.
+
+`src/ui/BottomBar.tsx` (a narrow screen's toolbar) shows whatever actions it is given and knows nothing about shapes. The floating toolbar on a wide screen (`freeform/StyleBar.tsx`) still has its own list; moving it onto actions is a later change.
+
+Tests: `features/core/actions.feature` (the actions themselves, no browser) and `features/app/phone-bottom-bar.feature`.

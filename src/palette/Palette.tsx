@@ -21,7 +21,7 @@ const STICKY: PaletteItem = {
 };
 
 /** The open diagram's sections, with the sticky added to its Canvas section (made if it has none). */
-function useSections(): PaletteSection[] {
+export function useSections(): PaletteSection[] {
   const kind = useEditor(s => s.open.kind);
   const own = diagram(kind).usePalette();
   return useMemo(() => {
