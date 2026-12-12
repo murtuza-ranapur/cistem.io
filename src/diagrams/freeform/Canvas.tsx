@@ -14,7 +14,7 @@ import { drawnLine } from './routes';
 import { backgroundOf } from './look';
 import { FreeMarkers, LineHandles, LineView, Ports, ResizeHandles, ShapeView } from './ShapeView';
 import { useFreeUi } from './ui';
-import { useGestures } from './useGestures';
+import { freeformIntents } from './intents';
 import { StyleBar } from './StyleBar';
 
 export function Canvas() {
@@ -25,7 +25,6 @@ export function Canvas() {
   const hover = useFreeUi(s => s.hover);
   const dropInto = useFreeUi(s => s.dropInto);
   const marquee = useFreeUi(s => s.marquee), hold = useFreeUi(s => s.hold);
-  const g = useGestures();
   usePictures();
   // where everything is drawn: worked out from the document, never stored
   const boxes = useMemo(() => boxesOf(d), [d]);
@@ -44,7 +43,7 @@ export function Canvas() {
   return (
     <>
       <Surface id="ffSvg" worldId="ffWorld" label="Free-form diagram" defs={<FreeMarkers />} background={backgroundOf(canvasStyleOf(d))}
-        onPointerDown={g.onPointerDown} onPointerMove={g.onPointerMove} onPointerUp={g.onPointerUp} onDoubleClick={g.onDoubleClick}
+        intents={freeformIntents}
         onPointerLeave={() => useFreeUi.setState({ hover: null })}>
         {/* the list is the drawing order: the last shape is on top */}
         {d.shapes.map(s => {
