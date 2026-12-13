@@ -1,6 +1,8 @@
 /**
  * Projects: every project with its diagrams. The open one is expanded; open another to switch to it.
  * Signed out, they're this browser's; signed in, the account's (and this browser's can be brought over).
+ *
+ * On a wide screen it is a panel from the left. On a narrow one it is a sheet from the bottom, opened by the title.
  */
 import { useEffect, useState } from 'react';
 import { useUi } from '../store/ui';
@@ -11,11 +13,36 @@ import type { DiagramInfo, ProjectInfo } from '../store/backends';
 import { timeAgo } from '../lib/format';
 import { Icon } from './Icon';
 import { openMenu } from './Menu';
-import { askNewProject, diagramMenu, projectMenu, KindIcon } from './projectActions';
+import { askNewProject, diagramMenu, newDiagramMenu, projectMenu, KindIcon } from './projectActions';
+import { isNarrow, useNarrow } from './narrow';
+import { Sheet } from './Sheet';
 
 export function Drawer() {
   const open = useUi(s => s.drawerOpen);
   const user = useCloud(s => s.user);
+  const narrow = useNarrow();
+  const foot = (
+    <div className="dfoot">
+      {user
+        ? <span className="muted">Saved to your account.</span>
+        : <>
+            <p className="muted">Kept in this browser. Sign in to save to your account, share links and use them from Claude.</p>
+            <button type="button" className="small primary" data-signin onClick={signIn}>Sign in with GitHub</button>
+          </>}
+      <button type="button" className="small" id="importBtn" onClick={() => { closeDrawer(); useUi.setState({ ioOpen: 'import' }); }}>Import…</button>
+    </div>
+  );
+  // on a narrow screen it is a sheet from the bottom: the title opens it, and it is where you switch diagrams
+  if (narrow) return (
+    <Sheet label="Projects" open={open} onClose={closeDrawer} modal>
+      <div id="drawer" className="in-sheet">
+        <Leftovers />
+        <div id="drawerList"><ProjectList /></div>
+        <button type="button" className="sheet-primary" id="newProject" onClick={() => { done(); void askNewProject(); }}>+ New project</button>
+        {foot}
+      </div>
+    </Sheet>
+  );
   if (!open) return null;
   return (
     <aside id="drawer" aria-label="Projects">
@@ -26,18 +53,13 @@ export function Drawer() {
       </div>
       <Leftovers />
       <div id="drawerList"><ProjectList /></div>
-      <div className="dfoot">
-        {user
-          ? <span className="muted">Saved to your account.</span>
-          : <>
-              <p className="muted">Kept in this browser. Sign in to save to your account, share links and use them from Claude.</p>
-              <button type="button" className="small primary" data-signin onClick={signIn}>Sign in with GitHub</button>
-            </>}
-        <button type="button" className="small" id="importBtn" onClick={() => { closeDrawer(); useUi.setState({ ioOpen: 'import' }); }}>Import…</button>
-      </div>
+      {foot}
     </aside>
   );
 }
+
+/** As a sheet it is in the way of what you chose: once a diagram or a menu is picked, it goes. */
+const done = () => { if (isNarrow()) closeDrawer(); };
 
 /** Signed in with diagrams still in this browser: offer to bring them over. */
 function Leftovers() {
@@ -65,6 +87,7 @@ function ProjectList() {
 
 function ProjectRow({ p, isOpen }: { p: ProjectInfo; isOpen: boolean }) {
   const [expanded, setExpanded] = useState(isOpen);
+  const narrow = useNarrow();
   useEffect(() => { if (isOpen) setExpanded(true); }, [isOpen]);
   return (
     <section className={'prow' + (isOpen ? ' on' : '')} data-project={p.id}>
@@ -76,13 +99,15 @@ function ProjectRow({ p, isOpen }: { p: ProjectInfo; isOpen: boolean }) {
           {p.shared && <span className="tag">shared</span>}
           <span className="pcount">{p.diagrams.length}</span>
         </button>
-        {!isOpen && <button type="button" className="small" data-open-project={p.id} onClick={() => void openProjectById(p.id)}>Open</button>}
-        <button type="button" className="icon pmore" aria-label={`${p.title} menu`} data-project-menu={p.id} onClick={e => openMenu(e.currentTarget, p.title, projectMenu(p))}>⋯</button>
+        {!isOpen && <button type="button" className="small" data-open-project={p.id} onClick={() => { void openProjectById(p.id); done(); }}>Open</button>}
+        <button type="button" className="icon pmore" aria-label={`${p.title} menu`} data-project-menu={p.id} onClick={e => { openMenu(e.currentTarget, p.title, projectMenu(p)); done(); }}>⋯</button>
       </div>
       {expanded && (
         <div className="plist">
           {p.diagrams.map(d => <DiagramRow key={d.id} d={d} p={p} />)}
           {!p.diagrams.length && <p className="empty">No diagrams yet.</p>}
+          {/* a narrow screen has no row of tabs with a + on it: a new diagram starts here */}
+          {isOpen && narrow && <button type="button" className="new-diagram" id="newDiagram" onClick={() => { openMenu({ x: 0, y: 0 }, 'New diagram', newDiagramMenu()); done(); }}>+ New diagram</button>}
         </div>
       )}
     </section>
@@ -92,16 +117,17 @@ function ProjectRow({ p, isOpen }: { p: ProjectInfo; isOpen: boolean }) {
 function DiagramRow({ d, p }: { d: DiagramInfo; p: ProjectInfo }) {
   const active = useTabs(s => s.project?.id === p.id && s.active === d.id);
   const open = useTabs(s => s.project?.id === p.id && s.list.some(t => t.key === d.id));
-  const menu = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); openMenu({ x: e.clientX, y: e.clientY }, d.title, diagramMenu(d, p)); };
+  const menu = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); openMenu({ x: e.clientX, y: e.clientY }, d.title, diagramMenu(d, p)); done(); };
+  const go = () => { void openProjectById(p.id, d.id); done(); };
   return (
     <div className={'ditem' + (active ? ' on' : '')} data-open={d.id} role="button" tabIndex={0}
-      onClick={() => void openProjectById(p.id, d.id)} onKeyDown={e => e.key === 'Enter' && void openProjectById(p.id, d.id)} onContextMenu={menu}>
+      onClick={go} onKeyDown={e => e.key === 'Enter' && go()} onContextMenu={menu}>
       <KindIcon kind={d.kind} />
       <div className="dtext">
         <div className="dtitle">{d.title}{d.shared && <> <span className="tag">shared</span></>}{open && !active && <> <span className="tag">open</span></>}</div>
         <div className="dmeta">{d.updatedAt ? timeAgo(d.updatedAt) : ''}</div>
       </div>
-      <button type="button" className="x" aria-label={`${d.title} menu`} data-diagram-menu={d.id} onClick={e => { e.stopPropagation(); openMenu(e.currentTarget, d.title, diagramMenu(d, p)); }}>⋯</button>
+      <button type="button" className="x" aria-label={`${d.title} menu`} data-diagram-menu={d.id} onClick={e => { e.stopPropagation(); openMenu(e.currentTarget, d.title, diagramMenu(d, p)); done(); }}>⋯</button>
     </div>
   );
 }

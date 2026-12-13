@@ -6,11 +6,10 @@ import { useUi } from '../store/ui';
 import { openDrawer } from '../store/projects';
 import { active } from '../store/commands';
 import { diagram } from '../diagrams';
-import type { DiagramKind } from '../domain/document';
 import { Icon } from './Icon';
 import { useDismiss, moveFocus } from './hooks';
 import { openMenu } from './Menu';
-import { tabMenu } from './projectActions';
+import { NEW_ITEMS, tabMenu } from './projectActions';
 
 export function TabBar() {
   const { list, active: activeKey, project } = useTabs();
@@ -74,13 +73,6 @@ function TabItem({ tab, on, only, list }: { tab: Tab; on: boolean; only: boolean
     </div>
   );
 }
-
-export const NEW_ITEMS: { kind: DiagramKind; title: string; sub: string }[] = [
-  { kind: 'system', title: 'System', sub: 'Components with capacity, environments, load' },
-  { kind: 'sequence', title: 'Sequence', sub: 'Who calls whom, in order — drag between lifelines' },
-  { kind: 'class', title: 'Class', sub: 'Types, fields, methods and how they relate' },
-  { kind: 'freeform', title: 'Free-form', sub: 'Shapes and lines, placed by hand. Early: more is coming' },
-];
 
 function NewTabButton() {
   const open = useUi(s => s.newMenuOpen);

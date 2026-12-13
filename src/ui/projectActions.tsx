@@ -3,6 +3,8 @@ import { useProjectList, refreshProjects, createProject, renameProject, deletePr
 import type { DiagramInfo, ProjectInfo } from '../store/backends';
 import { canClose, closeTab, newTab, openProject, peek, tabs, type Tab } from '../store/tabs';
 import { diagram } from '../diagrams';
+import type { DiagramKind } from '../domain/document';
+import { changeMeta, editor } from '../store/editor';
 import { useUi } from '../store/ui';
 import { signedIn } from '../store/cloud';
 import { confirmDialog, promptDialog } from './Dialogs';
@@ -66,13 +68,35 @@ export function projectMenu(p: ProjectInfo): MenuItem[] {
   ];
 }
 
+/** The kinds of diagram a new one can be, with a line on what each is for. */
+export const NEW_ITEMS: { kind: DiagramKind; title: string; sub: string }[] = [
+  { kind: 'system', title: 'System', sub: 'Components with capacity, environments, load' },
+  { kind: 'sequence', title: 'Sequence', sub: 'Who calls whom, in order — drag between lifelines' },
+  { kind: 'class', title: 'Class', sub: 'Types, fields, methods and how they relate' },
+  { kind: 'freeform', title: 'Free-form', sub: 'Shapes and lines, placed by hand. Early: more is coming' },
+];
+
+/** Those kinds, as a menu. */
+export function newDiagramMenu(): MenuItem[] {
+  return NEW_ITEMS.map(it => ({ label: it.title, id: 'd-new-' + it.kind, run: () => void newTab(it.kind) }));
+}
+
 /** A diagram's menu in the drawer. */
 export function diagramMenu(d: DiagramInfo, p: ProjectInfo): MenuItem[] {
   return [
     { label: 'Open', id: 'd-open', run: () => void openProjectById(p.id, d.id) },
+    // the diagram you are on can be renamed from here (any other has to be opened first, for now)
+    ...(isActive(d, p) ? [{ label: 'Rename', id: 'd-rename', run: () => void askRenameOpenDiagram() }] : []),
     { label: 'Move to project', id: 'd-move', items: () => moveItems(d.id, p.id) },
     { label: 'Delete diagram…', id: 'd-delete', danger: true, sep: true, run: () => void askDeleteDiagram(d, p.title) },
   ];
+}
+
+const isActive = (d: DiagramInfo, p: ProjectInfo) => openProject()?.id === p.id && tabs().active === d.id;
+/** Ask for a new title for the diagram that is open. */
+export async function askRenameOpenDiagram() {
+  const title = await promptDialog({ title: 'Rename diagram', label: 'Title', value: editor().meta.title, confirm: 'Rename' });
+  if (title?.trim()) changeMeta(m => { m.title = title.trim(); });
 }
 
 /** A tab's right-click menu. */

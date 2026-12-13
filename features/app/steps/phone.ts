@@ -78,11 +78,7 @@ When('I tap the {string} button', async function (this: AppWorld, name: string) 
 Then('the shapes palette is closed', async function (this: AppWorld) { await this.page.waitForSelector('#palette.pal-pill', { state: 'attached' }); });
 Then('the shapes palette is open', async function (this: AppWorld) { await this.page.waitForSelector('#palette.pal'); });
 
-When('I tap the title and choose {string}', async function (this: AppWorld, label: string) { await this.page.locator('#titleBtn').tap(); await pickFromMenu(this, label); });
-When('I tap the title and choose {string}, then {string}', async function (this: AppWorld, first: string, second: string) {
-  await this.page.locator('#titleBtn').tap(); await pickFromMenu(this, first); await pickFromMenu(this, second);
-});
-When('I answer {string}', async function (this: AppWorld, text: string) { await this.page.getByRole('dialog').locator('input').fill(text); await this.page.keyboard.press('Enter'); await this.settle(); });
+When('I answer {string}', async function (this: AppWorld, text: string) { await this.page.locator('.dlg input').fill(text); await this.page.keyboard.press('Enter'); await this.settle(); });
 Then('the title reads {string}', async function (this: AppWorld, title: string) { await this.page.waitForFunction(t => document.querySelector('#titleBtn .tb-text')?.textContent === t, title); });
 Then('I see the shape {string}', async function (this: AppWorld, label: string) { await this.box(label); });
 
@@ -138,7 +134,8 @@ Then('{string} on the bar has no background', async function (this: AppWorld, la
 });
 
 // ---- sheets ----
-const sheet = (w: AppWorld) => w.page.locator('.sheet');
+// one sheet can be on its way out as the next comes up: the one meant is the one that is open
+const sheet = (w: AppWorld) => w.page.locator('.sheet:not([data-ending-style]):not([data-closed])');
 /** Wait for a sheet to finish sliding. */
 const still = async (w: AppWorld) => { let last = -1; for (let i = 0; i < 40; i++) { const y = (await sheet(w).boundingBox())?.y ?? -2; if (y === last) return; last = y; await w.page.waitForTimeout(80); } };
 async function dragSheet(w: AppWorld, by: number) {
@@ -150,7 +147,7 @@ async function dragSheet(w: AppWorld, by: number) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach(); await w.page.waitForTimeout(450);
 }
-Then('the {string} sheet is open', async function (this: AppWorld, title: string) { await this.page.locator('.sheet .sheet-title', { hasText: title }).waitFor(); await still(this); });
+Then('the {string} sheet is open', async function (this: AppWorld, title: string) { await sheet(this).locator('.sheet-title', { hasText: title }).waitFor(); await still(this); });
 Then('no sheet is open', async function (this: AppWorld) { await sheet(this).waitFor({ state: 'detached' }); });
 Then('the sheet reaches the bottom of the screen', async function (this: AppWorld) { const b = (await sheet(this).boundingBox())!; assert.ok(Math.abs(b.y + b.height - PHONE.height) <= 1, `the sheet ends at ${b.y + b.height}`); });
 Then('the sheet covers less than half the screen', async function (this: AppWorld) { await still(this); const b = (await sheet(this).boundingBox())!; assert.ok(b.y > PHONE.height / 2 && b.y < PHONE.height - 150, `the sheet starts at ${Math.round(b.y)}`); });
@@ -191,3 +188,67 @@ Then('the zoom buttons are showing, and there is no fit button over the canvas',
   assert.equal(await this.page.locator('#zout').isVisible(), true); assert.equal(await this.page.locator('#fitBtn').count(), 0);
 });
 When('I tap the fit button', async function (this: AppWorld) { await this.page.locator('#fitBtn').tap(); await this.steadyView(); });
+
+// ---- projects: the sheet the title opens, and the sheets its dots open ----
+
+const openProjects = async (w: AppWorld) => { await w.page.locator('#titleBtn').tap(); await sheet(w).locator('#drawer').waitFor(); await still(w); };
+const sheetGone = (w: AppWorld) => sheet(w).waitFor({ state: 'detached' });
+const diagramRow = (w: AppWorld, title: string) => w.page.locator('#drawer .ditem').filter({ has: w.page.locator('.dtitle', { hasText: new RegExp(`^${title}( (shared|open))*$`) }) });
+const projectRow = (w: AppWorld, title: string) => w.page.locator('#drawer .prow').filter({ has: w.page.locator('.ptitle', { hasText: new RegExp(`^${title}$`) }) });
+/** The titles listed, without the tags beside them. */
+const listed = (w: AppWorld, selector: string) => w.page.locator(selector).evaluateAll(els => els.map(e => e.firstChild?.textContent?.trim() ?? ''));
+const answer = async (w: AppWorld, text: string) => { await w.page.locator('.dlg input').fill(text); await w.page.keyboard.press('Enter'); await w.settle(); };
+
+When('I tap the title', async function (this: AppWorld) { await openProjects(this); });
+When('I tap the title and pick the diagram {string}', async function (this: AppWorld, title: string) {
+  await openProjects(this); await diagramRow(this, title).tap(); await sheetGone(this); await this.settle();
+});
+When('I start a new {string} diagram from the projects', async function (this: AppWorld, kind: string) {
+  await openProjects(this); await this.page.locator('#newDiagram').tap(); await pickFromMenu(this, kind); await sheetGone(this);
+});
+When('I tap "New project" in the sheet', async function (this: AppWorld) { await this.page.locator('#newProject').tap(); });
+Given('there is another project {string}', async function (this: AppWorld, title: string) {
+  // making a project opens it, so come back to the one the diagrams are in
+  await this.page.locator('#newProject').tap(); await answer(this, title);
+  await openProjects(this); await this.page.locator('[data-open-project]').tap(); await sheetGone(this); await this.settle();
+  await openProjects(this);
+});
+Then('the sheet lists the diagrams {string} and {string}', async function (this: AppWorld, a: string, b: string) { assert.deepEqual((await listed(this, '#drawer .dtitle')).sort(), [a, b].sort()); });
+Then('the sheet lists the diagram {string} only', async function (this: AppWorld, a: string) { assert.deepEqual(await listed(this, '#drawer .dtitle'), [a]); });
+Then('the sheet lists the projects {string} and {string}', async function (this: AppWorld, a: string, b: string) { assert.deepEqual((await listed(this, '#drawer .ptitle')).sort(), [a, b].sort()); });
+
+const dots = (w: AppWorld, what: string, title: string) => what === 'diagram' ? diagramRow(w, title).locator('[data-diagram-menu]') : projectRow(w, title).locator('[data-project-menu]');
+Then('the dots beside the {word} {string} are showing and at least {int} px across', async function (this: AppWorld, what: string, title: string, size: number) {
+  const el = dots(this, what, title), b = (await el.boundingBox())!;
+  assert.ok(b.width >= size && b.height >= size, `the dots are ${b.width} by ${b.height}`);
+  assert.equal(await el.evaluate(e => getComputedStyle(e).opacity), '1', 'the dots are see-through');
+});
+When('I tap the dots beside the {word} {string}', async function (this: AppWorld, what: string, title: string) {
+  await dots(this, what, title).tap(); await sheet(this).locator('[role=menu]').waitFor(); await still(this);
+});
+When('I click the dots beside the diagram {string}', async function (this: AppWorld, title: string) { await diagramRow(this, title).hover(); await dots(this, 'diagram', title).click(); });
+When('I choose {string} from the sheet', async function (this: AppWorld, label: string) { await still(this); await pickFromMenu(this, label); });
+When('I confirm', async function (this: AppWorld) { await this.page.locator('#dlgOk').click(); await this.settle(); });
+Then('it offers {string}, {string} and {string}', async function (this: AppWorld, a: string, b: string, c: string) {
+  const has = (await this.page.getByRole('menu').locator('button').allTextContents()).map(t => t.replace('›', '').trim());
+  for (const label of [a, b, c]) assert.ok(has.includes(label), `no "${label}" among ${has.join(', ')}`);
+});
+Then('every row of it is at least {int} px tall', async function (this: AppWorld, size: number) {
+  for (const el of await sheet(this).locator('[role=menu] button').all()) { const b = (await el.boundingBox())!; assert.ok(b.height >= size, `"${await el.textContent()}" is ${b.height} px tall`); }
+});
+Then('the project {string} holds the diagram {string}', async function (this: AppWorld, project: string, title: string) {
+  await openProjects(this);
+  const row = projectRow(this, project), toggle = row.locator('.ptoggle');
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.tap();
+  await row.locator('.dtitle', { hasText: title }).waitFor();
+});
+
+When('I open the projects panel', async function (this: AppWorld) { await this.page.locator('#drawerBtn').click(); await this.page.locator('#drawer').waitFor(); await this.page.waitForTimeout(250); });
+Then('the projects are a panel down the left side', async function (this: AppWorld) {
+  const b = (await rect(this, '#drawer'))!;
+  assert.deepEqual([b.x, b.width], [0, 320]); assert.equal(await sheet(this).count(), 0, 'the projects are in a sheet');
+});
+Then('a small menu pops up beside them, and no sheet is open', async function (this: AppWorld) {
+  const m = (await rect(this, '.ctx.popmenu'))!; assert.ok(m.width < 300, `the menu is ${m.width} px wide`);
+  assert.equal(await sheet(this).count(), 0);
+});

@@ -8,7 +8,7 @@ Feature: A floating layout on a phone
     Scenario Outline: A new <kind> diagram
       Given I am on a phone
       And a free-form diagram with "Orders" and "Ledger" joined by a line "reads"
-      When I tap the title and choose "New diagram", then "<kind>"
+      When I start a new "<kind>" diagram from the projects
       Then the bar offers 4 things to add
 
       Examples:
@@ -20,7 +20,7 @@ Feature: A floating layout on a phone
     Scenario: A system diagram keeps the pieces most systems are made of
       Given I am on a phone
       And a free-form diagram with "Orders" and "Ledger" joined by a line "reads"
-      When I tap the title and choose "New diagram", then "System"
+      When I start a new "System" diagram from the projects
       Then the bar offers "Microservice, Postgres, Kafka topic, Redis"
 
     Scenario: What you add most takes the last place
@@ -49,6 +49,6 @@ Feature: A floating layout on a phone
     Scenario: A sequence diagram's verdict
       Given I am on a phone
       And a free-form diagram with "Orders" and "Ledger" joined by a line "reads"
-      When I tap the title and choose "New diagram", then "Sequence"
+      When I start a new "Sequence" diagram from the projects
       Then the bar reads "Sequence"
       And the verdict floats just above the bar
