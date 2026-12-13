@@ -3,6 +3,7 @@ import './notes/notes.css';
 import './ui/projects.css';
 // the shell's own pieces, one stylesheet beside each component (the order is the order they win in)
 import './ui/tokens.css';
+import './ui/Logo.css';
 import './ui/App.css';
 import './ui/Header.css';
 import './ui/Menu.css';

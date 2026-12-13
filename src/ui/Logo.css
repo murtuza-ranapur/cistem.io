@@ -1,0 +1,23 @@
+/*
+ * The cistem.dev mark (Logo.tsx). On a light surface it keeps the colours it is drawn with. On a dark one it is a
+ * single shade of white (--logo-white), with the peaks' faces told apart by how solid they are.
+ */
+:root{--logo-white:#F3EDF7}
+.logo-mark{display:block;flex:none;height:22px;width:auto;aspect-ratio:320/296}
+
+/* a dark surface is: a place that is always dark (on-dark), the dark theme when chosen, or the system's dark theme
+   when nothing is chosen. The last needs a media query, so the same six lines are written twice. */
+:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) :is(.lm-arcs,.lm-moon,.lm-mid,.lm-lit,.lm-shade){fill:var(--logo-white)}
+:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-moon{fill-opacity:.9}
+:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-lit{fill-opacity:.96}
+:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-shade{fill-opacity:.74}
+:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-mid{fill-opacity:.6}
+:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-crease{fill:#000;opacity:.25}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .logo-mark :is(.lm-arcs,.lm-moon,.lm-mid,.lm-lit,.lm-shade){fill:var(--logo-white)}
+  :root:not([data-theme="light"]) .logo-mark .lm-moon{fill-opacity:.9}
+  :root:not([data-theme="light"]) .logo-mark .lm-lit{fill-opacity:.96}
+  :root:not([data-theme="light"]) .logo-mark .lm-shade{fill-opacity:.74}
+  :root:not([data-theme="light"]) .logo-mark .lm-mid{fill-opacity:.6}
+  :root:not([data-theme="light"]) .logo-mark .lm-crease{fill:#000;opacity:.25}
+}

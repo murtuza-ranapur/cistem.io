@@ -16,7 +16,7 @@
 [data-narrow] #top .title-btn{pointer-events:auto;display:flex;align-items:center;gap:9px;flex:0 1 auto;min-width:0;height:var(--chip-h);padding:0 12px 0 9px;
   border:1px solid var(--line);border-radius:calc(var(--chip-h) / 2);background:var(--panel);box-shadow:var(--float-shadow);color:var(--fg);font:600 15px var(--font);cursor:pointer}
 [data-narrow] .title-btn:active,[data-narrow] .title-btn[aria-expanded="true"]{background:var(--panel-2)}
-[data-narrow] .title-btn .logo{width:30px;height:30px;border-radius:9px;flex:none}
+[data-narrow] .title-btn .logo-mark{height:28px}
 [data-narrow] .title-btn .tb-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-narrow] .title-btn svg{flex:none;color:var(--muted)}
 

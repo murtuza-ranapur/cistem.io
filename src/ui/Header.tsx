@@ -17,6 +17,7 @@ import { fitView, organise } from '../store/commands';
 import { diagram } from '../diagrams';
 import { Icon, IconButton } from './Icon';
 import { useDismiss } from './hooks';
+import { Logo } from './Logo';
 import { openMenu, type MenuItem } from './Menu';
 import { promptDialog } from './Dialogs';
 import { NEW_ITEMS } from './TabBar';
@@ -30,7 +31,7 @@ export function Header() {
   const panelOpen = useUi(s => s.panelOpen);
   return (
     <header id="top">
-      <button type="button" id="homeBtn" className="brand" title="Home page" aria-label="cistem.dev home page" onClick={goHome}><span className="logo" /><span className="name">cistem<span className="tld">.dev</span></span></button>
+      <button type="button" id="homeBtn" className="brand" title="Home page" aria-label="cistem.dev home page" onClick={goHome}><Logo bold /><span className="name">cistem<span className="tld">.dev</span></span></button>
       <ProjectSwitcher />
       <TitleInput />
       <TitleButton />
@@ -126,7 +127,7 @@ function TitleButton() {
   return (
     <button type="button" id="titleBtn" className="title-btn" aria-haspopup="menu" aria-label={`${title}, ${diagram(kind).label} diagram. Switch diagram`}
       onClick={e => openMenu(e.currentTarget, 'Diagrams', items())}>
-      <span className="logo" aria-hidden="true" /><span className="tb-text">{title}</span>
+      <Logo bold /><span className="tb-text">{title}</span>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </button>
   );
