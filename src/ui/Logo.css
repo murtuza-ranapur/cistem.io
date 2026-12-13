@@ -1,23 +1,27 @@
 /*
- * The cistem.dev mark (Logo.tsx). On a light surface it keeps the colours it is drawn with. On a dark one it is a
- * single shade of white (--logo-white), with the peaks' faces told apart by how solid they are.
+ * The cistem.dev mark (Logo.tsx). On a light surface it keeps the colours it is drawn with: indigo arcs, a pale moon,
+ * deep navy peaks. On a dark one the navy would vanish, so the whole mark is drawn in lighter indigos.
  */
-:root{--logo-white:#F3EDF7}
 .logo-mark{display:block;flex:none;height:22px;width:auto;aspect-ratio:320/296}
 
 /* a dark surface is: a place that is always dark (on-dark), the dark theme when chosen, or the system's dark theme
    when nothing is chosen. The last needs a media query, so the same six lines are written twice. */
-:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) :is(.lm-arcs,.lm-moon,.lm-mid,.lm-lit,.lm-shade){fill:var(--logo-white)}
-:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-moon{fill-opacity:.9}
-:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-lit{fill-opacity:.96}
-:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-shade{fill-opacity:.74}
-:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-mid{fill-opacity:.6}
-:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-crease{fill:#000;opacity:.25}
+:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-arcs{fill:var(--brand-light)}
+:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-moon{fill:var(--brand-pale)}
+:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-lit{fill:#6366F1}
+:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-shade{fill:var(--brand)}
+:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-mid{fill:#4338CA}
+:is(.logo-mark.on-dark,:root[data-theme="dark"] .logo-mark) .lm-crease{fill:var(--brand-deep);opacity:.35}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) .logo-mark :is(.lm-arcs,.lm-moon,.lm-mid,.lm-lit,.lm-shade){fill:var(--logo-white)}
-  :root:not([data-theme="light"]) .logo-mark .lm-moon{fill-opacity:.9}
-  :root:not([data-theme="light"]) .logo-mark .lm-lit{fill-opacity:.96}
-  :root:not([data-theme="light"]) .logo-mark .lm-shade{fill-opacity:.74}
-  :root:not([data-theme="light"]) .logo-mark .lm-mid{fill-opacity:.6}
-  :root:not([data-theme="light"]) .logo-mark .lm-crease{fill:#000;opacity:.25}
+  :root:not([data-theme="light"]) .logo-mark .lm-arcs{fill:var(--brand-light)}
+  :root:not([data-theme="light"]) .logo-mark .lm-moon{fill:var(--brand-pale)}
+  :root:not([data-theme="light"]) .logo-mark .lm-lit{fill:#6366F1}
+  :root:not([data-theme="light"]) .logo-mark .lm-shade{fill:var(--brand)}
+  :root:not([data-theme="light"]) .logo-mark .lm-mid{fill:#4338CA}
+  :root:not([data-theme="light"]) .logo-mark .lm-crease{fill:var(--brand-deep);opacity:.35}
 }
+
+/* the name beside it: ".dev" in the brand's indigo, lighter where the surface is dark */
+.brand .tld{color:var(--brand);font-weight:600}
+:root[data-theme="dark"] .brand .tld{color:var(--brand-light)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brand .tld{color:var(--brand-light)}}
