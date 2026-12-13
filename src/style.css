@@ -13,20 +13,20 @@
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --shade:#fff; --bg:#121417; --panel:#1a1d21; --panel-2:#1f2328; --fg:#e7e9ec; --muted:#98a1ab; --line:#2b3138; --line-2:#242930; --grid:#2d333b;
-  --accent:#e0952f; --node:#1f2328; --node-line:#343b44; --edge:#6b7682; --sel:#6aa3e8; --sel-soft:rgba(106,163,232,.18);
+  --shade:#fff; --bg:#121417; --panel:#1a1d21; --panel-2:#1f2328; --fg:#e7e9ec; --muted:#98a1ab; --line:#2b3138; --line-2:#242930; --grid:#262a31;
+  --accent:#6aa3e8; --node:#1f2328; --node-line:#4a5059; --edge:#9198a1; --sel:#6aa3e8; --sel-soft:rgba(106,163,232,.18);
   --ok:#4fbf7f; --warn:#e8a93a; --crit:#e46a6a; --ok-soft:#1b3326; --warn-soft:#3a2d12; --crit-soft:#3f1d1d;
-  --c-entry:#e0952f; --c-lb:#9aa8b6; --c-service:#6aa3e8; --c-cache:#ee6a5b; --c-db:#6fb0e0; --c-queue:#d8dce0; --c-flink:#f06fa5; --pal-l:66%; --solid-l:30%;
+  --c-entry:#e0952f; --c-lb:#9aa8b6; --c-service:#6aa3e8; --c-cache:#6cc5b6; --c-db:#5cc3d6; --c-apigw:#98a2f0; --c-queue:#d8dce0; --c-flink:#f06fa5; --pal-l:66%; --solid-l:30%;
   --fk:#d2b074; --pk:#e0952f; --uq:#4fbf7f; --ix:#9aa8b6;
   --frame-solid-l:17%; --frame-head-l:22%;
   --syn-key:#7db4ee; --syn-str:#7fcf9c; --syn-num:#f0b36a; --syn-kw:#d39af0;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -12px rgba(0,0,0,.6);
   color-scheme:dark}}
 :root[data-theme="dark"]{
-  --shade:#fff; --bg:#121417; --panel:#1a1d21; --panel-2:#1f2328; --fg:#e7e9ec; --muted:#98a1ab; --line:#2b3138; --line-2:#242930; --grid:#2d333b;
-  --accent:#e0952f; --node:#1f2328; --node-line:#343b44; --edge:#6b7682; --sel:#6aa3e8; --sel-soft:rgba(106,163,232,.18);
+  --shade:#fff; --bg:#121417; --panel:#1a1d21; --panel-2:#1f2328; --fg:#e7e9ec; --muted:#98a1ab; --line:#2b3138; --line-2:#242930; --grid:#262a31;
+  --accent:#6aa3e8; --node:#1f2328; --node-line:#4a5059; --edge:#9198a1; --sel:#6aa3e8; --sel-soft:rgba(106,163,232,.18);
   --ok:#4fbf7f; --warn:#e8a93a; --crit:#e46a6a; --ok-soft:#1b3326; --warn-soft:#3a2d12; --crit-soft:#3f1d1d;
-  --c-entry:#e0952f; --c-lb:#9aa8b6; --c-service:#6aa3e8; --c-cache:#ee6a5b; --c-db:#6fb0e0; --c-queue:#d8dce0; --c-flink:#f06fa5; --pal-l:66%; --solid-l:30%;
+  --c-entry:#e0952f; --c-lb:#9aa8b6; --c-service:#6aa3e8; --c-cache:#6cc5b6; --c-db:#5cc3d6; --c-apigw:#98a2f0; --c-queue:#d8dce0; --c-flink:#f06fa5; --pal-l:66%; --solid-l:30%;
   --fk:#d2b074; --pk:#e0952f; --uq:#4fbf7f; --ix:#9aa8b6;
   --frame-solid-l:17%; --frame-head-l:22%;
   --syn-key:#7db4ee; --syn-str:#7fcf9c; --syn-num:#f0b36a; --syn-kw:#d39af0;
@@ -42,6 +42,8 @@ button:hover{background:var(--panel-2);border-color:var(--node-line)}
 button:active{transform:translateY(1px)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.primary{background:var(--fg);border-color:var(--fg);color:var(--bg)}}
+:root[data-theme="dark"] button.primary{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 button.small{padding:3px 8px;font-size:12px}
 button.ghost{border-color:transparent;color:var(--muted);background:transparent}
 button.icon{width:32px;height:32px;padding:0;display:inline-grid;place-items:center;border-color:transparent;background:transparent;color:var(--muted)}
@@ -503,8 +505,8 @@ section.list h3 .spacer{flex:1}
 
 /* ---- sequence diagrams ---- */
 :root{--seq-line:#4b5563;--note-bg:#fff8db;--note-line:#e6d58a;--block-bg:rgba(255,255,255,.55)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--seq-line:#aab2bd;--note-bg:#e9d98f;--note-line:#c9b25a;--block-bg:rgba(26,29,33,.55)}}
-:root[data-theme="dark"]{--seq-line:#aab2bd;--note-bg:#e9d98f;--note-line:#c9b25a;--block-bg:rgba(26,29,33,.55)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--seq-line:#aab2bd;--note-bg:#453a1c;--note-line:#7a652e;--block-bg:rgba(26,29,33,.55)}}
+:root[data-theme="dark"]{--seq-line:#aab2bd;--note-bg:#453a1c;--note-line:#7a652e;--block-bg:rgba(26,29,33,.55)}
 #seqSvg{font-family:var(--font);position:absolute;inset:0;width:100%;height:100%;display:block;background:var(--bg);touch-action:none;outline:none;user-select:none}
 #seqSvg[hidden]{display:none}
 #app[data-kind="sequence"] #svg{visibility:hidden}

@@ -7,24 +7,25 @@
   --note-grey: #f1f3f5; --note-grey-line: #b4bac1;
   --note-none: var(--panel); --note-none-line: var(--line);
   --note-ink: #1b1f24;
-  /* text on a sticky: the notes are paper-coloured in both themes, so it's always dark */
-  --sticky-ink: #1f232a;
+  /* text on a sticky: dark on paper in the light theme, light on a dark tint in the dark one. A large pale block on a
+     dark screen is the brightest thing on it, so in the dark a note is a tint, not paper. */
+  --sticky-ink: #1f232a; --sticky-link: #1d5fae; --sticky-link-soft: rgba(29,95,174,.12);
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --note-yellow: #e9d98f; --note-yellow-line: #c9b25a;
-  --note-blue: #b9cfee; --note-blue-line: #7fa3d6;
-  --note-green: #b7e2c4; --note-green-line: #74b78b;
-  --note-pink: #efc2d9; --note-pink-line: #c98aab;
-  --note-grey: #cfd4da; --note-grey-line: #9aa2ab;
-  --note-ink: #e6e9ec;
+  --note-yellow: #453a1c; --note-yellow-line: #7a652e;
+  --note-blue: #1f3350; --note-blue-line: #3f659b;
+  --note-green: #1d3b2b; --note-green-line: #3d7a57;
+  --note-pink: #482339; --note-pink-line: #8a4a6c;
+  --note-grey: #30353c; --note-grey-line: #59616b;
+  --note-ink: #e6e9ec; --sticky-ink: #eceef0; --sticky-link: #8fbcf0; --sticky-link-soft: rgba(143,188,240,.16);
 } }
 :root[data-theme="dark"] {
-  --note-yellow: #e9d98f; --note-yellow-line: #c9b25a;
-  --note-blue: #b9cfee; --note-blue-line: #7fa3d6;
-  --note-green: #b7e2c4; --note-green-line: #74b78b;
-  --note-pink: #efc2d9; --note-pink-line: #c98aab;
-  --note-grey: #cfd4da; --note-grey-line: #9aa2ab;
-  --note-ink: #e6e9ec;
+  --note-yellow: #453a1c; --note-yellow-line: #7a652e;
+  --note-blue: #1f3350; --note-blue-line: #3f659b;
+  --note-green: #1d3b2b; --note-green-line: #3d7a57;
+  --note-pink: #482339; --note-pink-line: #8a4a6c;
+  --note-grey: #30353c; --note-grey-line: #59616b;
+  --note-ink: #e6e9ec; --sticky-ink: #eceef0; --sticky-link: #8fbcf0; --sticky-link-soft: rgba(143,188,240,.16);
 }
 
 /* ---------- the text ---------- */
@@ -114,8 +115,8 @@
   display: flex; flex-direction: column; }
 /* the text scrolls inside a note that's been sized by hand; the colour row and corner handle stay outside it */
 .cnote:not([data-color="none"]) { --note-ink: var(--sticky-ink); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 6px 18px rgba(0,0,0,.16); }
-.cnote:not([data-color="none"]) .note-prose a { color: #1d5fae; }
-.cnote:not([data-color="none"]) .note-prose a[href^="#cistem:"] { background: rgba(29,95,174,.12); }
+.cnote:not([data-color="none"]) .note-prose a { color: var(--sticky-link); }
+.cnote:not([data-color="none"]) .note-prose a[href^="#cistem:"] { background: var(--sticky-link-soft); }
 .cnote > .note-editor { flex: 1; min-height: 0; overflow: hidden; }
 .cnote.editing > .note-editor { overflow: auto; }
 .cnote[data-color="blue"] { background: var(--note-blue); border-color: var(--note-blue-line); }
