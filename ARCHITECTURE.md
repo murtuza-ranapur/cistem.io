@@ -149,6 +149,11 @@ src/ui/SheetPanel.tsx   the sheet itself, on Base UI's drawer (the only use of t
 
 Tests: `features/app/phone-sheets.feature`.
 
+The details sheet and the bottom bar take turns. With something selected, "Details" is the first button on the bar;
+while the sheet is up the bar is away (`#bar.away`), and the sheet's head carries duplicate and delete in its place
+(`SheetActions` in `src/ui/Inspector.tsx`, which runs the same actions the bar does). Letting go of the selection puts
+the sheet away and brings the bar back.
+
 ## Menus and the projects list on a phone
 
 A menu (`src/ui/Menu.tsx`) is one list of items whoever opens it. On a wide screen `MenuHost` shows it as a small

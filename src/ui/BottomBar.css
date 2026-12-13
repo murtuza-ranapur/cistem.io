@@ -43,3 +43,9 @@
 #barTray .sb-swatches{display:flex;flex-wrap:wrap;gap:3px;width:auto}
 #barTray .sb-swatch{width:28px;height:28px}
 #barTray .sb-swatch:not(.sb-custom){background:var(--sw)}        /* and it keeps its colour once tapped (a touch leaves hover on) */
+
+/* the first thing on the bar when something is selected: open its details */
+.bar-btn.primary{background:var(--fg);color:var(--panel)}
+/* away while the details sheet is up */
+#bar,.float-fit{transition:transform 220ms var(--ease),opacity 180ms var(--ease)}
+#bar.away,.float-fit.away{transform:translateY(140%);opacity:0;pointer-events:none}

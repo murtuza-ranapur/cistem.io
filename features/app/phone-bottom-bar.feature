@@ -34,12 +34,12 @@ Feature: The bar at the bottom of a phone
 
     Scenario: A shape's actions take the place of the floating toolbar
       When I tap "Orders"
-      Then the bar offers "Colour, Fill, Line, Text, Look, Label, Duplicate, Delete, More"
+      Then the bar offers "Details, Colour, Fill, Line, Text, Look, Label, Duplicate, Delete, More"
       And the style toolbar is not on the screen
 
     Scenario: A line's actions
       When I tap the line "reads"
-      Then the bar offers "Colour, Line, Ends, Route, Text, Look, Label, Duplicate, Delete, More"
+      Then the bar offers "Details, Colour, Line, Ends, Route, Text, Look, Label, Duplicate, Delete, More"
 
     Scenario: Selecting does not open the details panel by itself
       When I tap "Orders"
@@ -88,10 +88,16 @@ Feature: The bar at the bottom of a phone
       And I type " service" and press Enter
       Then I see the shape "Orders service"
 
-    Scenario: The details panel is under More
+    Scenario: Details is the first thing on the bar, one tap away
       Given I tap "Orders"
-      When I tap "More" on the bar and choose "Details panel"
+      Then the first thing on the bar is "Details"
+      When I tap "Details" on the bar
       Then the details panel is showing
+
+    Scenario: With nothing more to offer, there is no More
+      Given I start a new "System" diagram from the projects
+      When I tap the component "Clients"
+      Then the bar offers "Details, Duplicate, Delete"
 
   Rule: A wide screen has no bottom bar
 

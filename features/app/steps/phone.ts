@@ -152,9 +152,23 @@ Then('no sheet is open', async function (this: AppWorld) { await sheet(this).wai
 Then('the sheet reaches the bottom of the screen', async function (this: AppWorld) { const b = (await sheet(this).boundingBox())!; assert.ok(Math.abs(b.y + b.height - PHONE.height) <= 1, `the sheet ends at ${b.y + b.height}`); });
 Then('the sheet covers less than half the screen', async function (this: AppWorld) { await still(this); const b = (await sheet(this).boundingBox())!; assert.ok(b.y > PHONE.height / 2 && b.y < PHONE.height - 150, `the sheet starts at ${Math.round(b.y)}`); });
 Then('the sheet fills the screen', async function (this: AppWorld) { await still(this); const b = (await sheet(this).boundingBox())!; assert.ok(b.y <= 2, `the sheet starts at ${Math.round(b.y)}`); });
-Then('the bottom bar is on top of the sheet', async function (this: AppWorld) {
-  const bar = (await rect(this, '#bar'))!;
-  assert.ok(await this.page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#bar'), [bar.x + 30, bar.y + bar.height / 2]), 'the sheet covers the bottom bar');
+Then('the bottom bar is away', async function (this: AppWorld) {
+  await this.page.waitForFunction(() => { const b = document.getElementById('bar')!; return b.getBoundingClientRect().top >= innerHeight - 1 || getComputedStyle(b).opacity === '0'; });
+});
+Then('the bottom bar is back', async function (this: AppWorld) {
+  await this.page.waitForFunction(() => { const b = document.getElementById('bar')!.getBoundingClientRect(); return getComputedStyle(document.getElementById('bar')!).opacity === '1' && b.bottom < innerHeight && b.bottom > innerHeight - 40; });
+});
+When('I tap an empty part of the canvas', async function (this: AppWorld) { await this.page.touchscreen.tap(380, 120); await this.settle(); });
+When('I tap {string} in the sheet\'s head', async function (this: AppWorld, label: string) { await sheet(this).locator(`.sheet-head [aria-label="${label}"]`).tap(); await this.settle(); });
+Then('the sheet has one {string} button, with no fill', async function (this: AppWorld, label: string) {
+  const all = sheet(this).locator(`button[aria-label="${label}"]:visible`);
+  assert.equal(await all.count(), 1);
+  assert.equal(await all.evaluate(e => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)');
+});
+Then('the first thing on the bar is {string}', async function (this: AppWorld, label: string) { assert.equal(await this.page.locator('#bar .bar-label').first().textContent(), label); });
+When('I tap the component {string}', async function (this: AppWorld, name: string) {
+  const b = (await this.page.locator('[data-node]', { hasText: name }).first().boundingBox())!;
+  await this.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await this.settle();
 });
 Then('{string} is above the sheet', async function (this: AppWorld, label: string) {
   await this.steadyView(); await still(this);
@@ -252,3 +266,4 @@ Then('a small menu pops up beside them, and no sheet is open', async function (t
   const m = (await rect(this, '.ctx.popmenu'))!; assert.ok(m.width < 300, `the menu is ${m.width} px wide`);
   assert.equal(await sheet(this).count(), 0);
 });
+Then('I do not see the shape {string}', async function (this: AppWorld, label: string) { await this.page.waitForFunction(l => ![...document.querySelectorAll('#stage text, #stage .label')].some(e => e.textContent === l), label); });
