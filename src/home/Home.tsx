@@ -3,6 +3,7 @@
  * a first visit (sign up, or try it without an account), signed in (open my diagrams), and no account but
  * diagrams kept in this browser (continue with them).
  */
+import { Logo } from '../ui/Logo';
 import { useEffect, useMemo, useRef } from 'react';
 import { useCloud, signIn } from '../store/cloud';
 import { signOutHere } from '../store/projects';
@@ -97,6 +98,7 @@ export function Home() {
         <div className="hm-shoot" aria-hidden="true" />
         <Moon at={moon} />
         <div className="hm-brand">
+          <Logo onDark className="hm-mark" />
           <h1>cistem<span>.dev</span></h1>
           <p>System design that shows where it breaks.</p>
           <p className="sub">Draw system, sequence and class diagrams, then see how much traffic the design can take.</p>
@@ -122,7 +124,7 @@ export function Home() {
       </section>
       <footer className="hm-foot">
         <div className="row">
-          <b>cistem<span>.dev</span></b>
+          <b><Logo bold onDark />cistem<span>.dev</span></b>
           <nav aria-label="More">
             <a href={`${REPO}#mcp-server`} target="_blank" rel="noreferrer">Use with Claude</a>
             <a href={REPO} target="_blank" rel="noreferrer">GitHub</a>
