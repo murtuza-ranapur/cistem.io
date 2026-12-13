@@ -20,10 +20,12 @@ export interface SheetProps {
   onClose(): void;
   rests?: number[];
   modal?: boolean;
+  /** Buttons for its head, before the close button. */
+  actions?: ReactNode;
   children: ReactNode;
 }
 
-export default function SheetPanel({ id, label, open, onClose, rests, modal = false, children }: SheetProps) {
+export default function SheetPanel({ id, label, open, onClose, rests, modal = false, actions, children }: SheetProps) {
   const [rest, setRest] = useState<Drawer.Root.SnapPoint | null>(rests?.[0] ?? null);
   useEffect(() => { if (open) setRest(rests?.[0] ?? null); }, [open]);    // eslint-disable-line react-hooks/exhaustive-deps
   // a sheet the canvas is still used behind: once it has settled, tell the view how much of the canvas it covers
@@ -46,6 +48,7 @@ export default function SheetPanel({ id, label, open, onClose, rests, modal = fa
             <div className="sheet-head">
               <span className="sheet-grab" aria-hidden="true" />
               <Drawer.Title className="sheet-title">{label}</Drawer.Title>
+              {actions}{actions && <span className="sheet-rule" aria-hidden="true" />}
               <Drawer.Close className="icon sheet-close" aria-label="Close">×</Drawer.Close>
             </div>
             <Drawer.Content className="sheet-body">{children}</Drawer.Content>

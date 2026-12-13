@@ -15,7 +15,7 @@ import { mostUsed, setPaletteOpen, usePalette } from '../palette/store';
 import { fitView } from '../store/commands';
 import { useEditor } from '../store/editor';
 import { useLoadView } from '../store/loadView';
-import { togglePanel } from '../store/ui';
+import { setPanelMode, useUi } from '../store/ui';
 import { panBy, setChrome, toScreen } from '../store/viewport';
 import { styleGroups } from '../styles/fields';
 import { Icon } from './Icon';
@@ -31,13 +31,15 @@ export function BottomBar() {
     setChrome(top + 12, innerHeight - under + 12);
     return () => setChrome(0, 0);
   }, []);
+  const away = useUi(s => s.panelOpen);
   return (
     <>
-      {!selected && <Verdict />}
-      <button type="button" id="fitBtn" className="float-fit" aria-label="Fit to view" title="Fit to view" onClick={() => fitView()}>
+      {!selected && !away && <Verdict />}
+      <button type="button" id="fitBtn" className={'float-fit' + (away ? ' away' : '')} aria-label="Fit to view" title="Fit to view" onClick={() => fitView()}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
       </button>
-      <nav id="bar" ref={bar} aria-label={selected ? 'What is selected' : 'Add to the diagram'}>
+      {/* while the details sheet is up the bar is away: the sheet has the whole bottom of the screen, and its own delete */}
+      <nav id="bar" ref={bar} className={away ? 'away' : undefined} inert={away} aria-label={selected ? 'What is selected' : 'Add to the diagram'}>
         {/* keyed by kind: each kind of diagram brings its own hooks */}
         {selected ? <ForSelection key={kind} /> : <ToAdd key={kind} />}
       </nav>
@@ -53,9 +55,11 @@ function Verdict() {
   return v && <span id="barVerdict" className={'float-verdict verdict ' + v.status} title={v.title}><span className="dot" /><span>{v.text}</span>{v.detail && <span className="lat">{v.detail}</span>}</span>;
 }
 
-function Button({ id, label, icon, on, danger, run }: { id: string; label: string; icon: ReactNode; on?: boolean; danger?: boolean; run(el: HTMLElement): void }) {
+const dots = <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg>;
+
+function Button({ id, label, icon, on, danger, primary, run }: { id: string; label: string; icon: ReactNode; on?: boolean; danger?: boolean; primary?: boolean; run(el: HTMLElement): void }) {
   return (
-    <button type="button" className={'bar-btn' + (on ? ' on' : '') + (danger ? ' danger' : '')} data-bar={id} aria-pressed={on} onClick={e => run(e.currentTarget)}>
+    <button type="button" className={'bar-btn' + (on ? ' on' : '') + (danger ? ' danger' : '') + (primary ? ' primary' : '')} data-bar={id} aria-pressed={on} onClick={e => run(e.currentTarget)}>
       <span className="bar-ic">{icon}</span><span className="bar-label">{label}</span>
     </button>
   );
@@ -105,6 +109,7 @@ function ForSelection() {
   }, [open]);    // eslint-disable-line react-hooks/exhaustive-deps
   const remove = actions.find(a => a.id === 'delete'), arrange = actions.filter(a => a.group === 'arrange');
   const tools: Tool[] = bar?.tools ?? [];
+  const hasDetails = m.panelFor(useEditor(s => s.selection));
   return (
     <>
       {open && bar && (
@@ -117,6 +122,7 @@ function ForSelection() {
           ))}
         </div>
       )}
+      {hasDetails && <Button id="details" label="Details" primary icon={<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 12.5h8M8 16h5" /></svg>} run={() => setPanelMode('pinned')} />}
       {bar && groups.map(g => {
         // its picture: what the selection has now, from the first of its actions that isn't one more colour
         const mine = actions.filter(a => a.group === g.id), first = (g.id === 'colour' ? undefined : mine.find(a => a.field?.type !== 'color')) ?? mine[0] as Action;
@@ -125,11 +131,9 @@ function ForSelection() {
       {tools.map(t => <Button key={t.id} id={t.id} label={t.label} icon={t.icon} run={() => { setOpen(null); t.run(); }} />)}
       <Button id="duplicate" label="Duplicate" icon={<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>} run={() => m.duplicate()} />
       <Button id="delete" label="Delete" danger icon={<Icon name="ic-trash" />} run={() => (remove && bar ? bar.run(remove) : m.remove())} />
-      <Button id="more" label="More" icon={<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg>}
-        run={el => openMenu(el, 'More', [
-          ...arrange.map(a => ({ label: a.label, id: 'b-' + a.id, run: () => bar!.run(a) })),
-          { label: 'Details panel', id: 'b-details', sep: arrange.length > 0, run: togglePanel },
-        ])} />
+      {/* one more thing to do is a button of its own; several go under More */}
+      {arrange.length === 1 && <Button id={arrange[0].id} label={arrange[0].label} icon={dots} run={() => bar!.run(arrange[0])} />}
+      {arrange.length > 1 && <Button id="more" label="More" icon={dots} run={el => openMenu(el, 'More', arrange.map(a => ({ label: a.label, id: 'b-' + a.id, run: () => bar!.run(a) })))} />}
     </>
   );
 }

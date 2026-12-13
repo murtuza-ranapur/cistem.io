@@ -4,9 +4,9 @@
  */
 .sheet-back{position:fixed;inset:0;z-index:30;background:#000;opacity:calc(.32*(1 - var(--drawer-swipe-progress,0)));transition:opacity 280ms var(--ease)}
 .sheet-back[data-starting-style],.sheet-back[data-ending-style]{opacity:0}
-/* a sheet the canvas is used behind comes up behind the floating bottom bar, which stays in reach; one that dims the screen covers it */
+/* a sheet the canvas is used behind has the bottom of the screen to itself (the bottom bar goes away while it is up); one that dims the screen covers everything */
 .sheet-view{position:fixed;inset:0;z-index:8;display:flex;align-items:flex-end;pointer-events:none}
-.sheet-view:not(.modal) .sheet{padding-bottom:calc(var(--over-bar) + 8px)}
+.sheet-view:not(.modal) .sheet{padding-bottom:var(--safe-b)}
 .sheet-view.modal{z-index:31}
 .sheet{pointer-events:auto;box-sizing:border-box;width:100%;max-height:86%;display:flex;flex-direction:column;background:var(--panel);color:var(--fg);
   border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -6px 28px -10px rgba(16,24,40,.28);outline:none;
@@ -19,6 +19,13 @@
 .sheet-grab{position:absolute;left:50%;top:7px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line)}
 .sheet-title{margin:0;flex:1;font:600 14px var(--font)}
 .sheet-close{width:var(--tap);height:var(--tap);font-size:22px;line-height:1;color:var(--muted)}
+/* what can be done to the thing the sheet is about: plain icons beside the close button */
+.sheet-act{width:var(--tap);height:var(--tap);border:0;color:var(--muted);background:transparent}
+.sheet-act svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sheet-act.danger,.sheet-act.danger:hover{border:0;background:transparent;color:var(--crit)}
+.sheet-rule{width:1px;height:22px;background:var(--line)}
+/* ...so the panel inside doesn't need its own delete */
+#inspector.sheet .head>.icon.danger{display:none}
 .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 
 /* what goes in them keeps its own look, without its own frame */
