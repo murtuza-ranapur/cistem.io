@@ -267,3 +267,17 @@ Then('a small menu pops up beside them, and no sheet is open', async function (t
   assert.equal(await sheet(this).count(), 0);
 });
 Then('I do not see the shape {string}', async function (this: AppWorld, label: string) { await this.page.waitForFunction(l => ![...document.querySelectorAll('#stage text, #stage .label')].some(e => e.textContent === l), label); });
+
+// ---- the load switch ----
+Then('the load chip reads {string}', async function (this: AppWorld, text: string) { await this.page.locator('#barLens', { hasText: text }).waitFor(); });
+Then('there is no load chip', async function (this: AppWorld) { await this.settle(); assert.equal(await this.page.locator('#barLens').count(), 0); });
+When('I tap the load chip', async function (this: AppWorld) { await this.page.locator('#barLens').tap(); await this.settle(); });
+When('I tap the verdict', async function (this: AppWorld) { await this.page.locator('#barVerdict').tap(); await sheet(this).locator('[role=menu]').waitFor(); await still(this); });
+Then("the bar's verdict starts with {string}", async function (this: AppWorld, text: string) {
+  await this.page.waitForFunction(want => document.querySelector('#barVerdict')?.textContent?.startsWith(want), text);
+});
+Then('the load chip floats above the bar on the left and is at least {int} px tall', async function (this: AppWorld, size: number) {
+  const c = (await rect(this, '#barLens'))!, bar = (await rect(this, '#bar'))!;
+  assert.ok(c.height >= size, `the chip is ${c.height} px tall`);
+  assert.ok(c.y + c.height < bar.y, 'the chip is not above the bar'); assert.ok(c.x < 40, `the chip starts ${c.x} px in`);
+});

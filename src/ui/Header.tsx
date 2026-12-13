@@ -6,7 +6,7 @@ import { goHome, useRoute } from '../home/route';
 import { useLoadView } from '../store/loadView';
 import { copyImage } from '../store/imageExport';
 import { useEffect, useRef, useState } from 'react';
-import { useEditor, changeMeta, undo, redo } from '../store/editor';
+import { useEditor, editor, changeMeta, undo, redo } from '../store/editor';
 import { useHistory } from '../store/history';
 import * as history from '../store/history';
 import { useCloud, saveNow, signIn, type SyncStatus } from '../store/cloud';
@@ -129,11 +129,14 @@ function MoreButton() {
     if (minutes > 0) startTimer(minutes * 60e3);
   };
   const share = () => { if (!user) { signIn(); return; } useUi.setState({ shareOpen: {} }); };
+  // what the open diagram can switch on (the system's load); read when the menu opens
+  const lens = () => diagram(editor().open.kind).lens;
   const items = (): MenuItem[] => [
     ...(viewOnly ? [{ label: 'Make a copy (this one is view only)', id: 'm-copy', run: () => void copyView() }] : []),
     { label: 'Fit to view', id: 'm-fit', run: () => fitView() },
     { label: 'Auto-organise', id: 'm-organise', run: organise },
     { label: 'Details panel', id: 'm-panel', checked: panelOpen, run: togglePanel },
+    ...(lens() ? [{ label: lens()!.show, id: 'm-lens', checked: lens()!.on(), run: lens()!.toggle }] : []),
     { label: 'Share', id: 'm-share', sep: true, run: share },
     { label: 'Copy as image', id: 'm-image', run: () => void copyImage() },
     { label: 'Export or import', id: 'm-io', run: () => useUi.setState({ ioOpen: 'export' }) },

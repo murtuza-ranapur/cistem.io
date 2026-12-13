@@ -7,7 +7,7 @@ import type { DiagramModule } from '../types';
 import { Canvas, requestRename } from './Canvas';
 import { usePalette, RAIL_ORDER } from './Rail';
 import { Panel } from './panel/Panel';
-import { SystemTools, LoadButton } from './HeaderItems';
+import { SystemTools, LoadButton, loadLens } from './HeaderItems';
 import { loadOn, toggleLoadView } from '../../store/loadView';
 import { addContainer, addNode, duplicateSelection, nudge, organise, removeSelection, selectAll, toggleAllDetail, toggleDetail } from './actions';
 import { copy, paste } from './clipboard';
@@ -47,6 +47,7 @@ export const system: DiagramModule<'system'> = {
   barTools: ['service', 'db', 'queue', 'cache'],
   HeaderInfo: LoadButton,
   Tools: SystemTools,
+  lens: loadLens,
   panelFor: sel => sel?.type === 'node' || sel?.type === 'edge' || sel?.type === 'container',
   verdict(doc) {
     if (!loadOn()) return null;

@@ -27,6 +27,10 @@
 .float-verdict{position:fixed;z-index:8;left:var(--float);bottom:calc(var(--over-bar) + 12px);max-width:calc(100% - 2 * var(--float) - 56px);height:34px;box-sizing:border-box;
   padding:0 12px;border:1px solid var(--line);border-radius:17px;background:var(--panel);box-shadow:var(--float-shadow);font-size:12.5px;white-space:nowrap;overflow:hidden}
 .float-verdict.ok,.float-verdict.warn,.float-verdict.crit,.float-verdict.none{background:var(--panel)}     /* a chip, not the header's tinted badge */
+/* as a button (a diagram with a lens: tap for more) it is a finger tall; switched off, it is a quiet chip that switches it on */
+button.float-verdict{height:var(--tap);border-radius:22px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;color:var(--fg);font-family:inherit;cursor:pointer}
+button.float-verdict.lens-off{color:var(--muted);font-weight:500;padding-left:11px}
+button.float-verdict.lens-off svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .float-fit{position:fixed;z-index:8;right:var(--float);bottom:calc(var(--over-bar) + 12px);width:var(--tap);height:var(--tap);border:1px solid var(--line);border-radius:50%;
   background:var(--panel);box-shadow:var(--float-shadow);color:var(--fg);display:grid;place-items:center;cursor:pointer}
 .float-fit svg{width:20px;height:20px}
