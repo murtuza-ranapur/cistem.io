@@ -92,7 +92,7 @@ export function diagramMenu(d: DiagramInfo, p: ProjectInfo): MenuItem[] {
   ];
 }
 
-const isActive = (d: DiagramInfo, p: ProjectInfo) => openProject()?.id === p.id && tabs().active === d.id;
+const isActive = (d: DiagramInfo, p: ProjectInfo) => openProject()?.id === p.id && openProject()?.scope !== 'view' && tabs().active === d.id;
 /** Ask for a new title for the diagram that is open. */
 export async function askRenameOpenDiagram() {
   const title = await promptDialog({ title: 'Rename diagram', label: 'Title', value: editor().meta.title, confirm: 'Rename' });

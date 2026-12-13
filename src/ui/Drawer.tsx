@@ -80,9 +80,11 @@ function Leftovers() {
 function ProjectList() {
   const { items, error } = useProjectList();
   const openId = useTabs(s => s.project?.id);
+  // a project you are only shown (a shared link) is not one of yours, even if the ids match
+  const viewing = useTabs(s => s.project?.scope === 'view');
   if (error) return <p className="empty">Couldn’t load projects: {error}</p>;
   if (!items) return null;
-  return <>{items.map(p => <ProjectRow key={p.id} p={p} isOpen={p.id === openId} />)}</>;
+  return <>{items.map(p => <ProjectRow key={p.id} p={p} isOpen={p.id === openId && !viewing} />)}</>;
 }
 
 function ProjectRow({ p, isOpen }: { p: ProjectInfo; isOpen: boolean }) {
