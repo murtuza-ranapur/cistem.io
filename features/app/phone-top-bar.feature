@@ -1,8 +1,8 @@
 Feature: The top of the screen on a phone
   On a narrow screen the canvas has the whole screen. There is no bar across the top: the diagram's
   title is a chip floating at the top left, and undo, redo and "more" are a pill at the top right.
-  The title lists the diagrams, in place of the row of tabs; everything else in the toolbar is
-  under "more". On a wide screen nothing changes.
+  The title opens the projects and their diagrams, in place of the row of tabs (see "Projects on a
+  phone"); everything else in the toolbar is under "more". On a wide screen nothing changes.
 
   Rule: The canvas has the whole screen, and the top floats over it
 
@@ -23,28 +23,6 @@ Feature: The top of the screen on a phone
 
     Scenario: The shapes palette starts closed, out of the way
       Then the shapes palette is closed
-
-  Rule: The title lists the diagrams
-
-    Background:
-      Given I am on a phone
-      And a free-form diagram with "Orders" and "Ledger" joined by a line "reads"
-
-    Scenario: Switch to another open diagram and back
-      When I tap the title and choose "Untitled system"
-      Then the title reads "Untitled system"
-      When I tap the title and choose "Style"
-      Then the title reads "Style"
-      And I see the shape "Orders"
-
-    Scenario: Start a new diagram from the title
-      When I tap the title and choose "New diagram", then "Sequence"
-      Then the title reads "Untitled sequence"
-
-    Scenario: Rename the diagram from the title
-      When I tap the title and choose "Rename…"
-      And I answer "Checkout"
-      Then the title reads "Checkout"
 
   Rule: The rest of the toolbar is under "more"
 

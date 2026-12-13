@@ -11,7 +11,7 @@ import { useHistory } from '../store/history';
 import * as history from '../store/history';
 import { useCloud, saveNow, signIn, type SyncStatus } from '../store/cloud';
 import { useUi, togglePanel } from '../store/ui';
-import { useTabs, activate, canClose, closeTab, newTab } from '../store/tabs';
+import { useTabs } from '../store/tabs';
 import { openDrawer, signOutHere, copyView } from '../store/projects';
 import { fitView, organise } from '../store/commands';
 import { diagram } from '../diagrams';
@@ -20,7 +20,6 @@ import { useDismiss } from './hooks';
 import { Logo } from './Logo';
 import { openMenu, type MenuItem } from './Menu';
 import { promptDialog } from './Dialogs';
-import { NEW_ITEMS } from './TabBar';
 import { TimerButton } from '../timer/Timer';
 import { startTimer, stopTimer, useTimer } from '../timer/store';
 
@@ -104,29 +103,14 @@ function TitleInput() {
   );
 }
 
-/** On a narrow screen, the title: a chip floating over the canvas. Tap it for the open diagrams, a new one, or to rename or close this one. */
+/** On a narrow screen, the title: a chip floating over the canvas. Tap it for the projects and their diagrams. */
 function TitleButton() {
   const title = useEditor(s => s.meta.title);
   const kind = useEditor(s => s.open.kind);
-  const { list, active, project } = useTabs();
-  const readonly = project?.scope === 'view';
-  const rename = async () => {
-    const t = await promptDialog({ title: 'Rename diagram', label: 'Title', value: title, confirm: 'Rename' });
-    if (t?.trim()) changeMeta(m => { m.title = t.trim(); });
-  };
-  const items = (): MenuItem[] => [
-    ...list.map(t => ({ label: t.title || 'Untitled', id: 'd-' + t.key, checked: t.key === active, run: () => void activate(t.key) })),
-    ...(readonly ? [] : [
-      { label: 'New diagram', id: 'd-new', sep: true, items: () => NEW_ITEMS.map(it => ({ label: it.title, id: 'd-new-' + it.kind, run: () => void newTab(it.kind) })) },
-      { label: 'Rename…', id: 'd-rename', run: () => void rename() },
-    ]),
-    { label: 'Close this diagram', id: 'd-close', disabled: !canClose(), run: () => void closeTab(active) },
-    { label: 'All projects…', id: 'd-projects', sep: true, run: openDrawer },
-    { label: 'Home page', id: 'd-home', run: goHome },
-  ];
+  const open = useUi(s => s.drawerOpen);
   return (
-    <button type="button" id="titleBtn" className="title-btn" aria-haspopup="menu" aria-label={`${title}, ${diagram(kind).label} diagram. Switch diagram`}
-      onClick={e => openMenu(e.currentTarget, 'Diagrams', items())}>
+    <button type="button" id="titleBtn" className="title-btn" aria-haspopup="dialog" aria-expanded={open} aria-label={`${title}, ${diagram(kind).label} diagram. Projects and diagrams`}
+      onClick={openDrawer}>
       <Logo bold /><span className="tb-text">{title}</span>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </button>
@@ -156,6 +140,7 @@ function MoreButton() {
     timerOn ? { label: 'Stop the timer', id: 'm-timer', run: stopTimer } : { label: 'Start a timer…', id: 'm-timer', run: () => void timer() },
     { label: `Save now (${text})`, id: 'm-save', sep: true, disabled: !(status === 'dirty' || status === 'error'), run: () => void saveNow() },
     user ? { label: `Sign out ${user.login}`, id: 'm-signout', run: () => void signOutHere() } : { label: 'Sign in with GitHub', id: 'm-signin', run: signIn },
+    { label: 'Home page', id: 'm-home', sep: true, run: goHome },
   ];
   return (
     <button type="button" id="moreBtn" className="icon" aria-haspopup="menu" aria-label="More" title="More" onClick={e => openMenu(e.currentTarget, 'More', items())}>

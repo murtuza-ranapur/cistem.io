@@ -148,3 +148,12 @@ src/ui/SheetPanel.tsx   the sheet itself, on Base UI's drawer (the only use of t
 - Base UI is about 30 KB gzipped. It is a separate file that a wide screen never downloads.
 
 Tests: `features/app/phone-sheets.feature`.
+
+## Menus and the projects list on a phone
+
+A menu (`src/ui/Menu.tsx`) is one list of items whoever opens it. On a wide screen `MenuHost` shows it as a small
+pop-up; on a narrow one it shows the same items in a sheet from the bottom. Nothing that calls `openMenu` knows which.
+
+The projects list (`src/ui/Drawer.tsx`) is the same: a panel from the left on a wide screen, a sheet on a narrow one,
+opened there by the title chip. As a sheet it closes once a diagram, a project or a set of dots is picked, so only one
+sheet is ever in the way. The narrow rules for both are in `src/ui/Drawer.css`.

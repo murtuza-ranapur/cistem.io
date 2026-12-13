@@ -13,12 +13,12 @@ Feature: The bar at the bottom of a phone
       Then the bar offers "Line, Text, Sticky, Rectangle"
 
     Scenario: A diagram with a verdict shows it on the bar
-      When I tap the title and choose "New diagram", then "Sequence"
+      When I start a new "Sequence" diagram from the projects
       Then the bar reads "Sequence"
 
     Scenario: A drawing or a class diagram has no verdict, and no count in its place
       Then the bar has no verdict
-      When I tap the title and choose "New diagram", then "Class"
+      When I start a new "Class" diagram from the projects
       Then the bar has no verdict
 
     Scenario: Add opens the palette
