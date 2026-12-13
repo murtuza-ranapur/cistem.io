@@ -2,12 +2,27 @@
  * What every kind of diagram provides. The app shell (header, tabs, panel, keyboard, clipboard, right-click
  * menu) talks to the open diagram only through this, so adding a kind means adding one folder.
  */
+import type { MenuItem } from '../ui/Menu';
 import type { ComponentType, ReactNode } from 'react';
 import type { Action } from '../actions/action';
 import type { DiagramKind, DiagramFile, SequenceFile, ClassFile, FreeformFile } from '../domain/document';
 import type { DocOf, Meta, Selection } from '../store/editor';
 import type { Box, Point } from '../store/viewport';
 import type { PaletteSection } from '../palette/types';
+
+/** See DiagramModule.lens. */
+export interface Lens {
+  /** What it is called, as a heading: "Load". */
+  label: string;
+  /** What switching it on and off is called: "Show load", "Hide load". */
+  show: string; hide: string;
+  /** Whether it is on: as a hook, and read once. */
+  useOn(): boolean;
+  on(): boolean;
+  toggle(): void;
+  /** What else it offers while on, e.g. where the load is set. */
+  more?(): MenuItem[];
+}
 
 export interface Verdict { status: 'ok' | 'warn' | 'crit' | 'none'; text: string; detail?: string; /** a tooltip with more */ title?: string; /** extra classes for the badge */ className?: string }
 
@@ -39,6 +54,11 @@ export interface DiagramModule<K extends DiagramKind = DiagramKind> {
   panelFor(sel: Selection | null): boolean;
   /** The header's status line. */
   verdict(doc: DocOf<K>): Verdict | null;
+  /**
+   * A way of looking at the diagram that can be switched on and off: the system's load model. With it off there is no
+   * verdict. A wide screen has its own button for it (Tools); a narrow one builds its switch from this.
+   */
+  lens?: Lens;
 
   /** Everything drawn, for fit-to-view. */
   bounds(doc: DocOf<K>): Box | null;

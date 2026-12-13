@@ -154,6 +154,11 @@ while the sheet is up the bar is away (`#bar.away`), and the sheet's head carrie
 (`SheetActions` in `src/ui/Inspector.tsx`, which runs the same actions the bar does). Letting go of the selection puts
 the sheet away and brings the bar back.
 
+A diagram can have a **lens**: a way of looking at it that switches on and off (`lens` in `src/diagrams/types.ts`; the
+system's load model is the only one). A wide screen has its own toolbar button for it. A narrow screen builds the
+switch from the lens: the chip above the bottom bar on the left is "Show load" when it is off and the verdict when it
+is on, and the top "more" menu has the same switch as a ticked row. A new lens needs no new phone code.
+
 ## Menus and the projects list on a phone
 
 A menu (`src/ui/Menu.tsx`) is one list of items whoever opens it. On a wide screen `MenuHost` shows it as a small

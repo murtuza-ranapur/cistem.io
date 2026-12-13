@@ -14,7 +14,6 @@ import { use as addFromPalette, useSections } from '../palette/Palette';
 import { mostUsed, setPaletteOpen, usePalette } from '../palette/store';
 import { fitView } from '../store/commands';
 import { useEditor } from '../store/editor';
-import { useLoadView } from '../store/loadView';
 import { setPanelMode, useUi } from '../store/ui';
 import { panBy, setChrome, toScreen } from '../store/viewport';
 import { styleGroups } from '../styles/fields';
@@ -48,11 +47,34 @@ export function BottomBar() {
 }
 
 /** How the diagram is doing, for a diagram that has a verdict: a chip floating just above the bar. */
+/**
+ * Just above the bar, on the left: how the diagram is doing. Where that depends on a lens (the system's load), the
+ * same spot is its switch: off, a quiet chip that turns it on; on, the verdict, which opens what the lens offers.
+ */
 function Verdict() {
   const open = useEditor(s => s.open);
-  useLoadView(s => s.on);   // the system verdict follows the load switch
+  const m = diagram(open.kind);
+  return m.lens ? <LensChip key={open.kind} /> : <Plain />;
+}
+function Plain() {
+  const open = useEditor(s => s.open);
   const v = diagram(open.kind).verdict(open.doc as never);
   return v && <span id="barVerdict" className={'float-verdict verdict ' + v.status} title={v.title}><span className="dot" /><span>{v.text}</span>{v.detail && <span className="lat">{v.detail}</span>}</span>;
+}
+function LensChip() {
+  const open = useEditor(s => s.open);
+  const m = diagram(open.kind), lens = m.lens!;
+  const on = lens.useOn();
+  const v = m.verdict(open.doc as never);
+  if (!on || !v) return (
+    <button type="button" id="barLens" className="float-verdict lens-off" aria-pressed={false} onClick={lens.toggle}><Icon name="ic-gauge" /><span>{lens.show}</span></button>
+  );
+  const menu = (el: HTMLElement) => openMenu(el, lens.label, [...(lens.more?.() ?? []), { label: lens.hide, id: 'l-hide', sep: true, run: lens.toggle }]);
+  return (
+    <button type="button" id="barVerdict" className={'float-verdict verdict ' + v.status} title={v.title} aria-haspopup="menu" onClick={e => menu(e.currentTarget)}>
+      <span className="dot" /><span>{v.text}</span>{v.detail && <span className="lat">{v.detail}</span>}
+    </button>
+  );
 }
 
 const dots = <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg>;
