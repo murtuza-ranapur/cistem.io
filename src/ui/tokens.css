@@ -3,6 +3,12 @@
  * (Colours, fonts and the shadow are older and live at the top of style.css.)
  */
 :root{
+  /* the brand, from the logo */
+  --brand:#4F46E5;                                   /* primary indigo */
+  --brand-deep:#0F112E;                              /* the deep dark: the peaks, and text that anchors */
+  --brand-soft:#EEF2FF; --brand-soft-ink:#3730A3;    /* a soft highlight or badge, and the text on it */
+  --brand-light:#818CF8; --brand-pale:#C7D2FE;       /* the indigo as it is drawn on a dark surface */
+
   --tap:44px;                                        /* the smallest thing a finger is asked to hit */
   --float:12px;                                      /* how far a floating piece sits from the screen's edge */
   --chip-h:48px;                                     /* the title chip and the undo pill at the top */

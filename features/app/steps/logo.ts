@@ -16,14 +16,13 @@ Then('the header shows the cistem.dev mark', async function (this: AppWorld) {
   const b = await this.page.locator('#homeBtn .logo-mark').boundingBox(); assert.ok(b && b.width >= 16 && b.height >= 16, 'no mark in the header');
 });
 Then("the mark's arcs are drawn in the logo's own colours", async function (this: AppWorld) { assert.match(await arcsFill(this), /^url\(/, 'the arcs have lost their gradient'); });
-Then("the mark's arcs are a shade of white", async function (this: AppWorld) {
-  const [r, g, b] = (await arcsFill(this)).match(/\d+/g)!.map(Number);
-  assert.ok(r > 225 && g > 225 && b > 225, `the arcs are rgb(${r}, ${g}, ${b})`);
+Then("the mark's arcs are the lighter indigo", async function (this: AppWorld) { assert.equal(await arcsFill(this), 'rgb(129, 140, 248)'); });
+Then("the mark's peaks are not the deep navy", async function (this: AppWorld) {
+  const fill = await this.page.locator('#homeBtn .logo-mark .lm-shade').evaluate(el => getComputedStyle(el).fill);
+  assert.equal(fill, 'rgb(79, 70, 229)', 'the peaks would sink into a dark header');
 });
 Then("the page's icon is the mark on a rounded tile", async function (this: AppWorld) {
   const svg = await icon(this);
   assert.match(svg, /<rect class="tile"[^>]*rx="\d+"/, 'no rounded tile'); assert.match(svg, /class="lm-arcs"/, 'no mark');
 });
-Then('the icon has a light tile by day and a dark tile at night', async function (this: AppWorld) {
-  assert.match(await icon(this), /\.tile\{fill:#F7F0FA\}@media \(prefers-color-scheme:dark\)\{\.tile\{fill:#24102A\}/);
-});
+Then("the icon's tile is the brand's deep navy", async function (this: AppWorld) { assert.match(await icon(this), /\.tile\{fill:#0F112E\}/); });
