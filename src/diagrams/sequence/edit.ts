@@ -1,12 +1,12 @@
 /** Editing text in place on the drawing: a message label, a note, a block's guard, or a lifeline's name. */
 import { SEQ, textW, slugId, type SeqDoc } from '../../domain/seq';
-import { change, editor } from '../../store/editor';
-import { docOf } from '../shared';
+import { editor } from '../../store/editor';
 import { geometry } from './geometry';
 import { useSeqUi, type Editing } from './state';
 import { renameId } from './actions';
+import { seqDoc, changeSeq } from './lens';
 
-const seq = () => docOf('sequence');
+const seq = () => seqDoc();
 /** World → position within the stage (the canvas fills it). */
 function place(x: number, y: number, w: number): Pick<Editing, 'x' | 'y' | 'w'> {
   const v = editor().view;
@@ -50,10 +50,10 @@ export function commitEdit(value: string) {
     if (!p || !v || v === p.name) return;
     // a lifeline still carrying its placeholder id takes one from its new name
     if (/^participant-\d+$/.test(p.id)) { renameId(p.id, slugId(v, seq().participants.filter(x => x !== p).map(x => x.id)), v); return; }
-    change('sequence', d => { const q = d.participants.find(x => x.id === e.id); if (q) q.name = v; });
+    changeSeq(d => { const q = d.participants.find(x => x.id === e.id); if (q) q.name = v; });
     return;
   }
-  change('sequence', d => setText(d, e.id, v));
+  changeSeq(d => setText(d, e.id, v));
 }
 function setText(d: SeqDoc, id: string, v: string) {
   const r = d.rows.find(x => x.id === id); if (!r) return;

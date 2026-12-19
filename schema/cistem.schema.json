@@ -577,176 +577,29 @@
     },
     "sequenceModel": {
       "type": "object",
+      "description": "A sequence diagram is a canvas of the sequence kind, as the core model saves it. Its lifelines are shapes of the kind participant; its steps are messages (lines), notes and blocks, in the order of the list. A block holds its steps: they have it as their parent.",
       "required": [
-        "participants",
-        "rows"
+        "formatVersion",
+        "kind",
+        "shapes"
       ],
-      "additionalProperties": false,
       "properties": {
-        "participants": {
+        "formatVersion": {
+          "type": "integer"
+        },
+        "kind": {
+          "const": "sequence"
+        },
+        "id": {
+          "type": "string"
+        },
+        "shapes": {
           "type": "array",
           "items": {
             "type": "object",
             "required": [
               "id",
-              "name"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[A-Za-z_$][\\w.$-]*$"
-              },
-              "name": {
-                "type": "string"
-              },
-              "type": {
-                "type": "string",
-                "description": "A component type key, or actor"
-              },
-              "ref": {
-                "type": "string",
-                "description": "Id of the linked component in the system diagram this sequence uses"
-              },
-              "notes": {
-                "$ref": "#/$defs/noteText"
-              }
-            }
-          }
-        },
-        "rows": {
-          "type": "array",
-          "items": {
-            "oneOf": [
-              {
-                "type": "object",
-                "required": [
-                  "t",
-                  "id",
-                  "from",
-                  "to",
-                  "label",
-                  "style"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "t": {
-                    "const": "msg"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "from": {
-                    "type": "string"
-                  },
-                  "to": {
-                    "type": "string"
-                  },
-                  "label": {
-                    "type": "string"
-                  },
-                  "style": {
-                    "enum": [
-                      "sync",
-                      "async",
-                      "reply"
-                    ]
-                  }
-                }
-              },
-              {
-                "type": "object",
-                "required": [
-                  "t",
-                  "id",
-                  "over",
-                  "text"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "t": {
-                    "const": "note"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "over": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "minItems": 1
-                  },
-                  "text": {
-                    "type": "string"
-                  }
-                }
-              },
-              {
-                "type": "object",
-                "required": [
-                  "t",
-                  "id",
-                  "kind",
-                  "guard"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "t": {
-                    "const": "open"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "kind": {
-                    "enum": [
-                      "alt",
-                      "opt",
-                      "loop",
-                      "par"
-                    ]
-                  },
-                  "guard": {
-                    "type": "string"
-                  }
-                }
-              },
-              {
-                "type": "object",
-                "required": [
-                  "t",
-                  "id",
-                  "guard"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "t": {
-                    "const": "else"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "guard": {
-                    "type": "string"
-                  }
-                }
-              },
-              {
-                "type": "object",
-                "required": [
-                  "t",
-                  "id"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "t": {
-                    "const": "close"
-                  },
-                  "id": {
-                    "type": "string"
-                  }
-                }
-              }
+              "definition"
             ]
           }
         },

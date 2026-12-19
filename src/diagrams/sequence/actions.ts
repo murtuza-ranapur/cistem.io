@@ -1,15 +1,15 @@
 /** Every change to a sequence diagram: adding lifelines, messages, notes and blocks, moving and removing them. */
 import { balanced, blockEnd, rowId, slugId, BLOCK_KINDS, SEQ, type BlockKind, type MsgStyle, type Participant, type Row, type SeqDoc } from '../../domain/seq';
-import { change, editor, select, selectOne, setView, type Selection } from '../../store/editor';
+import { editor, select, selectOne, setView, type Selection } from '../../store/editor';
 import { getSurface } from '../../store/viewport';
 import { hint } from '../../store/ui';
-import { docOf } from '../shared';
 import { geometry } from './geometry';
 import { useSeqUi } from './state';
 import { startEdit, startEditPart } from './edit';
 import { nodeOf, openLinkedSystem } from './linked';
+import { seqDoc, changeSeq } from './lens';
 
-const seq = () => docOf('sequence');
+const seq = () => seqDoc();
 const sel = (): Selection | null => editor().selection;
 /** Selected rows (row selection only). */
 const selectedRows = (): string[] => (sel()?.type === 'row' ? sel()!.ids : []);
@@ -35,14 +35,14 @@ export function addParticipant(name?: string, index?: number): Participant {
   const nm = name ?? `Participant ${ps.length + 1}`;
   const p: Participant = { id: slugId(nm, ps.map(x => x.id)), name: nm };
   const s = sel(), at = index ?? (s?.type === 'part' ? ps.findIndex(x => x.id === s.ids[0]) + 1 : ps.length);
-  change('sequence', d => { d.participants.splice(index !== undefined ? Math.min(index, d.participants.length) : at || d.participants.length, 0, p); });
+  changeSeq(d => { d.participants.splice(index !== undefined ? Math.min(index, d.participants.length) : at || d.participants.length, 0, p); });
   selectOne('part', p.id);
   requestAnimationFrame(() => { revealX(geometry(seq()).colX[p.id]); startEditPart(p.id); });
   return p;
 }
 /** Move lifeline `pid` to index `to`. */
 export function moveParticipant(pid: string, to: number) {
-  change('sequence', d => {
+  changeSeq(d => {
     const i = d.participants.findIndex(p => p.id === pid);
     if (i < 0 || to === i || to < 0 || to >= d.participants.length) return;
     const [p] = d.participants.splice(i, 1); d.participants.splice(to, 0, p);
@@ -56,7 +56,7 @@ export function renameId(old: string, id: string, name?: string): boolean {
     hint(ps.some(x => x.id === id) ? `"${id}" is taken` : 'Ids are letters, digits, - _ . (no spaces)', 2000);
     return false;
   }
-  change('sequence', d => {
+  changeSeq(d => {
     const p = d.participants.find(x => x.id === old); if (!p) return;
     p.id = id; if (name) p.name = name;
     for (const r of d.rows) {
@@ -70,7 +70,7 @@ export function renameId(old: string, id: string, name?: string): boolean {
 /** Link every unlinked lifeline to the component with its name (or id). */
 export function linkByName() {
   const sys = openLinkedSystem(); if (!sys) return;
-  change('sequence', d => {
+  changeSeq(d => {
     for (const p of d.participants) {
       if (nodeOf(p, sys)) continue;
       const n = sys.doc.nodes.find(x => x.name.toLowerCase() === p.name.toLowerCase() || x.name.toLowerCase() === p.id.toLowerCase());
@@ -84,7 +84,7 @@ export function linkByName() {
 /** Insert a message at row index `at`, select it and start typing its label. */
 export function insertMessage(from: string, to: string, at: number, style: MsgStyle) {
   const r: Row = { t: 'msg', id: rowId(), from, to, label: '', style: from === to ? 'sync' : style };
-  change('sequence', d => { d.rows.splice(at, 0, r); });
+  changeSeq(d => { d.rows.splice(at, 0, r); });
   selectOne('row', r.id);
   requestAnimationFrame(() => startEdit(r.id));
 }
@@ -96,7 +96,7 @@ export function moveRows(id: string, span: number, to: number) {
   if (at === from) return;
   next.splice(Math.max(0, Math.min(at, next.length)), 0, ...chunk);
   if (!balanced(next)) { hint("Can't move it there: it would break up a block", 1800); return; }
-  change('sequence', d => { d.rows = next as typeof d.rows; });
+  changeSeq(d => { d.rows = next as typeof d.rows; });
 }
 /** The selected rows as a range of indexes (a selected block header takes its whole block). */
 function selectedRange(): [number, number] | null {
@@ -116,7 +116,7 @@ export function wrapInBlock(kind: BlockKind) {
   const next = seq().rows.slice();
   if (range) { next.splice(range[1] + 1, 0, close); next.splice(range[0], 0, open); } else next.push(open, close);
   if (!balanced(next)) { hint('Select whole messages or blocks to wrap — a block can\'t start inside another and end outside it', 2600); return; }
-  change('sequence', d => { d.rows = next as typeof d.rows; });
+  changeSeq(d => { d.rows = next as typeof d.rows; });
   selectOne('row', open.id);
   requestAnimationFrame(() => startEdit(open.id));
 }
@@ -134,7 +134,7 @@ export function addNote() {
     if (r.t === 'msg') over = r.from === r.to ? [r.from] : [r.from, r.to];
   }
   const n: Row = { t: 'note', id: rowId(), over, text: '' };
-  change('sequence', dd => { dd.rows.splice(at, 0, n); });
+  changeSeq(dd => { dd.rows.splice(at, 0, n); });
   selectOne('row', n.id);
   requestAnimationFrame(() => startEdit(n.id));
 }
@@ -142,7 +142,7 @@ export function addNote() {
 export function addReply(callId: string) {
   const rows = seq().rows, i = rows.findIndex(x => x.id === callId), r = rows[i]; if (r?.t !== 'msg') return;
   const rep: Row = { t: 'msg', id: rowId(), from: r.to, to: r.from, label: '', style: 'reply' };
-  change('sequence', d => { d.rows.splice(i + 1, 0, rep); });
+  changeSeq(d => { d.rows.splice(i + 1, 0, rep); });
   selectOne('row', rep.id);
   requestAnimationFrame(() => startEdit(rep.id));
 }
@@ -152,13 +152,13 @@ function unwrapped(rows: Row[], openIndex: number): Row[] {
   return rows.filter((x, k) => k !== openIndex && k !== e && !(k > openIndex && k < e && x.t === 'else' && depthOf(rows, k) === depth));
 }
 export function unwrap(openId: string) {
-  change('sequence', d => { const i = d.rows.findIndex(x => x.id === openId); if (i >= 0) d.rows = unwrapped(d.rows as Row[], i) as typeof d.rows; });
+  changeSeq(d => { const i = d.rows.findIndex(x => x.id === openId); if (i >= 0) d.rows = unwrapped(d.rows as Row[], i) as typeof d.rows; });
   select(null);
 }
 export function addBranch(openId: string) {
-  change('sequence', d => { const i = d.rows.findIndex(x => x.id === openId); if (i >= 0) d.rows.splice(blockEnd(d.rows as Row[], i), 0, { t: 'else', id: rowId(), guard: '' }); });
+  changeSeq(d => { const i = d.rows.findIndex(x => x.id === openId); if (i >= 0) d.rows.splice(blockEnd(d.rows as Row[], i), 0, { t: 'else', id: rowId(), guard: '' }); });
 }
-export const removeRow = (id: string) => change('sequence', d => { d.rows = d.rows.filter(x => x.id !== id); });
+export const removeRow = (id: string) => changeSeq(d => { d.rows = d.rows.filter(x => x.id !== id); });
 
 // ---------- commands (Delete, ⌘D, ⌘A) ----------
 
@@ -168,7 +168,7 @@ export function removeSelection() {
   if (s.type === 'part') {
     const pid = s.ids[0];
     const n = seq().rows.filter(r => r.t === 'msg' && (r.from === pid || r.to === pid)).length;
-    change('sequence', d => {
+    changeSeq(d => {
       d.participants = d.participants.filter(p => p.id !== pid);
       d.rows = d.rows
         .filter(r => !(r.t === 'msg' && (r.from === pid || r.to === pid)))
@@ -177,7 +177,7 @@ export function removeSelection() {
     });
     if (n) hint(`Removed with its ${n} message${n === 1 ? '' : 's'}`, 1600);
   } else if (s.type === 'row') {
-    change('sequence', d => {
+    changeSeq(d => {
       let next = d.rows.slice() as Row[];
       for (const id of s.ids) {
         const i = next.findIndex(r => r.id === id), r = next[i]; if (!r) continue;
@@ -195,7 +195,7 @@ export function duplicateSelection() {
   const rows = seq().rows, i = rows.findIndex(r => r.id === id), r = rows[i];
   if (r?.t !== 'msg' && r?.t !== 'note') return;
   const copy = { ...structuredClone(r), id: rowId() } as Row;
-  change('sequence', d => { d.rows.splice(i + 1, 0, copy); });
+  changeSeq(d => { d.rows.splice(i + 1, 0, copy); });
   selectOne('row', copy.id);
 }
 /** ⌘A: every message and note. */
@@ -215,7 +215,7 @@ export function seqTool(name: string) {
   if (name !== 'sync' && name !== 'async' && name !== 'reply') return;
   useSeqUi.setState({ tool: name });
   const id = selectedRows()[0], r = id ? seq().rows.find(x => x.id === id) : undefined;
-  if (r?.t === 'msg' && r.style !== name) change('sequence', d => { const m = d.rows.find(x => x.id === id); if (m?.t === 'msg') m.style = name; });
+  if (r?.t === 'msg' && r.style !== name) changeSeq(d => { const m = d.rows.find(x => x.id === id); if (m?.t === 'msg') m.style = name; });
   else hint(`Drag from one lifeline to another to draw a${name === 'async' ? 'n async message' : name === 'reply' ? ' reply' : ' call'}`, 2000);
 }
 
@@ -235,7 +235,7 @@ export function pinSticky(note: { id: string; x: number; y: number; w: number; t
   let at = 0;
   for (const r of g.rows) if (r.y + r.h / 2 <= note.y) at = r.i + 1;
   const n: Row = { t: 'note', id: rowId(), over: [col.id], text: plainText(note.text) };
-  change('sequence', dd => {
+  changeSeq(dd => {
     dd.rows.splice(Math.min(at, dd.rows.length), 0, n);
     const doc = dd as { notes?: { id: string }[] };
     doc.notes = doc.notes?.filter(x => x.id !== note.id);

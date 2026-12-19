@@ -1,6 +1,6 @@
 /** `@` links in notes: what can be linked in the open diagram, and what clicking a link does. */
 import type { Doc } from '../domain/model';
-import type { SeqDoc } from '../domain/seq';
+import { seqOf } from '../kinds/sequence/merge';
 import { typeDef } from '../domain/model';
 import { editor, selectOne, type SelectionType } from '../store/editor';
 import { revealSelection } from '../store/commands';
@@ -18,7 +18,7 @@ export function linkTargets(): LinkTarget[] {
         ...d.containers.map(c => ({ kind: 'container', id: c.id, name: c.name || c.id, sub: 'Environment' })),
       ];
     }
-    case 'sequence': return (open.doc as SeqDoc).participants.map(p => ({ kind: 'part', id: p.id, name: p.name || p.id, sub: 'Lifeline' }));
+    case 'sequence': return seqOf(open.doc).participants.map(p => ({ kind: 'part', id: p.id, name: p.name || p.id, sub: 'Lifeline' }));
     case 'class': return open.doc.shapes.filter(s => s.label).map(s => ({ kind: 'shape', id: s.id, name: s.label!, sub: s.definition === 'class-box' ? String(s.properties?.kind ?? 'class') : 'Shape' }));
     case 'freeform': return open.doc.shapes.filter(s => s.label).map(s => ({ kind: 'shape', id: s.id, name: s.label!, sub: 'Shape' }));
   }

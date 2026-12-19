@@ -126,16 +126,20 @@ console.log('seq tests passed');
 import { readFileSync } from 'node:fs';
 import Ajv from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
-import { seqToFile, readAny } from '../src/domain/document';
+import { seqToFile, sequenceCanvas, readAny } from '../src/domain/document';
 {
   const schema = JSON.parse(readFileSync(new URL('../schema/cistem.schema.json', import.meta.url), 'utf8'));
   const ajv = new Ajv({ allErrors: true, strict: false }); addFormats(ajv);
   const validate = ajv.compile(schema);
-  const f = seqToFile(fromPath, { title: 'flow' });
+  const f = seqToFile(sequenceCanvas(fromPath), { title: 'flow' });
   assert.ok(validate(f), JSON.stringify(validate.errors, null, 1));
   const back = readAny(JSON.parse(JSON.stringify(f)));
   assert.equal(back.kind, 'sequence');
-  assert.ok(!validate({ ...f, model: { nodes: [], edges: [] } }), 'a sequence needs participants and rows');
+  assert.ok(!validate({ ...f, model: { nodes: [], edges: [] } }), 'a sequence is a canvas: it needs shapes');
+  // a file from before the canvas still opens, as the same sequence
+  const old = readAny({ version: 4, kind: 'sequence', meta: { title: 'old' }, model: { participants: fromPath.participants, rows: fromPath.rows }, layout: {} });
+  assert.ok(old.kind === 'sequence' && back.kind === 'sequence');
+  if (old.kind === 'sequence' && back.kind === 'sequence') assert.deepEqual(old.seq.shapes.map(x => [x.id, x.definition]), back.seq.shapes.map(x => [x.id, x.definition]));
   console.log('seq schema ok');
 }
 

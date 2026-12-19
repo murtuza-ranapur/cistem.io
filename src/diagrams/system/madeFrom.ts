@@ -2,7 +2,7 @@
 import { TYPES, isSource, type Node } from '../../domain/model';
 import { sequenceFromPath } from '../../domain/seq';
 import { fromTables, fromAvro } from '../../domain/cls';
-import { seqToFile, classCanvas, clsToFile } from '../../domain/document';
+import { seqToFile, sequenceCanvas, classCanvas, clsToFile } from '../../domain/document';
 import { editor } from '../../store/editor';
 import { newTab, tabs, usesFor } from '../../store/tabs';
 import { hint } from '../../store/ui';
@@ -19,7 +19,7 @@ function sequenceFrom(start: Node) {
   const asyncKinds = new Set(Object.keys(TYPES).filter(k => TYPES[k].behaviour === 'async'));
   const seq = sequenceFromPath(sysDoc(), start.id, asyncKinds, usesFor(tabs().active) ?? undefined);
   if (!seq.rows.length) { hint(`${start.name} doesn't call anything yet`, 2000); return; }
-  void newTab('sequence', seqToFile(seq, { title: `${start.name} flow` }));
+  void newTab('sequence', seqToFile(sequenceCanvas(seq), { title: `${start.name} flow` }));
 }
 
 function openClasses(doc: ReturnType<typeof fromTables>, title: string) {

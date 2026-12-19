@@ -3,19 +3,20 @@
  * drag from one lifeline to another to insert a message where you let go, drag a message (or a block's tab)
  * up or down to move it, drag a lifeline's head sideways to reorder. Empty canvas pans.
  */
-import { change, editor, select, selectOne, setView, toggleSelected } from '../../store/editor';
+import { editor, select, selectOne, setView, toggleSelected } from '../../store/editor';
 import * as history from '../../store/history';
 import { SEQ, HEAD_MIN, HEAD_MAX } from '../../domain/seq';
 import { toWorld } from '../../store/viewport';
 import { hint } from '../../store/ui';
-import { docOf, useDoubleTap } from '../shared';
+import { useDoubleTap } from '../shared';
 import { geometry, indexAt, nearestLife } from './geometry';
 import { seqUi, setDrag, type Drag } from './state';
 import { insertMessage, moveParticipant, moveRows, nameOf, spanOf, addParticipant } from './actions';
 import { startEdit, startEditPart } from './edit';
+import { seqDoc, changeSeq } from './lens';
 
 type PointerEv = React.PointerEvent<SVGSVGElement>;
-const seq = () => docOf('sequence');
+const seq = () => seqDoc();
 const data = (t: Element, attr: string) => (t.closest(`[data-${attr}]`) as SVGElement | null)?.getAttribute(`data-${attr}`) ?? null;
 
 let lastGrip = { id: '', t: 0 };
@@ -45,7 +46,7 @@ export function useSeqGestures() {
     const grip = data(t, 'head-resize');
     if (grip) {
       const now = Date.now();
-      if (lastGrip.id === grip && now - lastGrip.t < 350) { lastGrip = { id: '', t: 0 }; change('sequence', d => { const x = d.participants.find(q => q.id === grip); if (x) delete x.width; }); setDrag(null); return; }
+      if (lastGrip.id === grip && now - lastGrip.t < 350) { lastGrip = { id: '', t: 0 }; changeSeq(d => { const x = d.participants.find(q => q.id === grip); if (x) delete x.width; }); setDrag(null); return; }
       lastGrip = { id: grip, t: now };
       const i = seq().participants.findIndex(x => x.id === grip);
       setDrag({ t: 'hresize', pid: grip, x0: p.x, w0: geometry(seq()).cols[i]?.w ?? SEQ.headW, moved: false }); return;
@@ -104,7 +105,7 @@ export function useSeqGestures() {
           if (!d.moved && Math.abs(p.x - d.x0) < 3 / k) return null;
           if (!d.moved) history.begin();
           const width = Math.min(HEAD_MAX, Math.max(HEAD_MIN, Math.round((d.w0 + (p.x - d.x0) * 2) / 8) * 8));
-          change('sequence', dd => { const x = dd.participants.find(q => q.id === d.pid); if (x) x.width = width; });
+          changeSeq(dd => { const x = dd.participants.find(q => q.id === d.pid); if (x) x.width = width; });
           return d.moved ? null : { ...d, moved: true };
         }
         case 'nedge': {
@@ -118,7 +119,7 @@ export function useSeqGestures() {
           const over = ids.slice(lo, hi + 1);
           if (over.join() !== r.over.join() || r.pos) {
             if (!d.moved) history.begin();
-            change('sequence', dd => { const x = dd.rows.find(q => q.id === d.rowId); if (x?.t === 'note') { x.over = over; delete x.pos; } });
+            changeSeq(dd => { const x = dd.rows.find(q => q.id === d.rowId); if (x?.t === 'note') { x.over = over; delete x.pos; } });
           }
           return d.moved ? null : { ...d, moved: true };
         }
@@ -145,7 +146,7 @@ export function useSeqGestures() {
       case 'move': {
         if (!d.moved) { if (doubleTap('row:' + d.rowId, ev)) startEdit(d.rowId); return; }
         history.transaction(() => {
-          if (d.shift) change('sequence', dd => { const x = dd.rows.find(q => q.id === d.rowId); if (x?.t === 'note') x.over = shiftedOver(x.over, d.shift!); });
+          if (d.shift) changeSeq(dd => { const x = dd.rows.find(q => q.id === d.rowId); if (x?.t === 'note') x.over = shiftedOver(x.over, d.shift!); });
           moveRows(d.rowId, d.span, d.at);   // does nothing when it stays put
           return true;
         });

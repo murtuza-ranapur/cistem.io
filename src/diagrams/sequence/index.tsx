@@ -1,5 +1,7 @@
 /** Sequence diagrams: who calls whom, in order. Lifelines can link to a system diagram's components for timings. */
-import { blankSeq, timing, type SeqDoc } from '../../domain/seq';
+import { timing, type SeqDoc } from '../../domain/seq';
+import { emptyCanvas } from '../../core/model';
+import { seqOf } from '../../kinds/sequence/merge';
 import { seqToFile } from '../../domain/document';
 import { animate } from '../../lib/browser';
 import { fmtMs } from '../../lib/format';
@@ -14,6 +16,7 @@ import { linkedSystem, nodeOf } from './linked';
 import { duplicateSelection, removeSelection, selectAll } from './actions';
 import { copySequence, pasteSequence } from './clipboard';
 import { seqKeydown } from './keys';
+import { seqDoc } from './lens';
 
 /** The header: end-to-end time from the capacity model, coloured by the worst linked component. */
 function verdict(d: SeqDoc): Verdict {
@@ -36,7 +39,7 @@ function fit(animated: boolean) {
   const svg = getSurface(); if (!svg) return;
   const r = svg.getBoundingClientRect(); if (!r.width) return;
   // top to bottom, only the part nothing floats over (a narrow screen's title and bottom bar)
-  const clear = clearBox(), b = seqBounds(editor().open.doc as SeqDoc);
+  const clear = clearBox(), b = seqBounds(seqDoc());
   const k = Math.min(1, Math.max(0.4, Math.min((r.width - 60) / b.w, (clear.h - 40) / b.h)));
   const target = { k, x: Math.max(20, (r.width - b.w * k) / 2), y: clear.y + 14 }, from = editor().view;
   animate(animated ? 220 : 0, t => setView({ k: from.k + (target.k - from.k) * t, x: from.x + (target.x - from.x) * t, y: from.y + (target.y - from.y) * t }));
@@ -44,14 +47,15 @@ function fit(animated: boolean) {
 
 export const sequence: DiagramModule<'sequence'> = {
   kind: 'sequence', label: 'sequence', untitled: 'Untitled sequence',
-  blank: blankSeq,
+  blank: () => ({ ...emptyCanvas('canvas-' + Math.random().toString(36).slice(2, 10), 'sequence') }),
   toFile: (doc, meta) => seqToFile(doc, meta),
   Canvas: SeqCanvas,
   usePalette,
   Panel: SeqPanel,
   panelFor: sel => !!sel,
-  verdict,
-  bounds: seqBounds,
+  // the header and fit-to-view think in rows and lifelines: they read the canvas as a sequence
+  verdict: d => verdict(seqOf(d)),
+  bounds: d => seqBounds(seqOf(d)),
   fit,
   selectionAt: target => {
     const head = target.closest('[data-head]')?.getAttribute('data-head');
