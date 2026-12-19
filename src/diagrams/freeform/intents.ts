@@ -15,7 +15,7 @@ import { hint } from '../../store/ui';
 import { docOf } from '../shared';
 import { groupOf, isWholeGroup, selectGroupOf, selectedShapes, setBends, startLabel, stopLabel } from './actions';
 import { drawFrom, isFrame, moveBend, moveEnd, moveShapes, resizeShape, selectionBox } from './drags';
-import { connectableAt, findShape } from './model';
+import { connectableAt, findShape, isArranged } from './model';
 import type { Handle } from './ShapeView';
 import { pointer, useFreeUi } from './ui';
 
@@ -61,6 +61,9 @@ export const freeformIntents: Intents<FreeHit> = {
   drag(p, hit) {
     const one = single(), t = p.target;
     const resize = on(t, 'resize'), port = on(t, 'port'), end = on(t, 'end'), bend = on(t, 'bend'), add = on(t, 'bend-add');
+    // what its kind places (a lifeline, a message) is not dragged to another spot: where it is drawn follows from the order
+    const doc = docOf('freeform');
+    if ((one && isArranged(doc, one) && (resize || end || bend !== undefined || add !== undefined)) || (!port && hit.id && isArranged(doc, hit.id))) return null;
     if (resize && one) return resizeShape(p, one, resize as Handle);
     if (port) { const [from, side] = port.split(':') as [string, Surface]; return drawFrom(from, side); }
     if (end && one) return moveEnd(one, end as LineEnd);

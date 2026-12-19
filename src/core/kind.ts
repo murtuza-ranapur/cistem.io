@@ -9,7 +9,7 @@
  *
  * Free-form is the kind with no adapters.
  */
-import type { Definitions, PropertyDefinition, Shape, ShapeDefinition } from './model';
+import type { Box, Canvas, Definitions, Point, PropertyDefinition, Shape, ShapeDefinition, Size } from './model';
 import { brokenSchema, type Capabilities, type Catalogue, type KindRule } from './properties';
 import { Refused } from './edits';
 
@@ -54,6 +54,20 @@ export interface CanvasKind<Behaviour = unknown> {
   adapters: Adapter<Behaviour>[];
   /** Rules only this kind has: on a class canvas, no two classes share a name. */
   rules?: KindRule[];
+  /**
+   * Where its shapes are drawn, when that is worked out and not stored. A sequence stores the order of its steps;
+   * where a lifeline or a message is drawn follows from the order. A shape it does not place is drawn where it is
+   * stored, like any shape on a free-form canvas.
+   */
+  arrange?(canvas: Canvas): Arranged;
+}
+
+/** Where a kind draws the shapes it places: a box for each shape, and the points each line passes through. */
+export interface Arranged {
+  boxes: Map<string, Box>;
+  lines: Map<string, Point[]>;
+  /** How much room the arrangement takes, from 0, 0. */
+  size: Size;
 }
 
 /**
