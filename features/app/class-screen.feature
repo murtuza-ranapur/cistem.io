@@ -79,6 +79,15 @@ Feature: The class diagram screen
       And I add the method "cancel(reason: String)"
       Then the class "Order" reads "Order | - total: Money | + cancel(reason: String)"
 
+    Scenario: A member whose type is another class on the canvas stands out, for as long as that class is there
+      Given I press the key "1" and type "Money"
+      And I press the key "1" and type "Order"
+      When I add the field "- total: Money"
+      Then the type of "total" in "Order" is marked as a class
+      When I select "Money"
+      And I press Delete
+      Then the type of "total" in "Order" is not marked as a class
+
   Rule: A class diagram saved before it was a canvas still opens, and is saved as a canvas from then on
 
     Scenario: An older file

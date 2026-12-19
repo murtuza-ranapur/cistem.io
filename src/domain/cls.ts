@@ -512,14 +512,6 @@ export function layoutCls(d: ClassDoc, only?: Set<string>): Record<string, { x: 
   return out;
 }
 
-/** Point where the segment from the centre of rect `a` toward point `p` leaves `a`. */
-export function clipRect(a: { x: number; y: number; w: number; h: number }, p: { x: number; y: number }) {
-  const cx = a.x + a.w / 2, cy = a.y + a.h / 2, dx = p.x - cx, dy = p.y - cy;
-  if (!dx && !dy) return { x: cx, y: cy };
-  const sx = dx ? (a.w / 2) / Math.abs(dx) : Infinity, sy = dy ? (a.h / 2) / Math.abs(dy) : Infinity, s = Math.min(sx, sy);
-  return { x: cx + dx * s, y: cy + dy * s };
-}
-
 /** Renaming a class renames it everywhere: relations, positions, member types. */
 export function renameClass(d: ClassDoc, from: string, to: string) {
   const c = d.classes.find(x => x.name === from); if (!c) return;
