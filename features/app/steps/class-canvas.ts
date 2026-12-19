@@ -84,3 +84,11 @@ Then('the relation is drawn with a(n) {string} at its end, and a {string} line',
   assert.equal(/Z\s*$/.test(d) ? 'triangle' : 'open-arrow', mark);
   assert.equal((await line.locator('.ff-stroke').getAttribute('stroke-dasharray')) ? 'dashed' : 'solid', dash);
 });
+
+const typeOf = (w: AppWorld, member: string, owner: string) => classGroup(w, owner).locator('.cl-mem', { hasText: member }).locator('.cl-type');
+Then('the type of {string} in {string} is marked as a class', async function (this: AppWorld, member: string, owner: string) {
+  await this.page.waitForFunction(el => el?.classList.contains('ref'), await typeOf(this, member, owner).elementHandle(), { timeout: 3000 });
+});
+Then('the type of {string} in {string} is not marked as a class', async function (this: AppWorld, member: string, owner: string) {
+  await this.page.waitForFunction(el => !!el && !el.classList.contains('ref'), await typeOf(this, member, owner).elementHandle(), { timeout: 3000 });
+});
