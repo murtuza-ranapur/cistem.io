@@ -1,0 +1,57 @@
+/**
+ * The shapes a system canvas is made of: one per component type (from shared/component-types.json, the same list
+ * the server reads), an environment, a call and a link between environments.
+ *
+ * A blueprint here says what the thing is wherever it is drawn: a Postgres has tables, a topic has partitions.
+ * How it carries load is not here. That is what the system kind adds (see ./index.ts).
+ */
+import type { PropertyDefinition, ShapeDefinition } from '../../core/model';
+import { arrow, frame, rectangle } from '../../shapes/plain';
+import { common, ends, fill, run } from '../../styles/fields';
+import types from '../../../shared/component-types.json';
+import type { Behaviour } from '../../domain/model';
+
+export const property = (name: string, type: string, defaultValue?: unknown): PropertyDefinition => ({ name, type, many: false, fields: [], ...(defaultValue !== undefined && { defaultValue }) });
+const many = (p: PropertyDefinition): PropertyDefinition => ({ ...p, many: true });
+const group = (name: string, fields: PropertyDefinition[]): PropertyDefinition => ({ name, type: 'group', many: false, fields });
+
+export interface ComponentType { label: string; group: string; behaviour: Behaviour; detail: string | null; defaults: Record<string, unknown>; fields: { key: string; type: string }[] }
+export const componentTypes = (types as unknown as { types: Record<string, ComponentType> }).types;
+
+const endpoint = group('endpoints', [property('method', 'text'), property('path', 'text'), many(group('headers', [property('k', 'text'), property('v', 'text')])), property('req', 'text'), property('res', 'text')]);
+const column = group('columns', [property('name', 'text'), property('type', 'text'), property('pk', 'yes-no'), property('nullable', 'yes-no'), property('unique', 'yes-no'), property('references', 'text'), property('default', 'text'), property('index', 'yes-no')]);
+const table = group('tables', [property('name', 'text'), many(column)]);
+/** What a type holds besides its numbers, by the `detail` its type names. */
+const DETAIL: Record<string, PropertyDefinition[]> = {
+  endpoints: [many(endpoint)],
+  tables: [many(table)],
+  topic: [property('partitions', 'number'), property('schema', 'text'), property('key', 'text'), property('cluster', 'text')],
+  message: [property('schema', 'text'), property('key', 'text'), property('fifo', 'yes-no')],
+};
+/** What a type is, beyond its detail. */
+const OWN: Record<string, PropertyDefinition[]> = { entry: [many(property('platforms', 'text'))], service: [property('variant', 'text')] };
+
+const withDefault = (p: PropertyDefinition, defaults: Record<string, unknown>): PropertyDefinition => p.name in defaults ? { ...p, defaultValue: defaults[p.name] } : p;
+const component = (id: string, t: ComponentType): ShapeDefinition => ({
+  ...rectangle, id, version: 1, name: t.label, about: `${t.label}: ${t.group}`, aliases: [], canHaveLogo: true,
+  properties: [...(OWN[id] ?? []), ...(t.detail ? DETAIL[t.detail] : [])].map(p => withDefault(p, t.defaults)),
+  style: { ...common, ...fill },
+  // what a converter may ask of it, without knowing which component it is
+  ...(t.behaviour === 'async' && { traits: ['delivers-asynchronously'] }),
+});
+
+export const components: ShapeDefinition[] = Object.entries(componentTypes).map(([id, t]) => component(id, t));
+
+/** A boundary components live in: a cloud, an account, a VPC. */
+export const environment: ShapeDefinition = {
+  ...frame, id: 'environment', version: 1, name: 'Environment', about: 'A cloud, account, VPC, region, data centre or team', aliases: ['cloud', 'account', 'vpc', 'region', 'datacentre', 'team', 'boundary'],
+  properties: [property('kind', 'text'), property('provider', 'text'), property('owner', 'text'), property('note', 'text')],
+};
+const lineOf = (id: string, name: string, about: string, properties: PropertyDefinition[]): ShapeDefinition =>
+  ({ ...arrow, id, version: 1, name, about, aliases: [], properties, style: { ...common, ...ends, ...run } });
+/** One component calling another. */
+export const call = lineOf('call', 'Call', 'One component calling another', []);
+/** How two environments reach each other: a peering, a VPN, the public internet. */
+export const link = lineOf('link', 'Link', 'How two environments reach each other', [property('type', 'text'), property('latencyMs', 'number')]);
+
+export const systemShapes: ShapeDefinition[] = [...components, environment, call, link];

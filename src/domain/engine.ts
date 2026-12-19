@@ -1,4 +1,27 @@
-import { crossingLatency, behaviourOf, isSource, isAsync, qty, edgeCalls, type Doc, type Node } from './model';
+import { crossingLatency, behaviourOf, qty, edgeCalls, type Behaviour, type Doc, type Node } from './model';
+
+/**
+ * What the load model needs to know of a component: how it behaves, and its numbers. Nothing here is about a
+ * kind of diagram, so the same sums serve a system diagram's nodes and a system canvas's shapes.
+ */
+export interface Carrier {
+  id: string; behaviour: Behaviour; container?: string | null;
+  rps?: unknown; maxRps?: unknown; instances?: unknown; rpsPerInstance?: unknown; maxOps?: unknown; hitRatio?: unknown;
+  maxQps?: unknown; replicas?: unknown; readShare?: unknown; maxThroughput?: unknown; msgPerPartition?: unknown;
+  partitions?: unknown; retentionHours?: unknown; latency?: unknown;
+}
+/** A call from one component to another, and how many times per incoming request. */
+export interface Call { id: string; from: string; to: string; calls: number }
+/** What load is worked out over. `crossing` is the latency a call picks up between two containers (either may be none). */
+export interface LoadGraph { nodes: Carrier[]; edges: Call[]; crossing(a: string | null | undefined, b: string | null | undefined): number }
+const isSource = (n: Carrier) => n.behaviour === 'source';
+const isAsync = (n: Carrier) => n.behaviour === 'async';
+const carrier = (n: Node): Carrier => ({ ...n, behaviour: behaviourOf(n) });
+const graphOf = (doc: Doc): LoadGraph => ({
+  nodes: doc.nodes.map(carrier),
+  edges: doc.edges.map(e => ({ id: e.id, from: e.from, to: e.to, calls: edgeCalls(e) })),
+  crossing: (a, b) => crossingLatency(doc, a, b),
+});
 
 export type Status = 'ok' | 'warn' | 'crit';
 export interface NodeResult { load: number; cap: number; util: number; status: Status; lat: number; cum: number;
@@ -15,6 +38,8 @@ export interface NodeResult { load: number; cap: number; util: number; status: S
 /** lat: the slowest request path; asyncLat: the slowest path after a publish (0 when there's none). */
 export interface Verdict { status: Status; node: Node | null; lat: number; asyncLat: number; converged: boolean }
 export interface Results { nodes: Record<string, NodeResult>; edges: Record<string, number>; crossings: Record<string, number>; verdict: Verdict }
+/** The same, over a LoadGraph: the worst component is named by its id. */
+export interface Carried extends Omit<Results, 'verdict'> { verdict: Omit<Verdict, 'node'> & { node: string | null } }
 
 /** Loads are capped so absurd inputs (1e300 × 1e300) stay finite instead of Infinity/NaN; Engine.MAX_LOAD mirrors it. */
 const MAX_LOAD = 1e18;
@@ -26,8 +51,8 @@ const clamp01 = (v: unknown) => Math.min(1, Math.max(0, num(v)));
  * Sustainable requests/sec a node can take before it saturates — by behaviour, not type, so a new
  * component type in shared/component-types.json needs no engine change.
  */
-export function capacity(n: Node, partitionsIn = 0): number {
-  switch (behaviourOf(n)) {
+export function capacity(n: Carrier, partitionsIn = 0): number {
+  switch (n.behaviour) {
     case 'balancer': case 'limit': return num(n.maxRps);
     // a consumer group uses one instance per partition at most
     case 'scaled': return num(n.rpsPerInstance) * (partitionsIn > 0 ? Math.min(num(n.instances), partitionsIn) : num(n.instances));
@@ -44,15 +69,15 @@ export function capacity(n: Node, partitionsIn = 0): number {
 }
 
 /** Fraction of a node's incoming load that travels down each outgoing edge. */
-export function outFactor(n: Node, outCount: number): number {
-  const b = behaviourOf(n);
+export function outFactor(n: Carrier, outCount: number): number {
+  const b = n.behaviour;
   if (b === 'cache') return 1 - clamp01(n.hitRatio);              // only misses go downstream
   if (b === 'balancer') return outCount > 0 ? 1 / outCount : 1;   // even split
   return 1;
 }
 
 /** M/M/1-style inflation: base / (1 - util), capped at 10x once saturated. */
-export function effLatency(n: Node, load: number, cap = capacity(n)): number {
+export function effLatency(n: Carrier, load: number, cap = capacity(n)): number {
   const base = num(n.latency);
   if (cap === Infinity || cap <= 0) return base;
   const u = load / cap;
@@ -61,10 +86,10 @@ export function effLatency(n: Node, load: number, cap = capacity(n)): number {
 }
 
 /** A partitioned topic: its consumers can't use more instances than it has partitions. */
-const partitioned = (n: Node) => isAsync(n) && n.msgPerPartition !== undefined && num(n.partitions) > 0;
+const partitioned = (n: Carrier) => isAsync(n) && n.msgPerPartition !== undefined && num(n.partitions) > 0;
 
 /** Fed only by topics or queues (nothing calls it directly): it pulls at its own pace. */
-export function isConsumer(doc: Doc, n: Node, byId: Record<string, Node>): boolean {
+export function isConsumer(doc: Pick<LoadGraph, 'edges'>, n: Carrier, byId: Record<string, Carrier>): boolean {
   if (isSource(n) || isAsync(n)) return false;
   const from = doc.edges.filter(e => e.to === n.id).map(e => byId[e.from]).filter(Boolean);
   return from.length > 0 && from.every(isAsync);
@@ -75,10 +100,11 @@ export function isConsumer(doc: Doc, n: Node, byId: Record<string, Node>): boole
  * partitions it reads, summed over the topics. 0 means no cap — anything with direct traffic
  * spreads that over every instance.
  */
-export function partitionsIn(doc: Doc, byId: Record<string, Node> = Object.fromEntries(doc.nodes.map(n => [n.id, n]))): Record<string, number> {
+export function partitionsIn(given: Doc | LoadGraph, known?: Record<string, Carrier>): Record<string, number> {
+  const doc = 'crossing' in given ? given : graphOf(given), byId = known ?? Object.fromEntries(doc.nodes.map(n => [n.id, n]));
   const out: Record<string, number> = {};
   doc.nodes.forEach(n => {
-    if (behaviourOf(n) !== 'scaled') { out[n.id] = 0; return; }
+    if (n.behaviour !== 'scaled') { out[n.id] = 0; return; }
     const from = doc.edges.filter(e => e.to === n.id).map(e => byId[e.from]).filter(Boolean);
     const topics = new Set(from.filter(partitioned).map(s => s.id));
     out[n.id] = from.length > 0 && from.every(partitioned) ? [...topics].reduce((a, id) => a + num(byId[id].partitions), 0) : 0;
@@ -87,6 +113,12 @@ export function partitionsIn(doc: Doc, byId: Record<string, Node> = Object.fromE
 }
 
 export function compute(doc: Doc): Results {
+  const carried = carry(graphOf(doc));
+  return { ...carried, verdict: { ...carried.verdict, node: doc.nodes.find(n => n.id === carried.verdict.node) ?? null } };
+}
+
+/** Work out load, capacity and latency over a graph of components and calls. */
+export function carry(doc: LoadGraph): Carried {
   const byId = Object.fromEntries(doc.nodes.map(n => [n.id, n]));
   const outs: Record<string, number> = {};
   doc.nodes.forEach(n => (outs[n.id] = 0));
@@ -96,7 +128,7 @@ export function compute(doc: Doc): Results {
   doc.nodes.forEach(n => { caps[n.id] = capacity(n, pin[n.id]); pull[n.id] = isConsumer(doc, n, byId); });
   // a consumer passes on only what it gets through; it doesn't queue inside (the backlog is in the topic)
   const through = (id: string, L: number) => pull[id] && L > caps[id] ? (L > 0 ? caps[id] / L : 0) : 1;
-  const latOf = (n: Node, L: number) => pull[n.id] ? num(n.latency) : effLatency(n, L, caps[n.id]);
+  const latOf = (n: Carrier, L: number) => pull[n.id] ? num(n.latency) : effLatency(n, L, caps[n.id]);
 
   // Load per node, broken down by origin: 'sync' (request-driven) or the id of the queue it was
   // consumed from. Load consumed from queue Q is never published back into Q, so a service can
@@ -117,14 +149,14 @@ export function compute(doc: Doc): Results {
       const s = byId[e.from], t = byId[e.to];
       if (!s || !t) return;
       const srcTotal = total(s.id);
-      const factor = outFactor(s, outs[s.id]) * edgeCalls(e) * through(s.id, srcTotal);
+      const factor = outFactor(s, outs[s.id]) * e.calls * through(s.id, srcTotal);
       for (const origin in bd[s.id]) {
         if (isAsync(t) && origin === t.id) continue;          // don't republish what we consumed from t
         const amount = Math.min(MAX_LOAD, bd[s.id][origin] * factor);
         const tag = isAsync(s) ? s.id : origin;                 // consuming from a queue tags the load with it
         next[t.id][tag] = Math.min(MAX_LOAD, (next[t.id][tag] ?? 0) + amount);
       }
-      const step = latOf(s, srcTotal) + crossingLatency(doc, s.container, t.container);
+      const step = latOf(s, srcTotal) + doc.crossing(s.container, t.container);
       if (isAsync(s)) {
         // delivery to a consumer starts the clock after the publish (or carries on from an earlier one)
         if (srcTotal > 0) nacum[t.id] = Math.max(nacum[t.id], Math.max(0, acum[s.id]) + step);
@@ -143,7 +175,7 @@ export function compute(doc: Doc): Results {
   doc.nodes.forEach(n => (load[n.id] = total(n.id)));
 
   const nodes: Record<string, NodeResult> = {};
-  let worst: Status = 'ok', worstNode: Node | null = null, maxLat = 0, asyncLat = 0;
+  let worst: Status = 'ok', worstNode: Carrier | null = null, maxLat = 0, asyncLat = 0;
   // retention of the topics each consumer reads (the shortest wins), in hours
   const retention = (id: string) => {
     const r = doc.edges.filter(e => e.to === id).map(e => byId[e.from]).filter(s => s && isAsync(s) && num(s.retentionHours) > 0).map(s => num(s.retentionHours));
@@ -180,9 +212,9 @@ export function compute(doc: Doc): Results {
   doc.edges.forEach(e => {
     const s = byId[e.from], t = byId[e.to]; if (!s || !t) return;
     const eligible = Object.entries(bd[s.id]).filter(([o]) => !(isAsync(t) && o === t.id)).reduce((a, [, v]) => a + v, 0);
-    edges[e.id] = eligible * outFactor(s, outs[s.id]) * edgeCalls(e) * through(s.id, total(s.id));
-    crossings[e.id] = crossingLatency(doc, s.container, t.container);
+    edges[e.id] = eligible * outFactor(s, outs[s.id]) * e.calls * through(s.id, total(s.id));
+    crossings[e.id] = doc.crossing(s.container, t.container);
   });
 
-  return { nodes, edges, crossings, verdict: { status: worst, node: worstNode, lat: maxLat, asyncLat, converged } };
+  return { nodes, edges, crossings, verdict: { status: worst, node: (worstNode as Carrier | null)?.id ?? null, lat: maxLat, asyncLat, converged } };
 }

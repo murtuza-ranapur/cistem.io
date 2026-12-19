@@ -1,0 +1,83 @@
+/**
+ * A system diagram as it is held today (src/domain/model.ts) to a system canvas of the core model, and back.
+ * Until the system screen draws from the canvas, this is how the two are kept the same; afterwards it is how an
+ * old file is opened.
+ *
+ * Nothing is dropped either way. What a component is called and where it is become the shape's label and
+ * location; its colour and border become style; everything else it holds becomes a property.
+ */
+import { FORMAT_VERSION, isLine, type Canvas, type ConnectorShape, type Shape } from '../../core/model';
+import type { CanvasNote } from '../../domain/notes';
+import type { Container, Detail, Doc, Edge, Frame, Link, Node } from '../../domain/model';
+import { adapterFor } from '../../core/kind';
+import { system } from './index';
+
+export type SystemCanvas = Canvas & { notes?: CanvasNote[] };
+
+/** Without the keys that hold nothing, so a round trip gives back the same record. */
+const kept = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null)) as T;
+const styled = <S extends Shape>(s: S): S => { if (s.style && !Object.keys(s.style).length) delete s.style; if (s.properties && !Object.keys(s.properties).length) delete s.properties; return s; };
+const lineOf = (id: string, definition: string, from: string, to: string, more: Partial<ConnectorShape>): ConnectorShape =>
+  styled(kept({ id, definition, location: { x: 0, y: 0 }, size: { width: 0, height: 0 }, start: { shape: from }, end: { shape: to }, bends: [], ...more }));
+
+/** What of a node is the shape itself; the rest are its properties. */
+const OF_THE_SHAPE = new Set(['id', 'kind', 'name', 'container', 'notes', 'logo', 'border', 'color', 'width', 'x', 'y']);
+
+export function toCanvas(doc: Doc, id: string): SystemCanvas {
+  const shapes: Shape[] = [];
+  // an environment is listed before what is inside it: the list is the drawing order
+  const listed = new Set<string>();
+  const list = (c: Container) => {
+    if (listed.has(c.id)) return;
+    listed.add(c.id);
+    const around = c.parent ? doc.containers.find(x => x.id === c.parent) : undefined;
+    if (around) list(around);
+    const f = doc.frames[c.id] ?? { x: 0, y: 0, w: 0, h: 0 };
+    shapes.push(styled(kept({
+      id: c.id, definition: 'environment', location: { x: f.x, y: f.y }, size: { width: f.w, height: f.h }, label: c.name, parent: around?.id, notes: c.notes,
+      properties: kept({ kind: c.kind, provider: c.provider, owner: c.owner, note: c.note }),
+      style: kept({ fillColor: c.color, fillMode: c.fill, lineDash: c.border }),
+    })));
+  };
+  doc.containers.forEach(list);
+  for (const n of doc.nodes) {
+    const properties: Record<string, unknown> = Object.fromEntries(Object.entries(n).filter(([k, v]) => !OF_THE_SHAPE.has(k) && v !== undefined));
+    if (doc.detail[n.id]) properties.detail = doc.detail[n.id];
+    shapes.push(styled(kept({
+      id: n.id, definition: n.kind, location: { x: n.x, y: n.y }, size: { width: n.width ?? 0, height: 0 }, label: n.name, parent: n.container ?? undefined, notes: n.notes, logo: n.logo,
+      properties, style: kept({ fillColor: n.color, lineDash: n.border }),
+    })));
+  }
+  for (const e of doc.edges) shapes.push(lineOf(e.id, 'call', e.from, e.to, {
+    label: e.label, notes: e.notes, properties: kept({ calls: e.calls, endpoints: e.endpoints, showNotes: e.showNotes }),
+    style: kept({ lineDash: e.line, lineColor: e.color, lineWidth: e.width, startMarker: e.arrows === 'both' ? 'arrow' : undefined, endMarker: e.arrows === 'none' ? 'none' : undefined }),
+  }));
+  for (const l of doc.links) shapes.push(lineOf(l.id, 'link', l.from, l.to, { properties: kept({ type: l.type, latencyMs: l.latencyMs }) }));
+  return { id, formatVersion: FORMAT_VERSION, kind: system.id, shapes, ...(doc.notes && { notes: doc.notes }) };
+}
+
+export function toDoc(canvas: SystemCanvas): Doc {
+  const what = (s: Shape) => adapterFor(system, s.definition)?.behaviour, is = (s: Shape, w: string) => { const b = what(s); return !!b && w in b; };
+  const frames: Record<string, Frame> = {}, detail: Record<string, Detail> = {};
+  const containers: Container[] = [], nodes: Node[] = [], edges: Edge[] = [], links: Link[] = [];
+  for (const s of canvas.shapes) {
+    const p = s.properties ?? {}, style = s.style ?? {};
+    if (isLine(s)) {
+      if (!s.start || !s.end) continue;
+      if (is(s, 'calls')) edges.push(kept({
+        id: s.id, from: s.start.shape, to: s.end.shape, calls: p.calls, notes: s.notes, endpoints: p.endpoints, label: s.label, showNotes: p.showNotes,
+        line: style.lineDash, color: style.lineColor, width: style.lineWidth, arrows: style.startMarker === 'arrow' ? 'both' : style.endMarker === 'none' ? 'none' : undefined,
+      }) as unknown as Edge);
+      else if (is(s, 'joins')) links.push({ id: s.id, from: s.start.shape, to: s.end.shape, type: p.type, latencyMs: p.latencyMs } as Link);
+    } else if (is(s, 'bounds')) {
+      // an environment that has not been laid out yet has no size here, and no frame there
+      if (s.size.width || s.size.height) frames[s.id] = { x: s.location.x, y: s.location.y, w: s.size.width, h: s.size.height };
+      containers.push({ ...kept({ id: s.id, kind: p.kind, name: s.label, provider: p.provider, owner: p.owner, note: p.note, notes: s.notes, color: style.fillColor, fill: style.fillMode, border: style.lineDash }), parent: s.parent ?? null } as Container);
+    } else if (is(s, 'carries')) {
+      const { detail: d, ...rest } = p;
+      if (d) detail[s.id] = d as Detail;
+      nodes.push(kept({ id: s.id, kind: s.definition, x: s.location.x, y: s.location.y, name: s.label, container: s.parent, notes: s.notes, logo: s.logo, border: style.lineDash, color: style.fillColor, width: s.size.width || undefined, ...rest }) as unknown as Node);
+    }
+  }
+  return { nodes, edges, containers, links, frames, detail, ...(canvas.notes && { notes: canvas.notes }) };
+}

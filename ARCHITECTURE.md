@@ -197,3 +197,20 @@ per shape listed. What a tile says (`name`, `about`, `aliases`), its picture (`i
 how big a new one is (`size`) are on the shape's definition. So **a new shape is two edits**: its definition in
 `src/shapes`, and its id in a category of the kinds that offer it. A category marked `hidden` is accepted on the
 canvas but has no tile (a sticky note has its own tool).
+
+### The system kind
+
+`src/kinds/system` is the system canvas, built beside the system diagram that is on screen today (which still
+draws from `src/domain/model.ts`):
+
+- `blueprints.ts`: one shape per component type in `shared/component-types.json`, an environment, a call and a link.
+  A blueprint says what the thing is anywhere (a Postgres has tables).
+- `index.ts`: the kind. Each component's adapter adds its load fields and says how it behaves (`carries: 'store'`);
+  a call `calls`, an environment `bounds`, a link `joins`.
+- `derive.ts`: load, capacity and latency, worked out from a canvas and never stored. It asks the kind what each
+  shape is there, so a shape given an adapter takes part with no change to it.
+- `convert.ts`: today's system diagram to a canvas and back, losing nothing.
+
+The sums themselves are still `src/domain/engine.ts`, which now works over a plain graph of components and calls
+(`carry`), so both the diagram and the canvas use the same code. `features/core/system-kind.feature` holds the two
+to the same answers on the example and on the fixtures the Java engine is checked against.
