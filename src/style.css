@@ -507,8 +507,8 @@ section.list h3 .spacer{flex:1}
 :root{--seq-line:#4b5563;--note-bg:#fff8db;--note-line:#e6d58a;--block-bg:rgba(255,255,255,.55)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--seq-line:#aab2bd;--note-bg:#453a1c;--note-line:#7a652e;--block-bg:rgba(26,29,33,.55)}}
 :root[data-theme="dark"]{--seq-line:#aab2bd;--note-bg:#453a1c;--note-line:#7a652e;--block-bg:rgba(26,29,33,.55)}
-#seqSvg{font-family:var(--font);position:absolute;inset:0;width:100%;height:100%;display:block;background:var(--bg);touch-action:none;outline:none;user-select:none}
-#seqSvg[hidden]{display:none}
+
+
 #app[data-kind="sequence"] #svg{visibility:hidden}
 #app[data-kind="sequence"] #railTypes,#app[data-kind="sequence"] #rail>.rail-sep,#app[data-kind="sequence"] #rail>[data-add-container],#app[data-kind="sequence"] #rail>.rail-hint{display:none}
 #app:not([data-kind="sequence"]) #railSeq{display:none}

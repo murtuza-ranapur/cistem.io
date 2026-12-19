@@ -51,9 +51,11 @@ export const sequence: CanvasKind<SequenceBehaviour> = {
   id: 'sequence',
   name: 'Sequence',
   categories: [
-    { name: 'Sequence', definitions: ['participant', 'message', 'row-note', 'block'] },
+    // offered by the sequence screen's own palette (a lifeline, a kind of message, a note, a block)
+    { name: 'Sequence', definitions: ['participant', 'message', 'row-note', 'block'], hidden: true },
     { name: 'Inside a block', definitions: ['branch'], hidden: true },
-    { name: 'Notes and text', definitions: ['sticky', 'text', 'frame'], hidden: true },
+    { name: 'Shapes', definitions: ['frame', 'text', 'arrow'] },
+    { name: 'Notes', definitions: ['sticky'], hidden: true },
   ],
   adapters: [
     { of: 'participant', behaviour: { column: true } },

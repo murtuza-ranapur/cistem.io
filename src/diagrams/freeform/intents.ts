@@ -10,6 +10,7 @@
 import { isLine, type Surface } from '../../core/model';
 import type { LineEnd } from '../../core/geometry';
 import type { Hit, Intents } from '../../input/intents';
+import type { KindHit, KindView } from './kindView';
 import { editor, makePrimary, select } from '../../store/editor';
 import { hint } from '../../store/ui';
 import { docOf } from '../shared';
@@ -101,3 +102,19 @@ export const freeformIntents: Intents<FreeHit> = {
     if (!now) hint(null);
   },
 };
+
+/**
+ * The screen's intents with a kind's view in front: a press on the kind's own drawing is the kind's to handle, and
+ * anything else (a frame, text, a plain line, empty canvas) is the screen's.
+ */
+export function withKind(screen: Intents<FreeHit>, view: KindView): Intents<FreeHit | KindHit> {
+  const own = (hit: FreeHit | KindHit): hit is KindHit => 'own' in hit;
+  return {
+    ...screen,
+    handles: [screen.handles, '[data-life],[data-head-resize],[data-note-edge],[data-nudge]'].join(','),
+    hit: p => view.hit(p) ?? screen.hit(p),
+    pick: (p, hit) => (own(hit) ? view.pick(p, hit) : screen.pick(p, hit)),
+    drag: (p, hit) => (own(hit) ? view.drag(p, hit) : screen.drag(p, hit)),
+    doubleTap: p => { if (!view.doubleTap?.(p)) screen.doubleTap?.(p); },
+  };
+}

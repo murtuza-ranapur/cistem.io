@@ -129,9 +129,11 @@ export function freeBounds(doc: FreeDoc): Box | null {
 
 /** The topmost shape under a point that a line can be attached to (not a line, and its kind allows it). */
 export function connectableAt(doc: FreeDoc, p: Point, boxes = boxesOf(doc)): Shape | undefined {
+  // a shape its kind places (a lifeline's head) is not one to draw a plain line from
+  const placed = arrangedNow(doc);
   for (let i = doc.shapes.length - 1; i >= 0; i--) {
     const s = doc.shapes[i], b = boxes.get(s.id);
-    if (isLine(s) || !b || !definitionOf(s)?.connectable) continue;
+    if (isLine(s) || !b || !definitionOf(s)?.connectable || placed?.boxes.has(s.id)) continue;
     if (p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height) return s;
   }
   return undefined;
@@ -164,5 +166,8 @@ export function midpoint(points: Point[]): Point {
  * The frame a shape would land in at a point: the deepest one there. `before` should be the boxes from before a
  * drag began (a frame grows to follow what is dragged inside it); `moving` can't be dropped into themselves.
  */
-export const frameAt = (doc: FreeDoc, p: Point, before = boxesOf(doc), moving: ReadonlySet<string> = new Set()) =>
-  containerAt(doc, catalogueFor(doc), before, p, moving);
+export const frameAt = (doc: FreeDoc, p: Point, before = boxesOf(doc), moving: ReadonlySet<string> = new Set()) => {
+  // what its kind places (a sequence's block) holds what the kind says, not what is dropped on it
+  const placed = arrangedNow(doc);
+  return containerAt(doc, catalogueFor(doc), before, p, placed ? new Set([...moving, ...placed.boxes.keys()]) : moving);
+};

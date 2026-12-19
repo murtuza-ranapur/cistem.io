@@ -16,6 +16,7 @@ import { addBranch, addReply, depthOf, linkByName, moveParticipant, moveRows, na
 import { Seg, StyleRow, Swatches } from '../system/panel/StyleControls';
 import { geometry } from './geometry';
 import { noteBox } from './Canvas';
+import { Panel as ShapePanel } from '../freeform/Panel';
 import { addNote } from '../../notes/actions';
 import { toLogo } from '../../lib/logo';
 import { useRef } from 'react';
@@ -29,7 +30,13 @@ function editRow<T extends Row['t']>(id: string, t: T, fn: (r: Extract<Row, { t:
 }
 const ITEM: Record<Row['t'], string> = { msg: 'Message', note: 'Note', open: 'Block', else: 'Branch', close: 'Block' };
 
+/** A frame or text on a sequence is a plain shape: it gets the plain shape's panel. */
 export function SeqPanel() {
+  const plain = useEditor(s => s.selection?.type === 'shape');
+  return plain ? <ShapePanel /> : <SequencePanel />;
+}
+
+function SequencePanel() {
   const d = useSeqDoc();
   const sel = useEditor(s => s.selection);
   const title = useEditor(s => s.meta.title);

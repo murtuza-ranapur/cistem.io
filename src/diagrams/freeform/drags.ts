@@ -15,7 +15,7 @@ import * as history from '../../store/history';
 import { hint } from '../../store/ui';
 import { docOf } from '../shared';
 import { apply, attachEnd, drawLine, freeEnd, groupOf, moves, movingWith, reparent, resizeTo, selectedShapes, setBends } from './actions';
-import { boxesOf, connectableAt, definitionOf, findShape, frameAt, snap } from './model';
+import { boxesOf, connectableAt, definitionOf, findShape, frameAt, snap, isArranged } from './model';
 import type { Handle } from './ShapeView';
 import { useFreeUi } from './ui';
 
@@ -157,7 +157,7 @@ function resized(b: Box, h: Handle, dx: number, dy: number, keep: boolean): Box 
 function inBox(box: Box): string[] {
   const doc = docOf('freeform'), boxes = boxesOf(doc), hits: string[] = [];
   for (const s of doc.shapes) {
-    const b = boxes.get(s.id); if (!b) continue;
+    const b = boxes.get(s.id); if (!b || isArranged(doc, s.id)) continue;
     const touches = b.x <= box.x + box.width && b.x + b.width >= box.x && b.y <= box.y + box.height && b.y + b.height >= box.y;
     const covers = b.x >= box.x && b.y >= box.y && b.x + b.width <= box.x + box.width && b.y + b.height <= box.y + box.height;
     if (isFrame(s.id) ? covers : touches) hits.push(...groupOf(s.id));

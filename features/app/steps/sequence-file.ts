@@ -4,9 +4,9 @@ import { printSeq } from '../../../src/domain/seq';
 import { toDoc } from '../../../src/kinds/sequence/convert';
 import type { AppWorld } from './app';
 
-Given('I am in the app', async function (this: AppWorld) { await this.page.goto(this.base + '/app'); await this.page.waitForSelector('#ioBtn'); });
+Given('I am in the app', async function (this: AppWorld) { await this.page.goto(this.base + '/app'); await this.page.waitForSelector('#app'); });
 When('I open this sequence file:', async function (this: AppWorld, text: string) {
-  await this.page.click('#ioBtn'); await this.page.fill('#json', text); await this.page.click('#loadJson');
+  await this.openIo(); await this.page.fill('#json', text); await this.page.click('#loadJson');
   await this.page.waitForSelector('[data-head]'); await this.settle();
 });
 Then('I see the lifelines {string}', async function (this: AppWorld, list: string) {

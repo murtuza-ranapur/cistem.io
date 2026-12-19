@@ -1,6 +1,6 @@
 /** The free-form canvas: every shape drawn from the core model, lines and their handles, the empty state, typing a label in place. */
 import { useEffect, useMemo } from 'react';
-import { isLine } from '../../core/model';
+import { isLine, type Shape } from '../../core/model';
 import { useEditor, isSelected } from '../../store/editor';
 import { Surface } from '../../ui/Surface';
 import { InlineEdit, useDoc } from '../shared';
@@ -8,17 +8,25 @@ import { addPictures, addShape, label, stopLabel } from './actions';
 import { picturesIn } from './pictures';
 import { pointer } from './ui';
 import { toWorld } from '../../store/viewport';
-import { boxesOf, canvasStyleOf, definitionOf, findShape, pointsOf, styleOf } from './model';
+import { arrangedNow, boxesOf, canvasStyleOf, definitionOf, findShape, pointsOf, styleOf } from './model';
 import { routeMiddle } from './route';
 import { drawnLine } from './routes';
 import { backgroundOf } from './look';
 import { FreeMarkers, LineHandles, LineView, Ports, ResizeHandles, ShapeView } from './ShapeView';
 import { useFreeUi } from './ui';
-import { freeformIntents } from './intents';
+import { freeformIntents, withKind } from './intents';
+import { kindViews } from './kindView';
 import { StyleBar } from './StyleBar';
+
+/** What a screen reader is told the canvas is. */
+const LABEL: Record<string, string> = { freeform: 'Free-form diagram', class: 'Class diagram', sequence: 'Sequence diagram' };
 
 export function Canvas() {
   const d = useDoc('freeform');
+  // a kind that draws what it arranges its own way (a sequence) gives a layer and says what presses on it mean
+  const view = kindViews[d.kind];
+  const intents = useMemo(() => (view ? withKind(freeformIntents, view) : freeformIntents), [view]);
+  const arranged = view ? arrangedNow(d) : undefined;
   const selection = useEditor(s => s.selection);
   const k = useEditor(s => s.view.k);
   const drawing = useFreeUi(s => s.drawing);
@@ -40,17 +48,29 @@ export function Canvas() {
     return { x, y, width: Math.max(...members.map(b => b.x + b.width)) - x, height: Math.max(...members.map(b => b.y + b.height)) - y };
   }, [d, boxes, selection]);
 
+  /** A plain frame on a canvas whose kind draws its own layer: drawn before the layer. */
+  const behind = (s: Shape) => !isLine(s) && !!definitionOf(s)?.canContain && !arranged?.boxes.has(s.id);
+  const drawShape = (s: Shape) => {
+    const on = isSelected(selection, 'shape', s.id);
+    if (isLine(s)) return <LineView key={s.id} line={s} points={drawnLine(d, s, boxes).points} style={styleOf(d, s)} on={on} />;
+    const box = boxes.get(s.id);
+    return box ? <ShapeView key={s.id} shape={s} definition={definitionOf(s)} box={box} style={styleOf(d, s)} on={on} target={drawing?.over === s.id || dropInto === s.id} /> : null;
+  };
+
   return (
     <>
-      <Surface id="ffSvg" worldId="ffWorld" label="Free-form diagram" defs={<FreeMarkers />} background={backgroundOf(canvasStyleOf(d))}
-        intents={freeformIntents}
+      <Surface id="ffSvg" worldId="ffWorld" label={LABEL[d.kind] ?? 'Diagram'} defs={<><FreeMarkers />{view?.defs}</>} background={backgroundOf(canvasStyleOf(d))}
+        intents={intents}
         onPointerLeave={() => useFreeUi.setState({ hover: null })}>
+        {/* a frame round part of what the kind draws sits behind it, as a frame sits behind what is in it */}
+        {view && d.shapes.map(s => (behind(s) ? drawShape(s) : null))}
+        {view && <view.Layer />}
         {/* the list is the drawing order: the last shape is on top */}
         {d.shapes.map(s => {
-          const on = isSelected(selection, 'shape', s.id);
-          if (isLine(s)) return <LineView key={s.id} line={s} points={drawnLine(d, s, boxes).points} style={styleOf(d, s)} on={on} />;
-          const box = boxes.get(s.id);
-          return box ? <ShapeView key={s.id} shape={s} definition={definitionOf(s)} box={box} style={styleOf(d, s)} on={on} target={drawing?.over === s.id || dropInto === s.id} /> : null;
+          // the kind's layer has drawn what it arranges
+          if (arranged && (arranged.boxes.has(s.id) || arranged.lines.has(s.id))) return null;
+          if (view && behind(s)) return null;
+          return drawShape(s);
         })}
         {!drawing && [...new Set([hover, picked && !isLine(picked) ? picked.id : null])].map(id => {
           const s = id ? findShape(d, id) : undefined, box = s && boxes.get(s.id);
@@ -63,7 +83,7 @@ export function Canvas() {
         {marquee && <rect className="marquee" x={marquee.x} y={marquee.y} width={marquee.width} height={marquee.height} />}
         {drawing && <line className="ff-ghost" x1={drawing.from.x} y1={drawing.from.y} x2={drawing.to.x} y2={drawing.to.y} markerEnd="url(#ffArrow)" />}
       </Surface>
-      {!d.shapes.length && (
+      {view?.Empty ? <view.Empty /> : !d.shapes.length && (
         <div id="ffEmpty">
           <strong>Empty free-form diagram</strong>
           <span>Add shapes from the left, or drag one onto the canvas.<br />Drag from the dot on a shape's side to draw a line. Double-click anything to type on it.</span>
@@ -71,6 +91,7 @@ export function Canvas() {
         </div>
       )}
       <LabelEditor />
+      {view?.Overlay && <view.Overlay />}
       <StyleBar />
     </>
   );
