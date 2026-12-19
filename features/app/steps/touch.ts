@@ -59,6 +59,9 @@ When('I drag my finger from {int} pixels outside the bottom right corner of {str
   await fingers(this, [by({ x: b.x + b.width + out, y: b.y + b.height + out }, dx, dy)]);
 });
 
+// For a step that is not a gesture (a menu item): what it is compared with is the view as it is now.
+When('I note where the view is', async function (this: AppWorld) { await remember(this); });
+
 Then('the view has moved', async function (this: AppWorld) { assert.notEqual(await view(this), before.get(this)!.view); });
 Then('the view has not moved', async function (this: AppWorld) { assert.equal(await view(this), before.get(this)!.view); });
 Then('the view is zoomed in', async function (this: AppWorld) { const now = await zoom(this), was = before.get(this)!.zoom; assert.ok(now > was * 1.5, `zoom went from ${was} to ${now}`); });

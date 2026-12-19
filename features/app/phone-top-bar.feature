@@ -32,6 +32,7 @@ Feature: The top of the screen on a phone
 
     Scenario: Fit to view
       Given I drag my finger from empty canvas by 150, 200
+      And I note where the view is
       When I choose "Fit to view" under more
       Then the view has moved
 
