@@ -290,10 +290,21 @@ A shape its kind places cannot be dragged to another spot or resized (`isArrange
 The sequence kind's arrangement is `src/kinds/sequence/arrange.ts`. It reuses the sequence's own layout
 (`layoutSeq`), so a lifeline, message, note or block lands where the sequence screen draws it today.
 
-**What is left to move the sequence screen onto the canvas screen, in order:**
-1. Renderers: a participant's head with its lifeline and activation bars; a note's folded corner and text; a block's
-   header (kind and guard) and its "else" dividers. A message's label above its line, not on it.
-2. Gestures: dragging a message or block up or down reorders it; dragging from a lifeline draws a message at that
-   row; dragging a head sideways reorders the lifelines. Each is a `Drag` in `drags.ts`, chosen when `isArranged`.
-3. The sequence module spreads the free-form module (as `src/diagrams/class/index.ts` does), keeping its panel,
-   Code tab and timings; then `Canvas.tsx`, `gestures.ts`, `edit.ts` and `geometry.ts` of `src/diagrams/sequence` go.
+### The sequence screen is the canvas screen, with the sequence's view in front
+
+A sequence is drawn and worked by the canvas screen (`src/diagrams/freeform`). Per-shape renderers do not suit it:
+its lifelines run the whole height, activation bars stack on them, a block's label sits over everything inside
+it. So a kind can give the screen a **view** (`src/diagrams/freeform/kindView.ts`):
+
+- `Layer`: drawn under the screen's own shapes, drawing everything the kind arranges. For a sequence this is
+  `src/diagrams/sequence/Canvas.tsx` (`SeqLayer`). The screen does not draw those shapes itself.
+- `hit`, `pick`, `drag`, `doubleTap`: what a press on the layer means. They are put in front of the screen's own
+  intents (`withKind` in `intents.ts`), so a press on a lifeline or a message is the sequence's, and a press on a
+  frame, text or empty canvas is the screen's. The sequence's are in `src/diagrams/sequence/view.tsx`: drag from a
+  lifeline to draw a message, drag a row or a head to reorder, a head's edge to resize it, a note's edge to span.
+- `Empty`, `Overlay`, `defs`: its empty state, its inline editor, its arrowheads.
+
+Because it is the canvas screen, a sequence gets the same mouse and finger rules as every canvas, and frames, text
+and plain lines beside it (a frame is drawn behind the sequence). The sequence module (`index.tsx`) spreads the
+free-form module and replaces the palette, panel, timings, keys, and copy and paste as sequence text; for a plain
+shape that is selected, the free-form ones answer.

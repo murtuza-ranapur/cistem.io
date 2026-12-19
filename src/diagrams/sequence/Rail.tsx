@@ -8,6 +8,7 @@ import { SEQ } from '../../domain/seq';
 import type { DropPreview } from '../../palette/types';
 import type { Point } from '../../store/viewport';
 import type { PaletteItem, PaletteSection } from '../../palette/types';
+import { usePalette as useShapes } from '../freeform/Rail';
 import { seqDoc } from './lens';
 
 const MESSAGES = [
@@ -39,6 +40,8 @@ const participantPlace = {
 
 export function usePalette(): PaletteSection[] {
   const tool = useSeqUi(s => s.tool);
+  // then the frames, text and plain lines a sequence canvas offers
+  const rest = useShapes();
   const item = (key: string, label: string, icon: React.ReactNode, about: string, aliases: string[] = []): PaletteItem =>
     ({ key, label, icon, about, aliases, active: tool === key, attrs: { 'data-seqtool': key }, add: () => seqTool(key) });
   return [
@@ -48,5 +51,6 @@ export function usePalette(): PaletteSection[] {
       item('note', 'Note over', <Icon name="ic-sq-note" />, 'A note over lifelines, part of the flow (N)', ['comment', 'annotation']),
       ...BLOCK_KINDS.map(k => item(k, BLOCKS[k].label, <span className="sq-kw">{k}</span>, BLOCKS[k].about, [k, k === 'alt' ? 'else' : k === 'loop' ? 'for each' : ''].filter(Boolean))),
     ] },
+    ...rest,
   ];
 }

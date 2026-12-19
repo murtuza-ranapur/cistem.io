@@ -1,54 +1,61 @@
-/** The sequence drawing: blocks, lifelines, activation bars, messages and notes, block labels, then heads on top. */
+/** The sequence drawing, as a layer of the canvas screen. */
 import { memo, useMemo } from 'react';
 import { SEQ, LINE_H, textW, timing, labelLines, noteLines, noteBox, type BlockGeo, type Participant, type Row, type SeqDoc, type SeqGeo } from '../../domain/seq';
 import { TYPES, typeDef, paletteCss, CONTAINER_COLORS, type ContainerColor } from '../../domain/model';
 import { fmtMs } from '../../lib/format';
 import { useEditor, isSelected } from '../../store/editor';
-import { Surface } from '../../ui/Surface';
 import { InlineEdit } from '../shared';
 import { edgeX, geometry, insertY } from './geometry';
 import { useSeqUi, type Drag } from './state';
-import { useSeqGestures } from './gestures';
 import { useLinkedSystem, nodeOf, labelSuggestions, REPLY_LABELS, type LinkedSystem } from './linked';
 import { addParticipant } from './actions';
 import { NoteBadge } from '../../notes/NoteBadge';
 import { cancelEdit, commitEdit } from './edit';
 import { useSeqDoc } from './lens';
 
-export function SeqCanvas() {
+/**
+ * Everything a sequence draws, as a layer of the canvas screen (see src/diagrams/freeform/kindView.ts): blocks,
+ * lifelines, activation bars, messages and notes, block labels, then heads on top. Where each is drawn comes from
+ * the order of the sequence (layoutSeq); the canvas's other shapes (a frame, text) are drawn by the screen above it.
+ */
+export function SeqLayer() {
   const d = useSeqDoc();
   const sel = useEditor(s => s.selection);
   const drag = useSeqUi(s => s.drag);
   const g = geometry(d);
   const sys = useLinkedSystem(d);
   const times = useMemo(() => timing(d, sys?.doc ?? null, sys?.res ?? null).at, [d, sys]);
-  const gestures = useSeqGestures();
   const on = (id: string) => isSelected(sel, 'row', id);
   const bottom = g.height - 12;
   return (
-    <>
-      <Surface id="seqSvg" worldId="seqWorld" label="Sequence diagram" defs={<Markers />} {...gestures}>
-        {g.blocks.map(b => <BlockBox key={b.id} b={b} on={on(b.id)} color={blockColor(d, b.id)} />)}
-        {d.participants.map(p => <Lifeline key={p.id} id={p.id} x={g.colX[p.id] ?? 0} bottom={bottom} on={isSelected(sel, 'part', p.id)} />)}
-        {g.acts.map((a, i) => <rect key={i} className="sq-act" data-life={a.pid} x={(g.colX[a.pid] ?? 0) - 5 + a.level * 6} y={a.y1} width={10} height={Math.max(8, a.y2 - a.y1)} rx={2} />)}
-        {d.rows.map((r, i) => <RowView key={r.id} r={r} g={g} i={i} on={on(r.id)} time={times[r.id]} />)}
-        {g.blocks.map(b => <BlockLabel key={b.id} b={b} on={on(b.id)} elseOn={b.elses.map(e => on(e.id))} color={blockColor(d, b.id)} />)}
-        {d.participants.map((p, i) => <Head key={p.id} p={p} x={g.colX[p.id] ?? 0} w={g.cols[i]?.w ?? SEQ.headW} lines={g.cols[i]?.lines ?? [p.name]} on={isSelected(sel, 'part', p.id)} sys={sys} offset={drag?.t === 'head' && drag.pid === p.id && drag.moved ? drag.x - drag.x0 : 0} />)}
-        {drag?.moved && <Feedback drag={drag} g={g} />}
-      </Surface>
-      {!d.participants.length && (
-        <div id="seqEmpty">
-          <strong>Empty sequence</strong>
-          <span>Add participants from the left (P), then drag from one lifeline to another to draw a message.<br />Or open the Code tab in the panel and paste Mermaid or PlantUML.</span>
-          <button type="button" className="small primary" id="seqStart" onClick={() => addParticipant()}>Add a participant</button>
-        </div>
-      )}
-      <Editor d={d} />
-    </>
+    <g id="seqLayer" className="seq-layer">
+      {g.blocks.map(b => <BlockBox key={b.id} b={b} on={on(b.id)} color={blockColor(d, b.id)} />)}
+      {d.participants.map(p => <Lifeline key={p.id} id={p.id} x={g.colX[p.id] ?? 0} bottom={bottom} on={isSelected(sel, 'part', p.id)} />)}
+      {g.acts.map((a, i) => <rect key={i} className="sq-act" data-life={a.pid} x={(g.colX[a.pid] ?? 0) - 5 + a.level * 6} y={a.y1} width={10} height={Math.max(8, a.y2 - a.y1)} rx={2} />)}
+      {d.rows.map((r, i) => <RowView key={r.id} r={r} g={g} i={i} on={on(r.id)} time={times[r.id]} />)}
+      {g.blocks.map(b => <BlockLabel key={b.id} b={b} on={on(b.id)} elseOn={b.elses.map(e => on(e.id))} color={blockColor(d, b.id)} />)}
+      {d.participants.map((p, i) => <Head key={p.id} p={p} x={g.colX[p.id] ?? 0} w={g.cols[i]?.w ?? SEQ.headW} lines={g.cols[i]?.lines ?? [p.name]} on={isSelected(sel, 'part', p.id)} sys={sys} offset={drag?.t === 'head' && drag.pid === p.id && drag.moved ? drag.x - drag.x0 : 0} />)}
+      {drag?.moved && <Feedback drag={drag} g={g} />}
+    </g>
   );
 }
 
-function Markers() {
+/** What an empty sequence says, in place of the canvas's own empty state. */
+export function SeqEmpty() {
+  const empty = useSeqDoc().participants.length === 0;
+  return empty ? (
+    <div id="seqEmpty">
+      <strong>Empty sequence</strong>
+      <span>Add participants from the left (P), then drag from one lifeline to another to draw a message.<br />Or open the Code tab in the panel and paste Mermaid or PlantUML.</span>
+      <button type="button" className="small primary" id="seqStart" onClick={() => addParticipant()}>Add a participant</button>
+    </div>
+  ) : null;
+}
+
+/** The text box for editing a label, a note or a lifeline's name in place. */
+export function SeqOverlay() { return <Editor d={useSeqDoc()} />; }
+
+export function Markers() {
   const solid = (id: string, fill: string) => (
     <marker id={id} viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0.5L10 5L0 9.5z" fill={fill} /></marker>
   );
