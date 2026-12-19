@@ -1,17 +1,30 @@
 /**
  * The few kinds of shape an outline and a label can't describe name a renderer, which draws what's inside the
- * outline. A new one is one entry here. The outline is still drawn (so the shape can be selected and grabbed),
- * and the label still goes where its style puts it.
+ * outline. A new one is one entry here. The outline is still drawn (so the shape can be selected and grabbed).
  */
 import type { ReactNode } from 'react';
-import type { Box, Shape } from '../../core/model';
+import type { Box, Shape, Size } from '../../core/model';
+import { classBox } from '../class/classBox';
 
-export const renderers: Record<string, (shape: Shape, box: Box) => ReactNode> = {
+export interface Renderer {
+  /** What is drawn inside the outline. */
+  draw(shape: Shape, box: Box): ReactNode;
+  /** How much room that takes. Without it the shape is as big as its label needs. */
+  size?(shape: Shape): Size;
+  /** It writes the shape's label itself (a class's name in its header), so the usual label is left out. */
+  writesLabel?: boolean;
+}
+
+export const renderers: Record<string, Renderer> = {
   /** A picture, keeping its proportions inside the box. */
-  image: (shape, box) => {
-    const src = shape.properties?.src;
-    return typeof src === 'string'
-      ? <image className="ff-image" href={src} x={box.x} y={box.y} width={box.width} height={box.height} preserveAspectRatio="xMidYMid meet" />
-      : <text className="ff-label ff-missing" x={box.x + box.width / 2} y={box.y + box.height / 2} textAnchor="middle">No picture</text>;
+  image: {
+    draw: (shape, box) => {
+      const src = shape.properties?.src;
+      return typeof src === 'string'
+        ? <image className="ff-image" href={src} x={box.x} y={box.y} width={box.width} height={box.height} preserveAspectRatio="xMidYMid meet" />
+        : <text className="ff-label ff-missing" x={box.x + box.width / 2} y={box.y + box.height / 2} textAnchor="middle">No picture</text>;
+    },
   },
+  /** A class: its name, then its fields, then its methods. */
+  class: classBox,
 };

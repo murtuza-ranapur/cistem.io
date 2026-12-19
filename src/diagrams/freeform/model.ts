@@ -9,6 +9,7 @@ import type { FreeDoc } from '../../domain/freeform';
 import { catalogueFor } from '../../kinds';
 import { styles as allStyles } from '../../styles';
 import { docOf } from '../shared';
+import { renderers } from './renderers';
 import { measure } from '../../core/outline';
 import { drawnCanvasStyle, drawnStyle, type Style } from '../../core/style';
 import { fontOf, lineHeightOf } from './look';
@@ -97,7 +98,8 @@ const sameBox = (a: DrawnBox, b: DrawnBox) => a.x === b.x && a.y === b.y && a.wi
 export function boxesOf(doc: FreeDoc): Map<string, DrawnBox> {
   const known = boxesByDoc.get(doc);
   if (known) return known;
-  const boxes = drawnBoxes(doc, catalogueFor(doc), shape => measureLabel(shape, styleOf(doc, shape)));
+  // a shape is as big as its label needs, or as what its renderer draws inside it
+  const boxes = drawnBoxes(doc, catalogueFor(doc), (shape, definition) => (definition.renderer && renderers[definition.renderer]?.size?.(shape)) || measureLabel(shape, styleOf(doc, shape)));
   for (const [id, box] of boxes) { const was = lastBox.get(id); if (was && sameBox(was, box)) boxes.set(id, was); else lastBox.set(id, box); }
   if (lastBox.size > boxes.size * 4 + 1000) lastBox.clear();
   boxesByDoc.set(doc, boxes);

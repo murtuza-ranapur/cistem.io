@@ -9,7 +9,7 @@ import { labelSpot, routePath, runOf } from './route';
 import { renderers } from './renderers';
 import { measure, outlinePathData, outlinePieces } from '../../core/outline';
 import type { Style } from '../../core/style';
-import { alignAt, endMark, fillPaint, lineDash, lineHeightOf, linePaint, lineWidth, SHADE, sketchFillPaint, sketchShadePaint, textLook } from './look';
+import { alignAt, endLabelSpot, endMark, markLength, fillPaint, lineDash, lineHeightOf, linePaint, lineWidth, SHADE, sketchFillPaint, sketchShadePaint, textLook } from './look';
 import { isSketch, seedOf, sketch, sketchLine } from './sketch';
 
 /** A shape, drawn in its drawn box (which can be bigger than the size the user chose). */
@@ -25,7 +25,7 @@ export const ShapeView = memo(function ShapeView({ shape, definition, box, style
       </g>
     );
   }
-  const area = definition.contentArea;
+  const area = definition.contentArea, renderer = definition.renderer ? renderers[definition.renderer] : undefined;
   const left = box.x + measure(area.left, box.width, drawn, definition), right = box.x + measure(area.right, box.width, drawn, definition);
   const top = box.y + measure(area.top, box.height, drawn, definition), bottom = box.y + measure(area.bottom, box.height, drawn, definition);
   const width = lineWidth(style);
@@ -49,8 +49,8 @@ export const ShapeView = memo(function ShapeView({ shape, definition, box, style
             {shades.map((piece, k) => <path key={k} className="ff-shade" d={piece.d} fill={SHADE} />)}
             <path className="ff-body" d={outline} fill={pieces.length > 1 ? 'transparent' : fillPaint(style)} stroke={linePaint(style)} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
           </>}
-      {definition.renderer && renderers[definition.renderer]?.(shape, box)}
-      {shape.label && <Label text={shape.label} style={style} width={wrapWidth(shape, definition)} box={box} inner={{ left, right, top, bottom }} muted={definition.canContain} />}
+      {renderer?.draw(shape, box)}
+      {shape.label && !renderer?.writesLabel && <Label text={shape.label} style={style} width={wrapWidth(shape, definition)} box={box} inner={{ left, right, top, bottom }} muted={definition.canContain} />}
     </g>
   );
 });
@@ -132,9 +132,16 @@ export const LineView = memo(function LineView({ line, points, style, on }: { li
               fill={(m[1] as { filled: boolean }).filled ? paint : 'var(--bg)'} stroke={paint} strokeWidth={width} strokeLinejoin="round" />)}
           </>}
       {line.label && <LineLabel text={line.label} at={mid} style={style} />}
+      {line.startLabel && <EndLabel text={line.startLabel} which="start" spot={endLabelSpot(points[0], points[1], markLength(style.startMarker, width))} />}
+      {line.endLabel && <EndLabel text={line.endLabel} which="end" spot={endLabelSpot(points[last], points[last - 1], markLength(style.endMarker, width))} />}
     </g>
   );
 });
+
+/** The text at one end of a line: a relation's "1" or "0..*". */
+function EndLabel({ text, which, spot }: { text: string; which: 'start' | 'end'; spot: { x: number; y: number; anchor: 'start' | 'end' } }) {
+  return <text className="ff-end-label" data-end-label={which} x={spot.x} y={spot.y} textAnchor={spot.anchor}>{text}</text>;
+}
 
 /** A line's label, centred on its spot (on the line, or beside it), one tspan per line. */
 function LineLabel({ text, at, style }: { text: string; at: Point; style: Style }) {
