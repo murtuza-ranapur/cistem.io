@@ -1,8 +1,8 @@
 /** The + menu's "Made from this diagram": a sequence along a request path, class diagrams from tables and schemas. */
 import { TYPES, isSource, type Node } from '../../domain/model';
 import { sequenceFromPath } from '../../domain/seq';
-import { fromTables, fromAvro, layoutCls } from '../../domain/cls';
-import { seqToFile, clsToFile } from '../../domain/document';
+import { fromTables, fromAvro } from '../../domain/cls';
+import { seqToFile, classCanvas, clsToFile } from '../../domain/document';
 import { editor } from '../../store/editor';
 import { newTab, tabs, usesFor } from '../../store/tabs';
 import { hint } from '../../store/ui';
@@ -23,7 +23,7 @@ function sequenceFrom(start: Node) {
 }
 
 function openClasses(doc: ReturnType<typeof fromTables>, title: string) {
-  void newTab('class', clsToFile({ ...doc, pos: layoutCls(doc) }, { title }));
+  void newTab('class', clsToFile(classCanvas(doc), { title }));
 }
 
 export function madeFrom(): MadeFrom | null {

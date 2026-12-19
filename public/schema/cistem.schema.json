@@ -134,7 +134,7 @@
         },
         "kind": {
           "type": "string",
-          "description": "A component type key from shared/component-types.json (entry, lb, apigw, cdn, service, cache, db, mongodb, queue, sqs, …). The type's behaviour decides which fields matter."
+          "description": "A component type key from shared/component-types.json (entry, lb, apigw, cdn, service, cache, db, mongodb, queue, sqs, \u2026). The type's behaviour decides which fields matter."
         },
         "rps": {
           "type": "number",
@@ -202,7 +202,7 @@
         "msgPerPartition": {
           "type": "number",
           "minimum": 0,
-          "description": "async, partitioned (Kafka topic): messages per second each partition takes; capacity = partitions × msgPerPartition. A service fed only by partitioned topics uses at most one instance per partition."
+          "description": "async, partitioned (Kafka topic): messages per second each partition takes; capacity = partitions \u00d7 msgPerPartition. A service fed only by partitioned topics uses at most one instance per partition."
         },
         "endpoints": {
           "type": "array",
@@ -681,168 +681,30 @@
     },
     "classModel": {
       "type": "object",
+      "description": "A class diagram is a canvas of the class kind, as the core model saves it: its classes are shapes of the kind class-box and its relations are lines of the kind relation.",
       "required": [
-        "classes",
-        "relations"
+        "formatVersion",
+        "kind",
+        "shapes"
       ],
-      "additionalProperties": false,
       "properties": {
-        "classes": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": [
-              "name",
-              "kind",
-              "fields",
-              "methods"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "name": {
-                "type": "string",
-                "pattern": "^[A-Za-z_$][\\w$]*$"
-              },
-              "kind": {
-                "enum": [
-                  "class",
-                  "abstract",
-                  "interface",
-                  "enum",
-                  "record"
-                ]
-              },
-              "stereo": {
-                "type": "string"
-              },
-              "fields": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "required": [
-                    "vis",
-                    "name",
-                    "type"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "vis": {
-                      "enum": [
-                        "+",
-                        "-",
-                        "#",
-                        "~",
-                        ""
-                      ]
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "type": {
-                      "type": "string"
-                    },
-                    "params": {
-                      "type": "string",
-                      "description": "Present on methods: the parameter list as written"
-                    },
-                    "static": {
-                      "type": "boolean"
-                    },
-                    "abstract": {
-                      "type": "boolean"
-                    }
-                  }
-                }
-              },
-              "methods": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "required": [
-                    "vis",
-                    "name",
-                    "type"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "vis": {
-                      "enum": [
-                        "+",
-                        "-",
-                        "#",
-                        "~",
-                        ""
-                      ]
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "type": {
-                      "type": "string"
-                    },
-                    "params": {
-                      "type": "string",
-                      "description": "Present on methods: the parameter list as written"
-                    },
-                    "static": {
-                      "type": "boolean"
-                    },
-                    "abstract": {
-                      "type": "boolean"
-                    }
-                  }
-                }
-              },
-              "notes": {
-                "$ref": "#/$defs/noteText"
-              }
-            }
-          }
+        "formatVersion": {
+          "type": "integer"
         },
-        "relations": {
+        "kind": {
+          "const": "class"
+        },
+        "id": {
+          "type": "string"
+        },
+        "shapes": {
           "type": "array",
           "items": {
             "type": "object",
             "required": [
               "id",
-              "from",
-              "to",
-              "type"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "from": {
-                "type": "string"
-              },
-              "to": {
-                "type": "string"
-              },
-              "type": {
-                "enum": [
-                  "inherit",
-                  "implement",
-                  "composition",
-                  "aggregation",
-                  "assoc",
-                  "depend"
-                ]
-              },
-              "label": {
-                "type": "string"
-              },
-              "fromMult": {
-                "type": "string"
-              },
-              "toMult": {
-                "type": "string"
-              },
-              "notes": {
-                "$ref": "#/$defs/noteText"
-              }
-            }
+              "definition"
+            ]
           }
         },
         "notes": {
@@ -887,7 +749,7 @@
     },
     "noteLayout": {
       "type": "object",
-      "description": "Canvas note id → its box in canvas units (h omitted: the height follows the text).",
+      "description": "Canvas note id \u2192 its box in canvas units (h omitted: the height follows the text).",
       "additionalProperties": {
         "type": "object",
         "required": [
@@ -953,24 +815,6 @@
           "layout": {
             "type": "object",
             "properties": {
-              "positions": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "object",
-                  "required": [
-                    "x",
-                    "y"
-                  ],
-                  "properties": {
-                    "x": {
-                      "type": "number"
-                    },
-                    "y": {
-                      "type": "number"
-                    }
-                  }
-                }
-              },
               "notes": {
                 "$ref": "#/$defs/noteLayout"
               }
@@ -997,7 +841,7 @@
             "properties": {
               "positions": {
                 "type": "object",
-                "description": "Node id → top-left corner in canvas units.",
+                "description": "Node id \u2192 top-left corner in canvas units.",
                 "additionalProperties": {
                   "type": "object",
                   "required": [
@@ -1016,7 +860,7 @@
               },
               "frames": {
                 "type": "object",
-                "description": "Container id → drawn frame in canvas units (optional; the editor fits frames to members when absent).",
+                "description": "Container id \u2192 drawn frame in canvas units (optional; the editor fits frames to members when absent).",
                 "additionalProperties": {
                   "type": "object",
                   "required": [
@@ -1043,7 +887,7 @@
               },
               "detail": {
                 "type": "object",
-                "description": "Node id → compact | expanded (how much of a component's schema is drawn on the canvas).",
+                "description": "Node id \u2192 compact | expanded (how much of a component's schema is drawn on the canvas).",
                 "additionalProperties": {
                   "enum": [
                     "compact",

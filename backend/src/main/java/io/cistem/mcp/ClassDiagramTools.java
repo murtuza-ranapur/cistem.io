@@ -1,5 +1,6 @@
 package io.cistem.mcp;
 
+import io.cistem.diagram.ClassCanvas;
 import io.cistem.diagram.Diagram;
 import io.cistem.diagram.DiagramFiles;
 import io.cistem.diagram.Notes;
@@ -36,7 +37,8 @@ public class ClassDiagramTools {
             relations: [{from, to, type, label?, fromMult?, toMult?}] between class names, type one of:
               composition (from owns to), aggregation (from has to), assoc (from uses to), inherit (from extends to),
               implement (from implements to), depend (from depends on to).
-            Class names are unique identifiers (letters, digits, _ $). Positions are worked out by the editor.""";
+            Class names are unique identifiers (letters, digits, _ $). Positions are worked out by the editor.
+            get_diagram returns the diagram as it is stored (a canvas of shapes) with these classes and relations beside it.""";
 
     @McpTool(name = "create_class_diagram", description = "Create a class diagram, in the given project or the user's default one. Returns its id.\n" + CLASS_FORMAT)
     public ObjectNode createClassDiagram(@McpToolParam(description = "Title") String title,
@@ -45,26 +47,22 @@ public class ClassDiagramTools {
                                          @McpToolParam(description = Diagrams.PROJECT_PARAM, required = false) String projectId) {
         ObjectNode model = classModel(classes, relations, null);
         ObjectNode file = DiagramFiles.create(om, "class", title);
-        file.set("model", model);
-        object(file, "layout").putObject("positions");
+        file.set("model", ClassCanvas.build(model, null));
         return counts(diagrams.savedResult(diagrams.insert(file, projectId)), model);
     }
 
-    @McpTool(name = "set_class_diagram", description = "Replace a class diagram's classes and relations. Boxes keep their place when the class name stays the same.\n" + CLASS_FORMAT)
+    @McpTool(name = "set_class_diagram", description = "Replace a class diagram's classes and relations. A class keeps its place, look and notes when its name stays the same; frames, text and sticky notes on the canvas are kept.\n" + CLASS_FORMAT)
     public ObjectNode setClassDiagram(@McpToolParam(description = "Diagram id") String diagramId,
                                       @McpToolParam(description = "All classes (see format)") List<Map<String, Object>> classes,
                                       @McpToolParam(description = "All relations (see format)", required = false) List<Map<String, Object>> relations) {
         ObjectNode[] model = new ObjectNode[1];
         var saved = diagrams.edit(diagramId, "class", file -> {
-            model[0] = classModel(classes, relations, file.path("model").path("relations"));
-            Notes.carryOver(file.path("model"), model[0], "classes", "name");
-            Notes.carryOver(file.path("model"), model[0], "relations", "id");
-            file.set("model", model[0]);
-            // boxes of classes that are gone lose their place; the others keep theirs
-            Set<String> names = new HashSet<>();
-            model[0].path("classes").forEach(c -> names.add(c.path("name").asText()));
-            ObjectNode positions = object(file.path("layout"), "positions");
-            new ArrayList<>(positions.propertyNames()).forEach(n -> { if (!names.contains(n)) positions.remove(n); });
+            // the file is a canvas (DiagramFiles.normalise sees to that); the tools speak in classes and relations
+            ObjectNode before = ClassCanvas.classesOf(file.path("model"));
+            model[0] = classModel(classes, relations, before.path("relations"));
+            Notes.carryOver(before, model[0], "classes", "name");
+            Notes.carryOver(before, model[0], "relations", "id");
+            file.set("model", ClassCanvas.build(model[0], file.path("model")));
         });
         return counts(diagrams.savedResult(saved.diagram()), model[0]);
     }

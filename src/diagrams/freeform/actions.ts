@@ -9,9 +9,10 @@ import type { LineEnd } from '../../core/geometry';
 import { styleFields } from '../../core/style';
 import { childrenOf, insideOf, isLine, movesWith, newSize, type Box, type Point as CorePoint, type Shape } from '../../core/model';
 import type { FreeDoc } from '../../domain/freeform';
-import { catalogueFor } from '../../kinds';
+import { catalogueFor, kindOf } from '../../kinds';
+import { offered } from '../../core/kind';
 import { styles as allStyles } from '../../styles';
-import { change, select, selectedIds, selectOne } from '../../store/editor';
+import { change, editor, select, selectedIds, selectOne } from '../../store/editor';
 import * as history from '../../store/history';
 import { centre, type Point } from '../../store/viewport';
 import { hint } from '../../store/ui';
@@ -33,7 +34,8 @@ export function apply(...edits: Edit[]): boolean {
   let after: FreeDoc;
   try { after = changeAll(openEditor(before), edits, catalogueFor(before)).current; }
   catch (e) { if (!(e instanceof Refused)) throw e; hint(sentence(e.message), 2600); return false; }
-  if (after !== before) change('freeform', d => { d.shapes = after.shapes; if (after.style) d.style = after.style; else delete d.style; });
+  // whichever kind of diagram is open, it is a canvas: this screen draws them all
+  if (after !== before) change(editor().open.kind as 'freeform', d => { d.shapes = after.shapes; if (after.style) d.style = after.style; else delete d.style; });
   return true;
 }
 
@@ -104,18 +106,23 @@ export function addShape(kind: string, at?: Point) {
 }
 
 // ---------- lines ----------
+/** The kind of line this canvas draws: the first its kind offers (an arrow on free-form, a relation on a class canvas). */
+const lineKind = (): string => {
+  const definitions = catalogueFor(doc()).definitions;
+  return offered(kindOf(doc())).flatMap(c => c.definitions).find(id => definitions[id]?.line) ?? 'arrow';
+};
 /** Draw a line from a shape to another shape, or to a free point. An attached end floats: it sits on whichever side faces the rest of the line. */
 export function drawLine(from: string, to: { shape: string } | CorePoint): string | null {
   const id = newId();
   const end = 'shape' in to ? { shape: to.shape } : { x: snap(to.x), y: snap(to.y) };
-  if (!apply(connect(id, 'arrow', { shape: from }, end))) return null;
+  if (!apply(connect(id, lineKind(), { shape: from }, end))) return null;
   selectOne('shape', id);
   return id;
 }
 /** A line on its own, attached to nothing, ready to be dragged into place. */
 export function addLine(at?: CorePoint) {
   const id = newId(), c = at ?? centre(), x = snap(c.x - 80), y = snap(c.y);
-  if (apply(connect(id, 'arrow', { x, y }, { x: x + 160, y }))) selectOne('shape', id);
+  if (apply(connect(id, lineKind(), { x, y }, { x: x + 160, y }))) selectOne('shape', id);
 }
 export const attachEnd = (line: string, which: LineEnd, shape: string) => apply(attach(line, which, { shape }));
 export const freeEnd = (line: string, which: LineEnd, at: CorePoint) => apply(free(line, which, { x: snap(at.x), y: snap(at.y) }));
@@ -125,7 +132,12 @@ export function straighten(line: string) { apply(bend(line, [])); }
 // ---------- labels ----------
 export const startLabel = (id: string) => useFreeUi.setState({ editing: id });
 export const stopLabel = () => useFreeUi.setState({ editing: null });
-export const label = (id: string, text: string) => apply(setLabel(id, text.trim()));
+/**
+ * A kind of canvas may take over what typing a label does: on a class canvas a class's label is its name, and
+ * renaming it renames it wherever it is used. Keyed by the kind's id; without one the label is just set.
+ */
+export const relabel: Record<string, (id: string, text: string) => boolean | undefined> = {};
+export const label = (id: string, text: string) => relabel[doc().kind]?.(id, text.trim()) ?? apply(setLabel(id, text.trim()));
 
 // ---------- moving ----------
 /**

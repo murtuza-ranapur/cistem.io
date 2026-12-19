@@ -19,7 +19,7 @@ const checked = new WeakMap<Canvas, { catalogue: Catalogue; broken: string[] }>(
 export function brokenRules(canvas: Canvas, catalogue: Catalogue): string[] {
   const known = checked.get(canvas);
   if (known?.catalogue === catalogue) return known.broken;
-  const broken = check(canvas, catalogue);
+  const broken = [...check(canvas, catalogue), ...(catalogue.rules ?? []).flatMap(rule => rule(canvas, catalogue))];
   if (!isDraft(canvas)) checked.set(canvas, { catalogue, broken });
   return broken;
 }

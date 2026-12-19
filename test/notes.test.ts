@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import Ajv from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { sanitizeNotes, taskProgress, notePreview, cleanNoteText, NOTE_MAX_CHARS, type CanvasNote } from '../src/domain/notes';
-import { toFile, seqToFile, clsToFile, readAny } from '../src/domain/document';
+import { toFile, seqToFile, classCanvas, clsToFile, readAny } from '../src/domain/document';
 import { exampleDoc } from './example';
 import { blankSeq } from '../src/domain/seq';
 import { blankCls } from '../src/domain/cls';
@@ -44,10 +44,10 @@ const notes: CanvasNote[] = [
   assert.ok(sb.kind === 'sequence' && sb.seq.notes?.length === 2 && sb.seq.participants[0].notes === 'the client');
 
   const cls = { ...blankCls(), classes: [{ name: 'Order', kind: 'class' as const, fields: [], methods: [], notes: 'aggregate root' }], notes };
-  const cf = clsToFile(cls);
+  const cf = clsToFile(classCanvas(cls));
   assert.ok(validate(cf), JSON.stringify(validate.errors, null, 1));
   const cb = readAny(JSON.parse(JSON.stringify(cf)));
-  assert.ok(cb.kind === 'class' && cb.cls.notes?.length === 2 && cb.cls.classes[0].notes === 'aggregate root');
+  assert.ok(cb.kind === 'class' && cb.cls.notes?.length === 2 && cb.cls.shapes[0].notes === 'aggregate root');
   console.log('notes round-trip ok');
 }
 

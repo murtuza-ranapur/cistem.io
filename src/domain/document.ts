@@ -12,7 +12,9 @@
 import { isLogo } from '../lib/logo';
 import { adopt, isPaletteColor, customWidth, edgeCalls, qty, type Doc, type NodeData, type Node, type Edge, type Container, type Link, type Frame } from './model';
 import { sanitizeSeq, type SeqDoc } from './seq';
-import { sanitizeCls, type ClassDoc } from './cls';
+import { layoutCls, sanitizeCls, type ClassDoc } from './cls';
+import { toCanvas as classToCanvas } from '../kinds/class/convert';
+import { settled } from '../kinds/class/merge';
 import { itemNotes, noteToFile, sanitizeNotes, type CanvasNote, type NoteFile } from './notes';
 import { freeModel, readFreeModel, type FreeDoc } from './freeform';
 
@@ -76,24 +78,28 @@ export function seqToFile(seq: SeqDoc, meta?: Partial<DiagramFile['meta']>): Seq
     layout: { ...notesParts(seq.notes).layout },
   };
 }
-/** A class diagram file: classes and relations; where each box sits is layout. */
+/** A class diagram on disk: a canvas of the class kind, saved as the core model saves it. */
 export interface ClassFile {
   version: number;
   kind: 'class';
   meta: DiagramFile['meta'];
-  model: { classes: ClassDoc['classes']; relations: ClassDoc['relations']; notes?: NoteFile['model'] };
-  layout: { positions: ClassDoc['pos']; notes?: NoteFile['layout'] };
+  model: Record<string, unknown>;
+  layout: { notes?: NoteFile['layout'] };
 }
-export function clsToFile(c: ClassDoc, meta?: Partial<DiagramFile['meta']>): ClassFile {
-  const now = new Date().toISOString();
-  const positions: ClassDoc['pos'] = {};
-  for (const k of c.classes) if (c.pos[k.name]) positions[k.name] = c.pos[k.name];
+export function clsToFile(doc: FreeDoc, meta?: Partial<DiagramFile['meta']>): ClassFile {
+  const now = new Date().toISOString(), notes = notesParts(doc.notes);
   return {
     version: FORMAT_VERSION, kind: 'class',
     meta: { title: meta?.title ?? 'Untitled classes', created: meta?.created ?? now, updated: now, ...(meta?.tags ? { tags: meta.tags } : {}) },
-    model: { classes: c.classes, relations: c.relations, ...notesParts(c.notes).model },
-    layout: { positions, ...notesParts(c.notes).layout },
+    model: { ...freeModel(doc), ...notes.model },
+    layout: { ...notes.layout },
   };
+}
+/** Classes and relations (from code, tables or a file of before) as a class canvas, every class given a place. */
+export function classCanvas(classes: ClassDoc): FreeDoc {
+  const missing = new Set(classes.classes.filter(c => !classes.pos[c.name]).map(c => c.name));
+  const pos = !missing.size ? classes.pos : missing.size === classes.classes.length ? layoutCls(classes) : { ...classes.pos, ...layoutCls(classes, missing) };
+  return classToCanvas({ ...classes, pos }, 'canvas-' + Math.random().toString(36).slice(2, 10));
 }
 /** A free-form diagram on disk. `model` is the canvas as the core model saves it; it carries its own format version. */
 export interface FreeformFile {
@@ -114,7 +120,7 @@ export function freeToFile(doc: FreeDoc, meta?: Partial<DiagramFile['meta']>): F
 }
 export type Loaded =
   | { kind: 'freeform'; free: FreeDoc; meta: DiagramFile['meta'] }
-  | { kind: 'class'; cls: ClassDoc; meta: DiagramFile['meta'] }
+  | { kind: 'class'; cls: FreeDoc; meta: DiagramFile['meta'] }
   | { kind: 'system'; doc: Doc; meta: DiagramFile['meta'] }
   | { kind: 'sequence'; seq: SeqDoc; meta: DiagramFile['meta'] };
 /** Read a file of any kind and version. */
@@ -126,9 +132,12 @@ export function readAny(input: unknown): Loaded {
   }
   if (d && typeof d === 'object' && d.kind === 'class') {
     if (typeof d.version === 'number' && d.version > FORMAT_VERSION) throw new Error(`Document version ${d.version} is newer than this app understands (${FORMAT_VERSION})`);
-    const m = d.model ?? {};
+    const m = d.model ?? {}, meta = cleanMeta(d.meta, 'Untitled classes');
+    // a canvas, as class diagrams are saved now
+    if (Array.isArray(m.shapes)) return { kind: 'class', cls: withNotes(settled(readFreeModel(m)), d), meta };
+    // classes and relations with positions beside them, as they were saved before: made a canvas as it is opened
     if (!Array.isArray(m.classes) || !Array.isArray(m.relations)) throw new Error('Malformed class diagram');
-    return { kind: 'class', cls: withNotes(sanitizeCls(m, d.layout?.positions), d), meta: cleanMeta(d.meta, 'Untitled classes') };
+    return { kind: 'class', cls: withNotes(classCanvas(sanitizeCls(m, d.layout?.positions)), d), meta };
   }
   if (d && typeof d === 'object' && d.kind === 'sequence') {
     if (typeof d.version === 'number' && d.version > FORMAT_VERSION) throw new Error(`Document version ${d.version} is newer than this app understands (${FORMAT_VERSION})`);

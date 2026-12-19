@@ -831,6 +831,12 @@ class T {
   });
 
   // ---- class diagrams ----
+  // a class diagram is saved as a canvas; these read it back as the classes and relations it holds
+  const { toDoc: classesOf } = require('../src/kinds/class/convert.ts');
+  const cls = d => { const m = classesOf(d.model); return { classes: m.classes, relations: m.relations, positions: m.pos }; };
+  const clsBox = name => `g[data-shape]:has(.cl-name:text-is("${name}")) .ff-body`;
+  const clsName = name => `g[data-shape]:has(.cl-name:text-is("${name}")) .cl-name`;
+  const CLS_BOXES = 'g[data-shape]:has(.cl-name)';
   const newCls = async t => { await t.page.click('#newTabBtn'); await t.page.click('[data-new="class"]'); await t.page.waitForTimeout(350); };
   const pasteOnCanvas = (t, text) => t.page.evaluate(x => { const dt = new DataTransfer(); dt.setData('text/plain', x); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }, text);
   const JAVA = `public class Order extends Entity implements Auditable {
@@ -845,52 +851,36 @@ abstract class Entity { protected long version; }`;
 
   await test('class: pasting Java anywhere reads classes, members and relations', async t => {
     await newCls(t);
-    assert(await t.page.isVisible('#clsEmpty'));
+    assert(await t.page.isVisible('#ffEmpty'));
     await pasteOnCanvas(t, JAVA); await t.page.waitForTimeout(500);
     const d = await t.doc();
     eq(d.kind, 'class');
-    eq(d.model.classes.map(c => `${c.kind}:${c.name}`).join(','), 'class:Order,record:LineItem,record:Money,interface:Auditable,abstract:Entity');
-    const rels = d.model.relations.map(r => `${r.from} ${r.type} ${r.to}`).sort();
+    eq(cls(d).classes.map(c => `${c.kind}:${c.name}`).join(','), 'class:Order,record:LineItem,record:Money,interface:Auditable,abstract:Entity');
+    const rels = cls(d).relations.map(r => `${r.from} ${r.type} ${r.to}`).sort();
     eq(rels.join(' | '), ['LineItem assoc Money', 'Order assoc LineItem', 'Order implement Auditable', 'Order inherit Entity'].sort().join(' | '));
-    eq(Object.keys(d.layout.positions).length, 5, 'every class placed');
-    eq(await t.page.$$eval('.cl-box', e => e.length), 5);
+    eq(Object.keys(cls(d).positions).length, 5, 'every class placed');
+    eq(await t.page.$$eval(CLS_BOXES, e => e.length), 5);
     // boxes don't overlap
-    const boxes = await t.page.$$eval('.cl-box .cl-body', els => els.map(e => e.getBoundingClientRect()).map(r => ({ x: r.x, y: r.y, w: r.width, h: r.height })));
+    const boxes = await t.page.$$eval(CLS_BOXES + ' .ff-body', els => els.map(e => e.getBoundingClientRect()).map(r => ({ x: r.x, y: r.y, w: r.width, h: r.height })));
     for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++) { const A = boxes[a], B = boxes[b]; assert(A.x + A.w <= B.x || B.x + B.w <= A.x || A.y + A.h <= B.y || B.y + B.h <= A.y, 'no overlap'); }
     eq(await t.page.$('#verdictWrap'), null, 'a class diagram has no verdict: no count in the header');
   });
 
-  await test('class: drag a box\'s dot onto another class and pick the relation', async t => {
-    await newCls(t);
-    await t.page.click('[data-clstool="class"]'); await t.page.waitForTimeout(200); await t.page.keyboard.type('Card'); await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(150);
-    await t.page.click('[data-clstool="interface"]'); await t.page.waitForTimeout(200); await t.page.keyboard.type('Chargeable'); await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(150);
-    eq((await t.doc()).model.classes.map(c => c.name).join(','), 'Card,Chargeable');
-    await t.page.hover('[data-class="Card"] .cl-body');
-    const port = await t.center('[data-class="Card"] .cl-port'), target = await t.center('[data-class="Chargeable"] .cl-body');
-    await t.page.mouse.move(port.x, port.y); await t.page.mouse.down(); await t.page.mouse.move((port.x + target.x) / 2, (port.y + target.y) / 2, { steps: 5 }); await t.page.mouse.move(target.x, target.y, { steps: 5 }); await t.page.mouse.up(); await t.page.waitForTimeout(200);
-    assert(await t.page.isVisible('#clsRelPick'), 'picker shows');
-    assert((await t.page.textContent('#clsRelPick .sug')).includes('implements'), 'implements suggested for an interface');
-    await t.page.click('#clsRelPick .sug'); await t.page.waitForTimeout(200);
-    const r = (await t.doc()).model.relations; eq(r.length, 1); eq(`${r[0].from} ${r[0].type} ${r[0].to}`, 'Card implement Chargeable');
-    await t.page.keyboard.press('Control+z'); await t.page.waitForTimeout(150);
-    eq((await t.doc()).model.relations.length, 0, 'undoable');
-  });
-
   await test('class: add members by typing one line; renaming a class updates its references', async t => {
     await newCls(t); await pasteOnCanvas(t, JAVA); await t.page.waitForTimeout(400);
-    await t.page.click('[data-class="Order"] .cl-name'); await t.page.waitForTimeout(300);
+    await t.page.click(clsName('Order')); await t.page.waitForTimeout(300);
     await t.page.fill('[data-cladd="f"]', '- discount: Money'); await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(200);
     await t.page.fill('[data-cladd="m"]', 'cancel(reason: String)'); await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(200);
-    const o = (await t.doc()).model.classes.find(c => c.name === 'Order');
+    const o = cls(await t.doc()).classes.find(c => c.name === 'Order');
     assert(o.fields.some(f => f.name === 'discount' && f.type === 'Money' && f.vis === '-'), JSON.stringify(o.fields));
     assert(o.methods.some(m => m.name === 'cancel' && m.params === 'reason: String' && m.vis === '+'), JSON.stringify(o.methods));
-    await t.page.dblclick('[data-class="Money"] .cl-name'); await t.page.waitForTimeout(150);
+    await t.page.dblclick(clsName('Money')); await t.page.waitForTimeout(150);
     await t.page.keyboard.press('Control+a'); await t.page.keyboard.type('Amount'); await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(250);
     const d = await t.doc();
-    assert(d.model.classes.some(c => c.name === 'Amount') && !d.model.classes.some(c => c.name === 'Money'));
-    assert(d.model.classes.find(c => c.name === 'Order').fields.some(f => f.type === 'Amount'), 'member types follow the rename');
-    assert(d.model.relations.some(r => r.to === 'Amount'), 'relations follow the rename');
-    assert(d.layout.positions.Amount, 'position kept');
+    assert(cls(d).classes.some(c => c.name === 'Amount') && !cls(d).classes.some(c => c.name === 'Money'));
+    assert(cls(d).classes.find(c => c.name === 'Order').fields.some(f => f.type === 'Amount'), 'member types follow the rename');
+    assert(cls(d).relations.some(r => r.to === 'Amount'), 'relations follow the rename');
+    assert(cls(d).positions.Amount, 'position kept');
   });
 
   await test('class: the Code tab edits the diagram and converts pasted Mermaid', async t => {
@@ -901,14 +891,14 @@ abstract class Entity { protected long version; }`;
     await t.page.keyboard.insertText('class Basket {\n  - id: UUID\n}\nBasket *-- "*" Item : items\n');
     await t.page.waitForTimeout(500);
     let d = await t.doc();
-    eq(d.model.classes.map(c => c.name).join(','), 'Basket,Item'); eq(d.model.relations[0].type, 'composition'); eq(d.model.relations[0].toMult, '*');
-    eq(await t.page.$$eval('.cl-box', e => e.length), 2, 'drawn');
+    eq(cls(d).classes.map(c => c.name).join(','), 'Basket,Item'); eq(cls(d).relations[0].type, 'composition'); eq(cls(d).relations[0].toMult, '*');
+    eq(await t.page.$$eval(CLS_BOXES, e => e.length), 2, 'drawn');
     await t.page.evaluate(() => { const dt = new DataTransfer(); dt.setData('text/plain', 'classDiagram\n  class Item {\n    +String sku\n    +price() Money\n  }\n  Item <|-- GiftCard'); document.querySelector('.cl-cm .cm-content').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
     await t.page.waitForTimeout(500);
     d = await t.doc();
-    const item = d.model.classes.find(c => c.name === 'Item');
+    const item = cls(d).classes.find(c => c.name === 'Item');
     assert(item.fields.some(f => f.name === 'sku' && f.type === 'String'), JSON.stringify(item));
-    assert(d.model.relations.some(r => r.from === 'GiftCard' && r.type === 'inherit' && r.to === 'Item'));
+    assert(cls(d).relations.some(r => r.from === 'GiftCard' && r.type === 'inherit' && r.to === 'Item'));
     assert((await t.page.textContent('.cl-cm .cm-content')).includes('GiftCard --|> Item'), 'printed in this format');
     await t.page.keyboard.press('Control+End'); await t.page.keyboard.type('\nBasket ~~ x'); await t.page.waitForTimeout(500);
     assert((await t.page.textContent('.sq-status')).includes('1 problem'));
@@ -918,11 +908,11 @@ abstract class Entity { protected long version; }`;
     await t.page.click('#newTabBtn'); await t.page.waitForTimeout(150);
     await t.page.click('#nmFromExtra button:has-text("payments-db tables")'); await t.page.waitForTimeout(500);
     let d = await t.doc();
-    eq(d.kind, 'class'); eq(d.model.classes.map(c => c.name).join(','), 'Payments,Refunds');
-    assert(d.model.relations.some(r => r.from === 'Refunds' && r.to === 'Payments' && r.label === 'paymentId'));
+    eq(d.kind, 'class'); eq(cls(d).classes.map(c => c.name).join(','), 'Payments,Refunds');
+    assert(cls(d).relations.some(r => r.from === 'Refunds' && r.to === 'Payments' && r.label === 'paymentId'));
     await t.page.reload(); await t.page.waitForTimeout(800);
     eq(await t.page.getAttribute('#app', 'data-kind'), 'class');
-    eq(await t.page.$$eval('.cl-box', e => e.length), 2);
+    eq(await t.page.$$eval(CLS_BOXES, e => e.length), 2);
   });
 
   // ---- regressions found by persona testing ----
@@ -1429,16 +1419,16 @@ abstract class Entity { protected long version; }`;
     await clip(t);
     await newCls(t);
     await pasteOnCanvas(t, JAVA); await t.page.waitForTimeout(400);
-    await t.page.click('.cl-box[data-class="Order"] .cl-body', { position: { x: 20, y: 10 } }); await t.page.waitForTimeout(150);
-    await t.page.click('.cl-box[data-class="Entity"] .cl-body', { position: { x: 20, y: 10 }, modifiers: ['Shift'] }); await t.page.waitForTimeout(150);
+    await t.page.click(clsBox('Order'), { position: { x: 20, y: 10 } }); await t.page.waitForTimeout(150);
+    await t.page.click(clsBox('Entity'), { position: { x: 20, y: 10 }, modifiers: ['Shift'] }); await t.page.waitForTimeout(150);
     await press(t, 'Control+c');
     await press(t, 'Control+v');
     const d = await t.doc();
-    assert(d.model.classes.some(c => c.name === 'OrderCopy') && d.model.classes.some(c => c.name === 'EntityCopy'), d.model.classes.map(c => c.name).join());
-    assert(d.model.relations.some(r => r.from === 'OrderCopy' && r.to === 'EntityCopy' && r.type === 'inherit'), 'relation between the copies');
-    eq(d.model.classes.find(c => c.name === 'OrderCopy').fields.length, d.model.classes.find(c => c.name === 'Order').fields.length, 'members copied');
+    assert(cls(d).classes.some(c => c.name === 'OrderCopy') && cls(d).classes.some(c => c.name === 'EntityCopy'), cls(d).classes.map(c => c.name).join());
+    assert(cls(d).relations.some(r => r.from === 'OrderCopy' && r.to === 'EntityCopy' && r.type === 'inherit'), 'relation between the copies');
+    eq(cls(d).classes.find(c => c.name === 'OrderCopy').fields.length, cls(d).classes.find(c => c.name === 'Order').fields.length, 'members copied');
     await press(t, 'Control+v');
-    assert((await t.doc()).model.classes.some(c => c.name === 'OrderCopy2'), 'again → OrderCopy2');
+    assert(cls(await t.doc()).classes.some(c => c.name === 'OrderCopy2'), 'again → OrderCopy2');
   });
 
   await test('copy: right-click menu copies, pastes where you clicked, duplicates and deletes', async t => {
@@ -1607,9 +1597,9 @@ abstract class Entity { protected long version; }`;
     await t.page.click('.notes-section .ProseMirror'); await typeNote(t, ['the browser']); await leave(t);
     eq((await t.doc()).model.participants[0].notes, 'the browser');
     await newCls(t); await pasteOnCanvas(t, 'class Order {}'); await t.page.waitForTimeout(400);
-    await t.page.click('.cl-box[data-class="Order"] .cl-body', { position: { x: 20, y: 10 } }); await t.page.waitForTimeout(300);
+    await t.page.click(clsBox('Order'), { position: { x: 20, y: 10 } }); await t.page.waitForTimeout(300);
     await t.page.click('.notes-section .ProseMirror'); await typeNote(t, ['aggregate root']); await leave(t);
-    eq((await t.doc()).model.classes[0].notes, 'aggregate root');
+    eq(cls(await t.doc()).classes[0].notes, 'aggregate root');
   });
 
   await test('notes: markup from a hostile file is dropped', async t => {

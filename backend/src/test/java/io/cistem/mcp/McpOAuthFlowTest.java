@@ -259,16 +259,23 @@ class McpOAuthFlowTest {
         String cdDoc = unwrap(mcp(access, session, """
                 {"jsonrpc":"2.0","id":41,"method":"tools/call","params":{"name":"get_diagram","arguments":{"diagramId":"%s"}}}""".formatted(cdId)));
         assertEquals("class", JsonPath.read(cdDoc, "$.kind"));
-        assertEquals("-", JsonPath.read(cdDoc, "$.model.classes[0].fields[0].vis"), "fields default to private");
-        assertEquals("+", JsonPath.read(cdDoc, "$.model.classes[0].methods[0].vis"), "methods default to public");
-        assertEquals("NEW", JsonPath.read(cdDoc, "$.model.classes[2].fields[0].name"));
-        String relId = JsonPath.read(cdDoc, "$.model.relations[0].id");
+        assertEquals("-", JsonPath.read(cdDoc, "$.classes[0].fields[0].vis"), "fields default to private");
+        // stored as a canvas: a class is a shape, a relation a line between two of them
+        assertEquals("class", JsonPath.read(cdDoc, "$.model.kind"));
+        assertEquals("class-box", JsonPath.read(cdDoc, "$.model.shapes[0].definition"));
+        assertEquals("Order", JsonPath.read(cdDoc, "$.model.shapes[0].label"));
+        assertEquals(Boolean.TRUE, JsonPath.read(cdDoc, "$.model.shapes[0].properties.unplaced"), "a new class has no place yet");
+        assertEquals("relation", JsonPath.read(cdDoc, "$.model.shapes[3].definition"));
+        assertEquals("Order", JsonPath.read(cdDoc, "$.model.shapes[3].start.shape"));
+        assertEquals("+", JsonPath.read(cdDoc, "$.classes[0].methods[0].vis"), "methods default to public");
+        assertEquals("NEW", JsonPath.read(cdDoc, "$.classes[2].fields[0].name"));
+        String relId = JsonPath.read(cdDoc, "$.relations[0].id");
         String set2 = unwrap(mcp(access, session, """
                 {"jsonrpc":"2.0","id":42,"method":"tools/call","params":{"name":"set_class_diagram","arguments":{"diagramId":"%s","classes":[{"name":"Order"},{"name":"Money","kind":"record"}],"relations":[{"from":"Order","to":"Money","type":"assoc"},{"from":"Order","to":"Money","type":"composition"}]}}}""".formatted(cdId)));
         assertEquals(Integer.valueOf(2), JsonPath.read(set2, "$.relations"));
         String cdDoc2 = unwrap(mcp(access, session, """
                 {"jsonrpc":"2.0","id":43,"method":"tools/call","params":{"name":"get_diagram","arguments":{"diagramId":"%s"}}}""".formatted(cdId)));
-        assertEquals(relId, JsonPath.read(cdDoc2, "$.model.relations[0].id"), "relation id kept");
+        assertEquals(relId, JsonPath.read(cdDoc2, "$.relations[0].id"), "relation id kept");
         String badCd = unwrap(mcp(access, session, """
                 {"jsonrpc":"2.0","id":44,"method":"tools/call","params":{"name":"set_class_diagram","arguments":{"diagramId":"%s","classes":[{"name":"Order"}],"relations":[{"from":"Order","to":"Nope","type":"assoc"}]}}}""".formatted(cdId)), false);
         assertTrue(badCd.contains("both ends"), badCd);
@@ -287,7 +294,7 @@ class McpOAuthFlowTest {
                 {"jsonrpc":"2.0","id":53,"method":"tools/call","params":{"name":"get_diagram","arguments":{"diagramId":"%s"}}}""".formatted(cdId)));
         assertEquals("## Decisions\n- [ ] money as minor units", JsonPath.read(withNotes, "$.model.notes[0].text"));
         assertEquals("blue", JsonPath.read(withNotes, "$.model.notes[0].color"));
-        assertEquals("**aggregate root**", JsonPath.read(withNotes, "$.model.classes[0].notes"), "item notes survive a replace");
+        assertEquals("**aggregate root**", JsonPath.read(withNotes, "$.classes[0].notes"), "item notes survive a replace");
         assertEquals(Integer.valueOf(280), JsonPath.read(withNotes, "$.layout.notes." + noteId + ".w"));
         String badColour = unwrap(mcp(access, session, """
                 {"jsonrpc":"2.0","id":54,"method":"tools/call","params":{"name":"update_note","arguments":{"diagramId":"%s","noteId":"%s","color":"neon"}}}""".formatted(cdId, noteId)), false);

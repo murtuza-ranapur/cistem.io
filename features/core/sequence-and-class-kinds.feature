@@ -99,6 +99,72 @@ Feature: Sequence and class canvases
     Scenario: A class nobody has placed says so, where 0, 0 would be a guess
       Then made a diagram again "UploadItem" has no place
 
+  Rule: Classes written back into a canvas leave the rest of the canvas as it was
+    The code view, the importers and the tools speak in classes and relations. What they write goes
+    back into the canvas the classes came from.
+
+    Background:
+      Given these classes as a canvas:
+        """
+        class Order {
+          - id: UUID
+        }
+        class OrderLine
+        abstract class Entity
+        Order *-- OrderLine : lines
+        Order --|> Entity
+        """
+
+    Scenario: A class that keeps its name keeps its place and its look
+      Given I move "Order" by 300, 120
+      And "Order" is given the colour "blue"
+      When the classes are written again as:
+        """
+        class Order {
+          - id: UUID
+          - total: Money
+        }
+        class OrderLine
+        abstract class Entity
+        Order *-- OrderLine : lines
+        Order --|> Entity
+        """
+      Then "Order" is at 300, 120
+      And "Order" still has the colour "blue"
+      And "Order" has 2 "fields" and 0 "methods"
+      And the canvas breaks no rule of its kind
+
+    Scenario: A frame drawn round some classes stays
+      Given a "frame" called "Billing" at 600, 0, 400 wide and 300 high
+      When the classes are written again as:
+        """
+        class Order
+        class OrderLine
+        """
+      Then there are 3 shapes on the canvas
+      And the canvas breaks no rule of its kind
+
+    Scenario: A class that is gone takes its relations with it
+      When the classes are written again as:
+        """
+        class Order
+        abstract class Entity
+        Order --|> Entity
+        """
+      Then there are 3 shapes on the canvas
+      And made a diagram again the relations are "Order inherit Entity"
+
+    Scenario: A new class is given a place beside the others
+      When the classes are written again as:
+        """
+        class Order
+        class OrderLine
+        abstract class Entity
+        class Refund
+        """
+      Then no class is without a place
+      And no two classes are in the same place
+
   Rule: Every kind of canvas the app has is known by its id
 
     Scenario: The four kinds

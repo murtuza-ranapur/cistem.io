@@ -1,7 +1,6 @@
 /** `@` links in notes: what can be linked in the open diagram, and what clicking a link does. */
 import type { Doc } from '../domain/model';
 import type { SeqDoc } from '../domain/seq';
-import type { ClassDoc } from '../domain/cls';
 import { typeDef } from '../domain/model';
 import { editor, selectOne, type SelectionType } from '../store/editor';
 import { revealSelection } from '../store/commands';
@@ -20,12 +19,12 @@ export function linkTargets(): LinkTarget[] {
       ];
     }
     case 'sequence': return (open.doc as SeqDoc).participants.map(p => ({ kind: 'part', id: p.id, name: p.name || p.id, sub: 'Lifeline' }));
-    case 'class': return (open.doc as ClassDoc).classes.map(c => ({ kind: 'class', id: c.name, name: c.name, sub: c.kind }));
+    case 'class': return open.doc.shapes.filter(s => s.label).map(s => ({ kind: 'shape', id: s.id, name: s.label!, sub: s.definition === 'class-box' ? String(s.properties?.kind ?? 'class') : 'Shape' }));
     case 'freeform': return open.doc.shapes.filter(s => s.label).map(s => ({ kind: 'shape', id: s.id, name: s.label!, sub: 'Shape' }));
   }
 }
 
-const KINDS: Record<string, SelectionType> = { node: 'node', container: 'container', part: 'part', class: 'class', edge: 'edge', rel: 'rel', shape: 'shape' };
+const KINDS: Record<string, SelectionType> = { node: 'node', container: 'container', part: 'part', class: 'shape', edge: 'edge', rel: 'shape', shape: 'shape' };
 
 /** Clicking a `@` link selects what it points at (and brings it into view), when it's in this diagram. */
 export function openItem(kind: string, id: string) {

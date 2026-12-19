@@ -1,4 +1,5 @@
-import { Then, When } from '@cucumber/cucumber';
+import { Given, Then, When } from '@cucumber/cucumber';
+import { toDoc } from '../../../src/kinds/class/convert';
 import assert from 'node:assert/strict';
 import type { AppWorld } from './app';
 
@@ -41,3 +42,45 @@ Then('the number at the start of {string} is beside {string} and the number at i
 
 // Selecting opens the details panel, which moves the view over; a drag begun before that is done starts in the wrong place.
 When('the view has come to rest', async function (this: AppWorld) { await this.steadyView(); });
+
+// ---------- the class screen ----------
+Given('I start a class diagram', async function (this: AppWorld) {
+  await this.page.goto(this.base + '/app');
+  await this.page.click('#newTabBtn'); await this.page.click('[data-new="class"]'); await this.page.waitForSelector('#ffSvg'); await this.settle();
+});
+When('I press the key {string} and type {string}', async function (this: AppWorld, key: string, text: string) {
+  await this.page.keyboard.press('Escape'); await this.page.keyboard.press(key);
+  await this.page.waitForFunction(() => document.activeElement?.id === 'ffEdit');
+  await this.page.keyboard.press('ControlOrMeta+a'); await this.page.keyboard.type(text); await this.page.keyboard.press('Enter'); await this.settle();
+});
+When('I press ⌘D', async function (this: AppWorld) { await this.page.keyboard.press('ControlOrMeta+d'); await this.settle(); });
+When('I make the relation {string}', async function (this: AppWorld, type: string) { await this.page.click(`[data-cltype="${type}"]`); await this.settle(); });
+When('I give the relation {string} at its start and {string} at its end', async function (this: AppWorld, start: string, end: string) {
+  await this.page.fill('[data-clr="fromMult"]', start); await this.page.fill('[data-clr="toMult"]', end); await this.page.locator('[data-clr="toMult"]').blur(); await this.settle();
+});
+When('I add the field {string}', async function (this: AppWorld, text: string) { await this.page.fill('[data-cladd="f"]', text); await this.page.keyboard.press('Enter'); await this.settle(); });
+When('I add the method {string}', async function (this: AppWorld, text: string) { await this.page.fill('[data-cladd="m"]', text); await this.page.keyboard.press('Enter'); await this.settle(); });
+
+/** The saved diagram, read as the classes and relations it holds. */
+const saved = async (w: AppWorld) => { const file = await w.stored(); return { file, doc: toDoc(file.model) }; };
+Then('I see the class {string}', async function (this: AppWorld, name: string) { await classGroup(this, name).waitFor(); });
+Then('the saved diagram has the classes {string}', async function (this: AppWorld, list: string) {
+  assert.equal((await saved(this)).doc.classes.map(c => `${c.kind} ${c.name}`).join(', '), list);
+});
+Then('the saved diagram has the relations {string}', async function (this: AppWorld, list: string) {
+  assert.equal((await saved(this)).doc.relations.map(r => [r.from, r.fromMult, r.type, r.toMult, r.to].filter(Boolean).join(' ')).join(', '), list);
+});
+Then('the saved diagram has no relations', async function (this: AppWorld) { assert.deepEqual((await saved(this)).doc.relations, []); });
+Then('the saved diagram is a canvas of the {string} kind', async function (this: AppWorld, kind: string) {
+  const { file } = await saved(this); assert.equal(file.kind, kind); assert.equal(file.model.kind, kind); assert.ok(Array.isArray(file.model.shapes)); assert.equal(file.model.classes, undefined);
+});
+Then('the palette offers the classes {string}', async function (this: AppWorld, list: string) {
+  assert.equal(await this.page.$$eval('[data-clstool]', els => els.map(e => (e as HTMLElement).dataset.clstool).join(', ')), list);
+});
+Then('the relation is drawn with a(n) {string} at its end, and a {string} line', async function (this: AppWorld, mark: string, dash: string) {
+  const line = this.page.locator('g.ff-line').first();
+  // a hollow triangle and an open arrow are told apart by their shape: the triangle is closed
+  const d = (await line.locator('[data-mark^="end:"]').getAttribute('d')) ?? '';
+  assert.equal(/Z\s*$/.test(d) ? 'triangle' : 'open-arrow', mark);
+  assert.equal((await line.locator('.ff-stroke').getAttribute('stroke-dasharray')) ? 'dashed' : 'solid', dash);
+});

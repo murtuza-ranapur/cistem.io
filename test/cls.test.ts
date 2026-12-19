@@ -170,16 +170,20 @@ console.log('cls tests passed');
 import { readFileSync } from 'node:fs';
 import Ajv from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
-import { clsToFile, readAny } from '../src/domain/document';
+import { classCanvas, clsToFile, readAny } from '../src/domain/document';
 {
   const schema = JSON.parse(readFileSync(new URL('../schema/cistem.schema.json', import.meta.url), 'utf8'));
   const ajv = new Ajv({ allErrors: true, strict: false }); addFormats(ajv);
   const validate = ajv.compile(schema);
-  const f = clsToFile(m, { title: 'model' });
+  const f = clsToFile(classCanvas(m), { title: 'model' });
   assert.ok(validate(f), JSON.stringify(validate.errors, null, 1));
   const back = readAny(JSON.parse(JSON.stringify(f)));
   assert.equal(back.kind, 'class');
-  assert.ok(!validate({ ...f, model: { participants: [], rows: [] } }), 'a class model needs classes and relations');
+  assert.ok(!validate({ ...f, model: { participants: [], rows: [] } }), 'a class model is a canvas: it needs shapes');
+  // a file from before the canvas still opens, as the same classes
+  const old = readAny({ version: 4, kind: 'class', meta: { title: 'old' }, model: { classes: m.classes, relations: m.relations }, layout: { positions: {} } });
+  assert.equal(old.kind, 'class');
+  if (old.kind === 'class') assert.deepEqual(old.cls.shapes.filter(s => s.definition === 'class-box').map(s => s.label), m.classes.map(c => c.name));
   console.log('cls schema ok');
 }
 

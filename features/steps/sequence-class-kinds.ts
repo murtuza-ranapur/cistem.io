@@ -1,4 +1,6 @@
-import { Given, Then } from '@cucumber/cucumber';
+import { Given, Then, When } from '@cucumber/cucumber';
+import { setStyle } from '../../src/core/edits';
+import { withClasses } from '../../src/kinds/class/merge';
 import assert from 'node:assert/strict';
 import { openEditor } from '../../src/core/editor';
 import { isLine, shapeById, type ConnectorShape, type Shape } from '../../src/core/model';
@@ -66,3 +68,23 @@ Then('{string} has {int} {string} and {int} {string}', function (this: CoreWorld
 Then('made a diagram again {string} is at {int}, {int}', function (this: CoreWorld, name: string, x: number, y: number) { assert.deepEqual(cls.toDoc(this.editor.current).pos[name], { x, y }); });
 Then('made a diagram again {string} has no place', function (this: CoreWorld, name: string) { assert.equal(cls.toDoc(this.editor.current).pos[name], undefined); });
 Then('the kinds of canvas are {string}', function (this: CoreWorld, list: string) { assert.equal(Object.keys(kinds).join(', '), list); });
+
+When('the classes are written again as:', function (this: CoreWorld, text: string) {
+  const parsed = parseCls(text); assert.deepEqual(parsed.errors, []);
+  const canvas = this.editor.current, now = cls.toDoc(canvas);
+  // as the code view does: a class still there keeps the place it has
+  const pos = Object.fromEntries(parsed.doc.classes.filter(c => now.pos[c.name]).map(c => [c.name, now.pos[c.name]]));
+  const relations = parsed.doc.relations.map((r, i) => { const o = now.relations[i]; return o && o.from === r.from && o.to === r.to ? { ...r, id: o.id } : r; });
+  this.editor = openEditor(withClasses(canvas, { ...parsed.doc, relations, pos }));
+});
+Given('{string} is given the colour {string}', function (this: CoreWorld, name: string, colour: string) { this.apply(setStyle(name, { fillColor: colour })); });
+Then('{string} still has the colour {string}', function (this: CoreWorld, name: string, colour: string) { assert.equal(this.shape(name).style?.fillColor, colour); });
+Then('made a diagram again the relations are {string}', function (this: CoreWorld, list: string) {
+  assert.equal(cls.toDoc(this.editor.current).relations.map(r => `${r.from} ${r.type} ${r.to}`).join(', '), list);
+});
+const boxes = (w: CoreWorld) => w.editor.current.shapes.filter(s => s.definition === 'class-box');
+Then('no class is without a place', function (this: CoreWorld) { assert.deepEqual(boxes(this).filter(s => s.properties?.unplaced).map(s => s.label), []); });
+Then('no two classes are in the same place', function (this: CoreWorld) {
+  const places = boxes(this).map(s => `${s.location.x},${s.location.y}`);
+  assert.equal(new Set(places).size, places.length, places.join(' | '));
+});

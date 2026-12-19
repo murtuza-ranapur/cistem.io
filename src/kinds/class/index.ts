@@ -4,7 +4,7 @@
  */
 import type { Definitions, PropertyDefinition, ShapeDefinition } from '../../core/model';
 import { catalogueOf, type CanvasKind } from '../../core/kind';
-import type { Catalogue } from '../../core/properties';
+import type { Catalogue, KindRule } from '../../core/properties';
 import { capabilities } from '../../capabilities';
 import { styles } from '../../styles';
 import { arrow, plainShapes, roundedBox } from '../../shapes/plain';
@@ -30,16 +30,44 @@ export const classBlueprints: Definitions = Object.fromEntries([...plainShapes, 
 
 export type ClassBehaviour = { type: true } | { relates: true };
 
+/** How each type of relation is drawn: UML's ends and dashes. */
+export const LOOK: Record<string, Record<string, unknown>> = {
+  inherit: { endMarker: 'triangle' },
+  implement: { endMarker: 'triangle', lineDash: 'dashed' },
+  composition: { startMarker: 'filled-diamond', endMarker: 'none' },
+  aggregation: { startMarker: 'diamond', endMarker: 'none' },
+  assoc: { endMarker: 'open-arrow' },
+  depend: { endMarker: 'open-arrow', lineDash: 'dashed' },
+};
+const IS_NAME = /^[A-Za-z_$][\w$]*$/;
+/** A class is known by its name in the code it describes: a name is an identifier, and no two classes share one. */
+const names: KindRule = canvas => {
+  const broken: string[] = [], seen = new Set<string>();
+  for (const s of canvas.shapes) {
+    if (s.definition !== 'class-box') continue;
+    const name = s.label ?? '';
+    if (!IS_NAME.test(name)) broken.push('class names are letters, digits, _ and $ (no spaces)');
+    else if (seen.has(name)) broken.push(`there is already a class ${name}`);
+    seen.add(name);
+  }
+  return broken;
+};
+
 export const classes: CanvasKind<ClassBehaviour> = {
   id: 'class',
   name: 'Class',
   categories: [
-    { name: 'Classes', definitions: ['class-box', 'relation'] },
-    { name: 'Notes and text', definitions: ['sticky', 'text', 'frame'], hidden: true },
+    // offered as five tiles (class, interface, enum, record, abstract) by the class screen's own palette
+    { name: 'Classes', definitions: ['class-box'], hidden: true },
+    { name: 'Lines', definitions: ['relation'] },
+    { name: 'Shapes', definitions: ['frame', 'text'] },
+    { name: 'Notes', definitions: ['sticky'], hidden: true },
   ],
   adapters: [
     // a class written in the code view has no place until it is organised or dragged: said here, not guessed from 0, 0
     { of: 'class-box', adds: [property('unplaced', 'yes-no')], behaviour: { type: true } },
-    { of: 'relation', behaviour: { relates: true } }],
+    { of: 'relation', behaviour: { relates: true }, look: shape => LOOK[String(shape.properties?.type ?? 'assoc')] ?? LOOK.assoc },
+  ],
+  rules: [names],
 };
 export const classCatalogue: Catalogue = catalogueOf(classes, classBlueprints, capabilities, styles);
