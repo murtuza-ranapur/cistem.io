@@ -214,3 +214,14 @@ draws from `src/domain/model.ts`):
 The sums themselves are still `src/domain/engine.ts`, which now works over a plain graph of components and calls
 (`carry`), so both the diagram and the canvas use the same code. `features/core/system-kind.feature` holds the two
 to the same answers on the example and on the fixtures the Java engine is checked against.
+
+### The sequence and class kinds
+
+`src/kinds/sequence` and `src/kinds/class` are built the same way as the system kind, beside the screens that are
+there today: blueprints, the kind, and a converter (`convert.ts`) from today's model and back.
+
+- **A sequence stores order, not positions.** The order of steps is the order of the canvas's shapes. A block
+  (alt, opt, loop, par) is a container: its messages have it as their parent. Each "else" is a `branch` inside the
+  block, holding what follows it. A block has no closing row; it ends where its contents do.
+- **A class is a shape whose id is its name**, with its fields and methods as properties. A relation is a line; the
+  numbers at its ends are the line's end labels. A class nobody has placed carries `unplaced`, added by the kind.

@@ -5,5 +5,7 @@
 import type { CanvasKind } from '../core/kind';
 import { freeform } from './freeform';
 import { system } from './system';
+import { sequence } from './sequence';
+import { classes } from './class';
 
-export const kinds: Readonly<Record<string, CanvasKind>> = { [freeform.id]: freeform, [system.id]: system };
+export const kinds: Readonly<Record<string, CanvasKind>> = { [freeform.id]: freeform, [system.id]: system, [sequence.id]: sequence, [classes.id]: classes };

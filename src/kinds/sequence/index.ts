@@ -1,0 +1,66 @@
+/**
+ * The sequence kind of canvas: participants, and messages between them in order.
+ *
+ * A sequence stores order, not positions. The order is the canvas's own list of shapes; where a participant or a
+ * message is drawn is worked out from it. A block (alt, opt, loop, par) is a container: what is inside it has the
+ * block as its parent, and each "else" is a branch inside the block that holds what follows it.
+ */
+import type { Definitions, PropertyDefinition, ShapeDefinition } from '../../core/model';
+import { catalogueOf, type CanvasKind } from '../../core/kind';
+import type { Catalogue } from '../../core/properties';
+import { capabilities } from '../../capabilities';
+import { styles } from '../../styles';
+import { arrow, frame, plainShapes, rectangle, sticky } from '../../shapes/plain';
+import { common, ends, fill, run } from '../../styles/fields';
+
+const property = (name: string, type: string, defaultValue?: unknown): PropertyDefinition => ({ name, type, many: false, fields: [], ...(defaultValue !== undefined && { defaultValue }) });
+
+/** Someone or something that takes part: its head at the top, its lifeline below. */
+export const participant: ShapeDefinition = {
+  ...rectangle, id: 'participant', version: 1, name: 'Participant', about: 'Who takes part: a head, and a lifeline below it', aliases: ['lifeline', 'actor', 'service'],
+  canHaveLogo: true, properties: [property('type', 'text'), property('ref', 'text')], style: { ...common, ...fill },
+};
+/** One participant telling another something: a call, a reply, or a message it doesn't wait for. */
+export const message: ShapeDefinition = {
+  ...arrow, id: 'message', version: 1, name: 'Message', about: 'A call, a reply or an async message between two participants', aliases: ['call', 'reply', 'arrow'],
+  properties: [property('kind', 'text', 'sync')], style: { ...common, ...ends, ...run },
+};
+/** alt, opt, loop or par: a box round the messages it holds. */
+export const block: ShapeDefinition = {
+  ...frame, id: 'block', version: 1, name: 'Block', about: 'alt, opt, loop or par: a box round some messages', aliases: ['alt', 'opt', 'loop', 'par', 'if'],
+  connectable: false, properties: [property('kind', 'text', 'alt'), property('guard', 'text', '')],
+};
+/** An "else" of a block: holds what comes after it, up to the next else or the end of the block. */
+export const branch: ShapeDefinition = {
+  ...frame, id: 'branch', version: 1, name: 'Branch', about: 'An else inside a block', aliases: ['else'],
+  connectable: false, properties: [property('guard', 'text', '')],
+};
+/** A note that sits in the order of things, over one or more lifelines. (A sticky note sits anywhere.) */
+export const rowNote: ShapeDefinition = {
+  ...sticky, id: 'row-note', version: 1, name: 'Note in the sequence', about: 'A note at one step, over one or more lifelines', aliases: ['note over'],
+  properties: [property('text', 'markdown', ''), { ...property('over', 'text'), many: true }, property('pos', 'text')],
+};
+
+export const sequenceShapes: ShapeDefinition[] = [participant, message, block, branch, rowNote];
+export const sequenceBlueprints: Definitions = Object.fromEntries([...plainShapes, ...sequenceShapes].map(d => [d.id, d]));
+
+/** What a shape is in a sequence: it stands in a column, or it takes a step in the order. */
+export type SequenceBehaviour = { column: true } | { step: true } | { holds: true };
+
+export const sequence: CanvasKind<SequenceBehaviour> = {
+  id: 'sequence',
+  name: 'Sequence',
+  categories: [
+    { name: 'Sequence', definitions: ['participant', 'message', 'row-note', 'block'] },
+    { name: 'Inside a block', definitions: ['branch'], hidden: true },
+    { name: 'Notes and text', definitions: ['sticky', 'text', 'frame'], hidden: true },
+  ],
+  adapters: [
+    { of: 'participant', behaviour: { column: true } },
+    { of: 'message', behaviour: { step: true } },
+    { of: 'row-note', behaviour: { step: true } },
+    { of: 'block', behaviour: { holds: true } },
+    { of: 'branch', behaviour: { holds: true } },
+  ],
+};
+export const sequenceCatalogue: Catalogue = catalogueOf(sequence, sequenceBlueprints, capabilities, styles);
