@@ -7,7 +7,7 @@ import { isLine, shapeIndex, type Box as DrawnBox, type ConnectorShape, type Poi
 import { linePoints } from '../../core/geometry';
 import type { FreeDoc } from '../../domain/freeform';
 import { catalogueFor, kindOf } from '../../kinds';
-import { adapterFor } from '../../core/kind';
+import { adapterFor, type Arranged } from '../../core/kind';
 import { styles as allStyles } from '../../styles';
 import { docOf } from '../shared';
 import { renderers } from './renderers';
@@ -103,11 +103,17 @@ export function boxesOf(doc: FreeDoc): Map<string, DrawnBox> {
   if (known) return known;
   // a shape is as big as its label needs, or as what its renderer draws inside it
   const boxes = drawnBoxes(doc, catalogueFor(doc), (shape, definition) => (definition.renderer && renderers[definition.renderer]?.size?.(shape)) || measureLabel(shape, styleOf(doc, shape)));
+  // a kind that arranges its shapes says where those are drawn; the rest are drawn where they are stored
+  for (const [id, box] of arrangedNow(doc)?.boxes ?? []) if (boxes.has(id)) boxes.set(id, box);
   for (const [id, box] of boxes) { const was = lastBox.get(id); if (was && sameBox(was, box)) boxes.set(id, was); else lastBox.set(id, box); }
   if (lastBox.size > boxes.size * 4 + 1000) lastBox.clear();
   boxesByDoc.set(doc, boxes);
   return boxes;
 }
+/** Where the canvas's kind draws the shapes it places, if it places any (a sequence does; free-form does not). */
+export const arrangedNow = (doc: FreeDoc): Arranged | undefined => kindOf(doc).arrange?.(doc);
+/** Whether a shape is drawn where its kind puts it, and so cannot be dragged to another place. */
+export const isArranged = (doc: FreeDoc, id: string): boolean => { const a = arrangedNow(doc); return !!a && (a.boxes.has(id) || a.lines.has(id)); };
 export const definitionOf = (shape: Shape) => catalogueNow().definitions[shape.definition];
 export const findShape = (doc: FreeDoc, id: string) => shapeIndex(doc).byId.get(id);
 

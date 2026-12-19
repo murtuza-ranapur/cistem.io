@@ -1,6 +1,6 @@
 /** The sequence drawing: blocks, lifelines, activation bars, messages and notes, block labels, then heads on top. */
 import { memo, useMemo } from 'react';
-import { SEQ, LINE_H, textW, timing, labelLines, noteLines, noteWidth, type BlockGeo, type Participant, type Row, type SeqDoc, type SeqGeo } from '../../domain/seq';
+import { SEQ, LINE_H, textW, timing, labelLines, noteLines, noteBox, type BlockGeo, type Participant, type Row, type SeqDoc, type SeqGeo } from '../../domain/seq';
 import { TYPES, typeDef, paletteCss, CONTAINER_COLORS, type ContainerColor } from '../../domain/model';
 import { fmtMs } from '../../lib/format';
 import { useEditor, isSelected } from '../../store/editor';
@@ -157,16 +157,7 @@ const RowView = memo(function RowView({ r, g, i, on, time }: { r: Row; g: SeqGeo
 const colorOf = (p: Participant) => paletteCss(p.color) ?? (p.type === 'actor' ? 'var(--c-entry)' : p.type && TYPES[p.type] ? `var(--c-${p.type}, ${typeDef(p.type).color})` : 'var(--muted)');
 export const typeLabel = (p: Participant) => (p.type === 'actor' ? 'Actor' : p.type && TYPES[p.type] ? typeDef(p.type).label : 'Participant');
 
-/** Where a note sits: over its lifelines, or to the left or right of one. */
-export function noteBox(r: Extract<Row, { t: 'note' }>, g: SeqGeo): { x1: number; w: number } | null {
-  const xs = r.over.map(p => g.colX[p]).filter(x => x !== undefined);
-  if (!xs.length) return null;
-  const nw = noteWidth(r.text);
-  if (r.pos === 'left' && xs.length === 1) return { x1: xs[0] - 14 - nw, w: nw };
-  if (r.pos === 'right' && xs.length === 1) return { x1: xs[0] + 14, w: nw };
-  const x1 = Math.min(...xs) - 30, x2 = Math.max(...xs) + 30, w = Math.max(x2 - x1, nw - 4), cx = (x1 + x2) / 2;
-  return { x1: cx - w / 2, w };
-}
+export { noteBox };
 
 /** A lifeline's head: drawn last so long lifelines never cover it. Fits its name (two lines if need be). */
 const Head = memo(function Head({ p, x, w, lines, on, sys, offset }: { p: Participant; x: number; w: number; lines: string[]; on: boolean; sys: LinkedSystem | null; offset: number }) {

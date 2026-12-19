@@ -275,3 +275,25 @@ What is stored for a system diagram is a canvas of the system kind. Two things s
 
 `toFile(doc)` still writes a file of before canvases: it is what the engine's fixtures are written in, and the app
 and the server both still open it. `sysToFile(canvas)` is what the app saves.
+
+### Arrange: a kind can say where its shapes are drawn
+
+`CanvasKind.arrange(canvas)` returns a box for each shape the kind places and the points each line it places runs
+through. Nothing it returns is stored. The canvas screen asks for it in two places and nowhere else:
+
+- `boxesOf` (`src/diagrams/freeform/model.ts`) uses the kind's box for a shape that has one;
+- `drawnLine` (`routes.ts`) runs a line through the kind's points when it has them.
+
+A shape its kind places cannot be dragged to another spot or resized (`isArranged`); a shape the kind does not place
+(a sticky note on a sequence) is drawn where it is stored, as on free-form.
+
+The sequence kind's arrangement is `src/kinds/sequence/arrange.ts`. It reuses the sequence's own layout
+(`layoutSeq`), so a lifeline, message, note or block lands where the sequence screen draws it today.
+
+**What is left to move the sequence screen onto the canvas screen, in order:**
+1. Renderers: a participant's head with its lifeline and activation bars; a note's folded corner and text; a block's
+   header (kind and guard) and its "else" dividers. A message's label above its line, not on it.
+2. Gestures: dragging a message or block up or down reorders it; dragging from a lifeline draws a message at that
+   row; dragging a head sideways reorders the lifelines. Each is a `Drag` in `drags.ts`, chosen when `isArranged`.
+3. The sequence module spreads the free-form module (as `src/diagrams/class/index.ts` does), keeping its panel,
+   Code tab and timings; then `Canvas.tsx`, `gestures.ts`, `edit.ts` and `geometry.ts` of `src/diagrams/sequence` go.

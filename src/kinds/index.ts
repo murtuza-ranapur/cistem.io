@@ -12,9 +12,13 @@ import { plainShapes } from '../shapes/plain';
 import { freeform } from './freeform';
 import { system, systemCatalogue } from './system';
 import { sequence, sequenceCatalogue } from './sequence';
+import { arrange as arrangeSequence } from './sequence/arrange';
 import { classes, classCatalogue } from './class';
 
-export const kinds: Readonly<Record<string, CanvasKind>> = { [freeform.id]: freeform, [system.id]: system, [sequence.id]: sequence, [classes.id]: classes };
+// a sequence's arrangement reads the canvas as a sequence, which needs the kind itself: so it is joined on here
+const sequenceKind: CanvasKind = { ...sequence, arrange: canvas => arrangeSequence(canvas) };
+
+export const kinds: Readonly<Record<string, CanvasKind>> = { [freeform.id]: freeform, [system.id]: system, [sequence.id]: sequenceKind, [classes.id]: classes };
 
 const freeformCatalogue: Catalogue = catalogueOf(freeform, Object.fromEntries(plainShapes.map(d => [d.id, d])), capabilities, styles);
 const catalogues: Readonly<Record<string, Catalogue>> = { [freeform.id]: freeformCatalogue, [system.id]: systemCatalogue, [sequence.id]: sequenceCatalogue, [classes.id]: classCatalogue };

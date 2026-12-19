@@ -607,3 +607,14 @@ export function sanitizeSeq(raw: unknown): SeqDoc {
   const uses = u ? { ...(u.id ? { id: safeId(u.id) } : {}), ...(u.tab ? { tab: safeId(u.tab) } : {}), ...(u.title ? { title: str(u.title) } : {}) } : null;
   return { participants, rows: out, ...(uses && (uses.id || uses.tab) ? { uses } : {}) };
 }
+
+/** Where a note sits: over its lifelines, or to the left or right of one. */
+export function noteBox(r: Extract<Row, { t: 'note' }>, g: SeqGeo): { x1: number; w: number } | null {
+  const xs = r.over.map(p => g.colX[p]).filter(x => x !== undefined);
+  if (!xs.length) return null;
+  const nw = noteWidth(r.text);
+  if (r.pos === 'left' && xs.length === 1) return { x1: xs[0] - 14 - nw, w: nw };
+  if (r.pos === 'right' && xs.length === 1) return { x1: xs[0] + 14, w: nw };
+  const x1 = Math.min(...xs) - 30, x2 = Math.max(...xs) + 30, w = Math.max(x2 - x1, nw - 4), cx = (x1 + x2) / 2;
+  return { x1: cx - w / 2, w };
+}
