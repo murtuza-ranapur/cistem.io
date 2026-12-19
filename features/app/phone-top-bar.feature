@@ -52,3 +52,11 @@ Feature: The top of the screen on a phone
       And the "Fit to view" button is showing
       And there is no "more" button
       And the shapes palette is open
+
+  Rule: The pill is even: each icon sits in the middle of its button
+
+    Scenario: Undo, redo and more are centred, with the same space at both ends
+      Given I am on a phone
+      And a free-form diagram with "Orders" and "Ledger" joined by a line "reads"
+      Then each icon in the top pill is in the middle of its button
+      And the space before the first icon equals the space after the last

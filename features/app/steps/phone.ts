@@ -281,3 +281,17 @@ Then('the load chip floats above the bar on the left and is at least {int} px ta
   assert.ok(c.height >= size, `the chip is ${c.height} px tall`);
   assert.ok(c.y + c.height < bar.y, 'the chip is not above the bar'); assert.ok(c.x < 40, `the chip starts ${c.x} px in`);
 });
+
+// ---- the top pill ----
+const pillIcons = (w: AppWorld) => w.page.evaluate(() => {
+  const pill = document.querySelector('#top .actions')!.getBoundingClientRect();
+  const icons = ['undoBtn', 'redoBtn', 'moreBtn'].map(id => { const b = document.getElementById(id)!, r = b.getBoundingClientRect(), s = b.querySelector('svg')!.getBoundingClientRect(); return { id, off: (s.x + s.width / 2) - (r.x + r.width / 2), down: (s.y + s.height / 2) - (r.y + r.height / 2), left: s.x, right: s.x + s.width }; });
+  return { icons, before: icons[0].left - pill.x, after: pill.x + pill.width - icons[2].right };
+});
+Then('each icon in the top pill is in the middle of its button', async function (this: AppWorld) {
+  for (const i of (await pillIcons(this)).icons) assert.ok(Math.abs(i.off) <= 0.75 && Math.abs(i.down) <= 0.75, `${i.id}'s icon is ${i.off.toFixed(1)} px across and ${i.down.toFixed(1)} px down from the middle`);
+});
+Then('the space before the first icon equals the space after the last', async function (this: AppWorld) {
+  const { before, after } = await pillIcons(this);
+  assert.ok(Math.abs(before - after) <= 1, `${before.toFixed(1)} px before, ${after.toFixed(1)} px after`);
+});
