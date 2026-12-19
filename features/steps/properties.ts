@@ -31,7 +31,7 @@ Given('a(n) {string} also has {string}, with these parts:', function (this: Core
   this.definitions = { ...this.definitions, [id]: { ...d, properties: [...d.properties, { name, type: 'group', many: false, fields: fromRows(table) }] } };
 });
 
-const value = (world: CoreWorld, name: string, shape: string) => { const s = world.shape(shape); return propertyValue(s, world.definitions[s.definition], name); };
+const value = (world: CoreWorld, name: string, shape: string) => { const s = world.shape(shape); return propertyValue(s, world.catalogue.definitions[s.definition], name); };
 
 When('I set the {string} of {string} to {int}', function (this: CoreWorld, name: string, shape: string, v: number) { this.apply(setProperty(shape, name, v)); });
 When('I set the {string} of {string} to {string}', function (this: CoreWorld, name: string, shape: string, v: string) { this.apply(setProperty(shape, name, v)); });

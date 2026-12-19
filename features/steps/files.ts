@@ -46,3 +46,4 @@ Then('{string} still has its {string} of {int}', function (this: CoreWorld, name
 Then('what I save still has {string} set to {string}', function (this: CoreWorld, field: string, value: string) {
   assert.equal((save(this.editor.current, catalogue(this)) as unknown as Record<string, unknown>)[field], value);
 });
+Then('the canvas is of the kind {string}', function (this: CoreWorld, kind: string) { assert.equal(this.editor.current.kind, kind); });

@@ -83,13 +83,26 @@ const sideOf = (p: { x: number; y: number }, b: { x: number; y: number; width: n
   const d = { left: Math.abs(p.x - b.x), right: Math.abs(p.x - (b.x + b.width)), top: Math.abs(p.y - b.y), bottom: Math.abs(p.y - (b.y + b.height)) };
   return (Object.keys(d) as (keyof typeof d)[]).reduce((best, k) => d[k] < d[best] ? k : best);
 };
+/**
+ * Which side of a shape one end of the line is on, as drawn. Asked again for up to two seconds, since the line is
+ * redrawn a moment after the shape it follows: a slow machine can be asked before it has caught up.
+ */
+async function drawnSide(w: AppWorld, which: 'start' | 'end', label: string, expected: string): Promise<string> {
+  let side = '';
+  for (let tries = 0; tries < 20; tries++) {
+    side = sideOf((await onScreen(w))[which], await w.box(label));
+    if (side === expected) break;
+    await w.page.waitForTimeout(100);
+  }
+  return side;
+}
 Then('the line enters {string} from the {word}', async function (this: AppWorld, label: string, side: string) {
   const l = await theLine(this); assert.equal(l.end?.shape, await idOf(this, label));
-  assert.equal(sideOf((await onScreen(this)).end, await this.box(label)), side);
+  assert.equal(await drawnSide(this, 'end', label, side), side);
 });
 Then('the line leaves {string} from the {word}', async function (this: AppWorld, label: string, side: string) {
   const l = await theLine(this); assert.equal(l.start?.shape, await idOf(this, label));
-  assert.equal(sideOf((await onScreen(this)).start, await this.box(label)), side);
+  assert.equal(await drawnSide(this, 'start', label, side), side);
 });
 Then('the line has {int} bend(s)', async function (this: AppWorld, n: number) { assert.equal((await theLine(this)).bends.length, n); });
 Then('I see the line labelled {string}', async function (this: AppWorld, text: string) { assert.deepEqual(await this.page.locator('.ff-line-label').allTextContents(), [text]); });

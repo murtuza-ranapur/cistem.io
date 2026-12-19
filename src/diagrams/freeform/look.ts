@@ -95,6 +95,8 @@ export function endMark(kind: unknown, tip: Point, from: Point, width: number): 
   switch (kind) {
     case 'arrow': return { d: `M ${at(0, 0)} L ${at(s, s / 2.4)} L ${at(s, -s / 2.4)} Z`, filled: true, back: s * 0.8 };
     case 'open-arrow': return { d: `M ${at(s, s / 2.2)} L ${at(0, 0)} L ${at(s, -s / 2.2)}`, filled: false, back: 0 };
+    // a hollow, closed arrowhead: "extends" and "implements" on a class diagram. The line stops at its base.
+    case 'triangle': return { d: `M ${at(0, 0)} L ${at(s, s / 1.9)} L ${at(s, -s / 1.9)} Z`, filled: false, back: s };
     case 'diamond': return { d: `M ${at(0, 0)} L ${at(s * 0.7, s / 2.6)} L ${at(s * 1.4, 0)} L ${at(s * 0.7, -s / 2.6)} Z`, filled: false, back: s * 1.4 };
     case 'filled-diamond': return { d: `M ${at(0, 0)} L ${at(s * 0.7, s / 2.6)} L ${at(s * 1.4, 0)} L ${at(s * 0.7, -s / 2.6)} Z`, filled: true, back: s * 1.4 };
     case 'circle': { const r = s / 2.6; return { d: `M ${at(0, 0)} A ${r} ${r} 0 1 1 ${at(2 * r, 0)} A ${r} ${r} 0 1 1 ${at(0, 0)} Z`, filled: false, back: 2 * r }; }

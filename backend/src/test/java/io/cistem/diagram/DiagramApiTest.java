@@ -146,7 +146,7 @@ class DiagramApiTest {
     @Test
     void savesEveryKindOfDiagramTheAppMakes() throws Exception {
         // the kinds the app's New menu offers, read from its source, so a new kind can't be left out here again
-        String menu = java.nio.file.Files.readString(java.nio.file.Path.of("../src/ui/TabBar.tsx"));
+        String menu = java.nio.file.Files.readString(java.nio.file.Path.of("../src/ui/projectActions.tsx"));
         var kinds = java.util.regex.Pattern.compile("\\{ kind: '(\\w+)', title:").matcher(menu).results().map(m -> m.group(1)).toList();
         org.junit.jupiter.api.Assertions.assertTrue(kinds.contains("freeform"), "read the New menu: " + kinds);
         for (String kind : kinds) {

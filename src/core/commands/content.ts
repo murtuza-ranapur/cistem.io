@@ -12,6 +12,16 @@ export const setLabel = command({
   },
 });
 
+/** Change the notes kept with a shape. Empty notes remove them. */
+export const setNotes = command({
+  name: 'setNotes', about: 'shape', does: 'change the notes kept with a shape',
+  values: z.object({ notes: z.string() }),
+  apply(canvas, { notes }, edit) {
+    const shape = own(canvas, edit, 'notes are');
+    if (notes === '') delete shape.notes; else shape.notes = notes;
+  },
+});
+
 /** Set one property of a shape. A value of null clears it, so the kind's default shows again. Whether the value fits is a rule. */
 export const setProperty = command({
   name: 'setProperty', about: 'shape', does: 'set one property of a shape',

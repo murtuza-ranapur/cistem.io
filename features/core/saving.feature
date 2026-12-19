@@ -28,7 +28,7 @@ Feature: Saving and opening a canvas
       And a "diamond" called "Paid?" at 200, 0
       And a "rectangle" called "Ship" at 400, 0
       When I save the canvas
-      Then the file says it is format 3
+      Then the file says it is format 4
       And the file lists the kinds "rectangle 1, diamond 1"
 
     Scenario: Undo history is not saved
@@ -64,7 +64,7 @@ Feature: Saving and opening a canvas
         """
         { "formatVersion": 7, "id": "c", "shapes": [] }
         """
-      Then the file is refused because "this file was saved by a newer cistem (format 7); this one reads up to format 3"
+      Then the file is refused because "this file was saved by a newer cistem (format 7); this one reads up to format 4"
 
   Rule: An older file is upgraded, one format at a time
 
@@ -76,7 +76,7 @@ Feature: Saving and opening a canvas
     Scenario: A format 1 file goes through both upgrades
       When I open this file:
         """
-        { "formatVersion": 1, "id": "c", "shapes": [
+        { "formatVersion": 1, "id": "c", "kind": "freeform", "shapes": [
           { "id": "Orders", "definition": "rectangle", "pos": { "x": 10, "y": 20 }, "size": { "width": 120, "height": 60 }, "text": "Orders" } ] }
         """
       Then "Orders" is at 10, 20
@@ -85,7 +85,7 @@ Feature: Saving and opening a canvas
     Scenario: A format 2 file only needs the second
       When I open this file:
         """
-        { "formatVersion": 2, "id": "c", "shapes": [
+        { "formatVersion": 2, "id": "c", "kind": "freeform", "shapes": [
           { "id": "Orders", "definition": "rectangle", "location": { "x": 10, "y": 20 }, "size": { "width": 120, "height": 60 }, "text": "Orders" } ] }
         """
       Then "Orders" is at 10, 20
@@ -94,7 +94,7 @@ Feature: Saving and opening a canvas
     Scenario: A file already in the current format is left alone
       When I open this file:
         """
-        { "formatVersion": 3, "id": "c", "shapes": [
+        { "formatVersion": 3, "id": "c", "kind": "freeform", "shapes": [
           { "id": "Orders", "definition": "rectangle", "location": { "x": 10, "y": 20 }, "size": { "width": 120, "height": 60 }, "label": "Orders" } ] }
         """
       Then I am told nothing
@@ -113,21 +113,39 @@ Feature: Saving and opening a canvas
       Then the "route" of "reads" is drawn "curved", from the shape itself
       And the "route" of "calls" is drawn "straight", from the app
       And the "lineWidth" of "calls" is drawn "thick", from the shape itself
-      And I am told "upgraded from format 1 to 3"
+      And I am told "upgraded from format 1 to 4"
 
   Rule: Format 3 lets a line's end float, and every end from an older file does
 
     Scenario: A line from a format 2 file follows its shapes round
       When I open this file:
         """
-        { "formatVersion": 2, "id": "c", "shapes": [
+        { "formatVersion": 2, "id": "c", "kind": "freeform", "shapes": [
           { "id": "Orders", "definition": "rectangle", "location": { "x": 0, "y": 0 }, "size": { "width": 120, "height": 60 } },
           { "id": "Ledger", "definition": "rectangle", "location": { "x": 0, "y": 300 }, "size": { "width": 120, "height": 60 } },
           { "id": "reads", "definition": "arrow", "location": { "x": 0, "y": 0 }, "size": { "width": 0, "height": 0 }, "bends": [],
             "start": { "shape": "Orders", "surface": "right", "position": 0.5 }, "end": { "shape": "Ledger", "surface": "left", "position": 0.5 } } ] }
         """
       Then "reads" runs from 60, 60 to 60, 300
-      And I am told "upgraded from format 2 to 3"
+      And I am told "upgraded from format 2 to 4"
+
+  Rule: Format 4 has a canvas name its kind, and every canvas from an older file is free-form
+
+    Scenario: A format 3 file opens as a free-form canvas
+      When I open this file:
+        """
+        { "formatVersion": 3, "id": "c", "shapes": [
+          { "id": "Orders", "definition": "rectangle", "location": { "x": 10, "y": 20 }, "size": { "width": 120, "height": 60 } } ] }
+        """
+      Then the canvas is of the kind "freeform"
+      And I am told "upgraded from format 3 to 4"
+
+    Scenario: A canvas that names another kind keeps it
+      When I open this file:
+        """
+        { "formatVersion": 4, "id": "c", "kind": "system", "shapes": [] }
+        """
+      Then the canvas is of the kind "system"
 
   Rule: What this version does not understand is kept, not thrown away
 
@@ -156,7 +174,7 @@ Feature: Saving and opening a canvas
     Scenario: The rest of that canvas can be edited
       When I open this file:
         """
-        { "formatVersion": 1, "id": "c", "shapes": [
+        { "formatVersion": 1, "id": "c", "kind": "freeform", "shapes": [
           { "id": "Orders", "definition": "rectangle", "location": { "x": 0, "y": 0 }, "size": { "width": 120, "height": 60 } },
           { "id": "Mystery", "definition": "hologram", "location": { "x": 300, "y": 0 }, "size": { "width": 120, "height": 60 } } ] }
         """

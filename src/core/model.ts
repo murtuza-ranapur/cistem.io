@@ -95,6 +95,14 @@ export interface ShapeDefinition {
    * and a label can't describe. Whoever draws keeps the renderers; the core only carries the name.
    */
   renderer?: string;
+  /** One line on what it is, for a palette and for search; and other words it is found by. */
+  about?: string;
+  aliases?: string[];
+  /**
+   * What it is like, by name ("delivers-asynchronously"). A converter that builds one diagram from another may
+   * read these; it may never ask which blueprint a shape has.
+   */
+  traits?: string[];
   /**
    * The style fields this kind takes (the keys) and its own defaults (the values; null inherits from the canvas
    * and the app). A sticky note: every common field, the fill fields, and fillColor: 'amber'. See core/style.ts.
@@ -146,6 +154,8 @@ export interface Shape {
   groupId?: string;
   /** Only the style fields set on this shape; the rest are inherited (see core/style.ts). Never from a reference. */
   style?: Style;
+  /** Notes kept with the shape and not drawn on it (Markdown). A line is a shape, so it has them too. */
+  notes?: string;
 }
 
 export type Surface = 'left' | 'right' | 'top' | 'bottom';
@@ -171,6 +181,9 @@ export interface ConnectorShape extends Shape {
   endLocation?: Point;
   /** Points the line passes through between its ends, in order. Only there when the user put them there. */
   bends: Point[];
+  /** Text at each end, beside the `label` in the middle that every shape has: a relation's "1" and "0..*". */
+  startLabel?: string;
+  endLabel?: string;
 }
 
 export const isLine = (shape: Shape): shape is ConnectorShape => 'bends' in shape;
@@ -179,15 +192,23 @@ export interface Canvas {
   id: string;
   /** Which shape of this model wrote the canvas. Not an undo version: those live in the Editor. */
   formatVersion: number;
+  /**
+   * The id of its CanvasKind (core/kind.ts): what it accepts and what it adds. A canvas names its kind as a
+   * shape names its definition; it doesn't carry it. "freeform" is the kind that adds nothing.
+   */
+  kind: string;
   /** The canvas's own style (its background) and defaults for its shapes; only what was set. */
   style?: Style;
   /** In drawing order: the last shape is on top. */
   shapes: Shape[];
 }
 
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 
-export const emptyCanvas = (id: string): Canvas => ({ id, formatVersion: FORMAT_VERSION, shapes: [] });
+/** The kind of a canvas that says nothing else: free-form. */
+export const FREEFORM = 'freeform';
+
+export const emptyCanvas = (id: string, kind: string = FREEFORM): Canvas => ({ id, formatVersion: FORMAT_VERSION, kind, shapes: [] });
 
 /**
  * A canvas's shapes looked up by id, by container and by group. Worked out once per version of a canvas and

@@ -8,7 +8,7 @@ import { endMark } from './look';
 import { useDoc } from '../shared';
 
 export const COLOR_NAMES = ['neutral', 'blue', 'violet', 'teal', 'green', 'amber', 'orange', 'red', 'pink', 'slate'] as const;
-export const MARKS = ['none', 'arrow', 'open-arrow', 'diamond', 'filled-diamond', 'circle', 'crows-foot'] as const;
+export const MARKS = ['none', 'arrow', 'open-arrow', 'triangle', 'diamond', 'filled-diamond', 'circle', 'crows-foot'] as const;
 export const words = (v: string) => (v.charAt(0).toUpperCase() + v.slice(1)).replace(/-/g, ' ');
 const isExact = (c: unknown): c is string => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 /** What a swatch shows: neutral is the paper itself; an exact colour is itself. */

@@ -48,6 +48,8 @@ export const bend = (shapeId: string, bends: Point[]): Edit => ({ command: 'setB
 export const setProperty = (shapeId: string, name: string, value: unknown): Edit => ({ command: 'setProperty', shapeId, values: { name, value } });
 export const clearProperty = (shapeId: string, name: string): Edit => ({ command: 'setProperty', shapeId, values: { name, value: null } });
 export const setLabel = (shapeId: string, label: string): Edit => ({ command: 'setLabel', shapeId, values: { label } });
+export const setNotes = (shapeId: string, notes: string): Edit => ({ command: 'setNotes', shapeId, values: { notes } });
+export const setEndLabel = (shapeId: string, which: LineEnd, label: string): Edit => ({ command: 'setEndLabel', shapeId, values: { which, label } });
 export const setLogo = (shapeId: string, logo: string | null): Edit => ({ command: 'setLogo', shapeId, values: { logo } });
 /** Change some of a shape's style fields; null puts a field back to inheriting. */
 export const setStyle = (shapeId: string, set: Record<string, unknown>): Edit => ({ command: 'setStyle', shapeId, values: { set } });
