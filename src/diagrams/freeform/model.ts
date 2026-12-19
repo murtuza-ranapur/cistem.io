@@ -6,7 +6,8 @@ import { containerAt, drawnBoxes } from '../../core/box';
 import { isLine, shapeIndex, type Box as DrawnBox, type ConnectorShape, type Point, type Shape, type ShapeDefinition } from '../../core/model';
 import { linePoints } from '../../core/geometry';
 import type { FreeDoc } from '../../domain/freeform';
-import { catalogueFor } from '../../kinds';
+import { catalogueFor, kindOf } from '../../kinds';
+import { adapterFor } from '../../core/kind';
 import { styles as allStyles } from '../../styles';
 import { docOf } from '../shared';
 import { renderers } from './renderers';
@@ -82,7 +83,9 @@ const drawnStyles = new WeakMap<Shape, { canvas: unknown; style: Style }>();
 export function styleOf(doc: FreeDoc, shape: Shape): Style {
   const known = drawnStyles.get(shape);
   if (known && known.canvas === doc.style) return known.style;
-  const style = drawnStyle(shape, doc, definitionOf(shape), styles);
+  // how the kind draws it (a relation's ends from its type) sits under the shape's own style
+  const look = adapterFor(kindOf(doc), shape.definition)?.look?.(shape);
+  const style = drawnStyle(look ? { ...shape, style: { ...look, ...shape.style } } : shape, doc, definitionOf(shape), styles);
   drawnStyles.set(shape, { canvas: doc.style, style });
   return style;
 }

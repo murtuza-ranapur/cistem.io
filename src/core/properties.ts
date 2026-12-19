@@ -7,7 +7,7 @@
  */
 import * as z from 'zod';
 import type { Styles } from './style';
-import type { Definitions, Project, PropertyDefinition, Shape, ShapeDefinition } from './model';
+import type { Definitions, Project, PropertyDefinition, Shape, ShapeDefinition, Canvas } from './model';
 
 /** The part of a capability the core needs. (Its editor is the app's business.) */
 export interface Capability {
@@ -27,7 +27,10 @@ export interface Catalogue {
   styles?: Styles;
   /** The saved canvases, for the rules about references between them. Without it those rules are not checked. */
   project?: Project;
+  /** Rules of the canvas's kind, checked after the core's own: each returns what is wrong, as sentences. */
+  rules?: KindRule[];
 }
+export type KindRule = (canvas: Canvas, catalogue: Catalogue) => string[];
 
 /** A group is the one type the core understands itself: a value with named parts. */
 export const GROUP = 'group';

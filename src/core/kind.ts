@@ -9,8 +9,8 @@
  *
  * Free-form is the kind with no adapters.
  */
-import type { Definitions, PropertyDefinition, ShapeDefinition } from './model';
-import { brokenSchema, type Capabilities, type Catalogue } from './properties';
+import type { Definitions, PropertyDefinition, Shape, ShapeDefinition } from './model';
+import { brokenSchema, type Capabilities, type Catalogue, type KindRule } from './properties';
 import { Refused } from './edits';
 
 /** What an overlay may change on a definition: how it looks and what it allows. Never its id, nor a property's type. */
@@ -31,6 +31,11 @@ export interface Adapter<Behaviour = unknown> {
    * definition is listed but has no behaviour is decoration: a sticky note on a system canvas.
    */
   behaviour?: Behaviour;
+  /**
+   * How a shape is drawn on this kind of canvas, worked out from the shape: a relation's ends from its type.
+   * It sits under the shape's own style, so what the user sets on one shape still wins.
+   */
+  look?(shape: Shape): Record<string, unknown>;
 }
 
 /** Shapes a kind accepts, under one heading of its palette. */
@@ -47,6 +52,8 @@ export interface CanvasKind<Behaviour = unknown> {
   /** What it accepts, grouped. A definition that is not listed is not offered, and the editor refuses it. */
   categories: Category[];
   adapters: Adapter<Behaviour>[];
+  /** Rules only this kind has: on a class canvas, no two classes share a name. */
+  rules?: KindRule[];
 }
 
 /**
@@ -61,7 +68,7 @@ export function catalogueOf(kind: CanvasKind, base: Definitions, capabilities: C
     definitions[id] = overlaid(kind, definition, kind.adapters.find(a => a.of === id), capabilities);
   }
   for (const a of kind.adapters) if (!definitions[a.of]) throw new Refused(`the ${kind.name} kind has an adapter for "${a.of}", which it does not list`);
-  return { definitions, capabilities, ...(styles && { styles }) };
+  return { definitions, capabilities, ...(styles && { styles }), ...(kind.rules && { rules: kind.rules }) };
 }
 
 function overlaid(kind: CanvasKind, definition: ShapeDefinition, adapter: Adapter | undefined, capabilities: Capabilities): ShapeDefinition {

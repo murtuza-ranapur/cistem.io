@@ -1,13 +1,13 @@
-Feature: Class shapes on the canvas screen
-  A canvas of the class kind opens in the same screen as a free-form one, and gets the class
-  kind's shapes: a class is drawn with its name, fields and methods, and a relation with UML's
+Feature: Class shapes on the canvas
+  A class diagram is a canvas of the class kind, drawn by the same screen as a free-form one with
+  the class kind's shapes: a class is drawn with its name, fields and methods, and a relation with UML's
   ends and the numbers at them.
 
   Background:
-    Given I start a free-form diagram
+    Given I start a class diagram
     When I open this file:
       """
-      { "version": 4, "kind": "freeform", "meta": { "title": "Orders" }, "layout": {},
+      { "version": 4, "kind": "class", "meta": { "title": "Orders" }, "layout": {},
         "model": { "formatVersion": 4, "kind": "class", "id": "c", "style": { "route": "elbow" }, "shapes": [
           { "id": "Order", "definition": "class-box", "location": { "x": 0, "y": 0 }, "size": { "width": 0, "height": 0 }, "label": "Order",
             "properties": { "kind": "class", "stereo": "aggregate root",
@@ -38,8 +38,9 @@ Feature: Class shapes on the canvas screen
     Then the line "has" reads "1" at its start and "1..*" at its end
     And the number at the start of "has" is beside "Order" and the number at its end beside "OrderLine"
 
-  Scenario: The palette offers what a class canvas lists
-    Then the palette offers "class-box, relation"
+  Scenario: The palette offers five kinds of class, then what a class canvas lists
+    Then the palette offers the classes "class, interface, enum, record, abstract"
+    And the palette offers "relation, frame, text"
 
   Scenario: A class is selected, moved and undone like any shape
     Given I select "Base"

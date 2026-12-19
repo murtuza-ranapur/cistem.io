@@ -4,16 +4,16 @@
  * Anything else pasted (Java, Kotlin, Mermaid) is left to the canvas's import.
  */
 import { boxSize, parseCls, printCls, relId, type ClassBox, type ClassDoc } from '../../domain/cls';
-import { change, select } from '../../store/editor';
+import { select } from '../../store/editor';
 import { hint } from '../../store/ui';
-import { docOf } from '../shared';
+import { changeDoc, classDoc, shapeOfClass } from './lens';
 import { selectedClasses } from './actions';
 import { copyName, hasClass } from './model';
 
 const MARK = '%% cistem copy';
 
 export function copy(): string | null {
-  const d = docOf('class'), names = new Set(selectedClasses());
+  const d = classDoc(), names = new Set(selectedClasses());
   if (!names.size) return null;
   const sub: ClassDoc = { classes: d.classes.filter(c => names.has(c.name)), relations: d.relations.filter(r => names.has(r.from) && names.has(r.to)), pos: {} };
   const pos = Object.fromEntries([...names].filter(n => d.pos[n]).map(n => [n, d.pos[n]]));
@@ -28,11 +28,11 @@ export function paste(text: string, repeat: number): boolean {
   const p = parseCls(text);
   if (p.errors.length || !p.doc.classes.length) { hint(p.errors[0] ? `Couldn't paste: ${p.errors[0].message}` : 'Nothing to paste', 2400); return true; }
 
-  const d = docOf('class'), rename: Record<string, string> = {};
+  const d = classDoc(), rename: Record<string, string> = {};
   const taken = (n: string) => hasClass(d, n) || Object.values(rename).includes(n);
   for (const c of p.doc.classes) rename[c.name] = taken(c.name) ? copyName(taken, c.name) : c.name;
   const names = Object.values(rename);
-  change('class', draft => {
+  changeDoc(draft => {
     let i = 0;
     for (const c of p.doc.classes) {
       const name = rename[c.name], o = pos[c.name], s = boxSize(c);
@@ -41,6 +41,6 @@ export function paste(text: string, repeat: number): boolean {
     }
     for (const r of p.doc.relations) draft.relations.push({ ...r, id: relId(), from: rename[r.from] ?? r.from, to: rename[r.to] ?? r.to });
   });
-  select({ type: 'class', ids: names });
+  select({ type: 'shape', ids: names.map(n => shapeOfClass(n)).filter((id): id is string => !!id) });
   return true;
 }

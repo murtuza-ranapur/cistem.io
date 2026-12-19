@@ -58,11 +58,8 @@ public final class DiagramFiles {
     /** Bring a stored document up to the current version in memory (the browser does the same on load). */
     public static ObjectNode normalise(ObjectNode file) {
         switch (kind(file)) {
-            case "class" -> {
-                ObjectNode model = object(file, "model");
-                array(model, "classes"); array(model, "relations");
-                if (!object(file, "layout").has("positions")) ((ObjectNode) file.get("layout")).putObject("positions");
-            }
+            // a class diagram is a canvas; one saved before that is made one here, as the browser does on opening it
+            case "class" -> { object(file, "model"); object(file, "layout"); ClassCanvas.upgrade(file); }
             case "sequence" -> {
                 ObjectNode model = object(file, "model");
                 array(model, "participants"); array(model, "rows");

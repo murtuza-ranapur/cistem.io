@@ -225,3 +225,25 @@ there today: blueprints, the kind, and a converter (`convert.ts`) from today's m
   block, holding what follows it. A block has no closing row; it ends where its contents do.
 - **A class is a shape whose id is its name**, with its fields and methods as properties. A relation is a line; the
   numbers at its ends are the line's end labels. A class nobody has placed carries `unplaced`, added by the kind.
+
+### The class screen is the canvas screen
+
+A class diagram is a canvas of the class kind, drawn by the same screen as free-form (`src/diagrams/freeform`).
+`src/diagrams/class` holds only what a class diagram adds:
+
+- `index.ts`: the module. It spreads the free-form module and replaces the palette, the panel, Organise, the keys
+  1 to 5, and copy, paste, duplicate and delete.
+- `classBox.tsx`: the renderer for a class (bar, stereotype, name, fields, methods), and how big that is.
+- `lens.ts`: the canvas read as classes and relations (`ClassDoc`), for the code that thinks in them: the panel,
+  the Code tab, the importers, Organise. `changeDoc(recipe)` edits through that view and writes the result back into
+  the canvas (`src/kinds/class/merge.ts`), keeping each shape's style and place and every other shape.
+- A relation's ends and dashes come from its type through the kind's `look` (`src/kinds/class/index.ts`), under the
+  line's own style. The kind's rule keeps class names identifiers and unique.
+
+Three hooks let a kind change what the canvas screen does, each keyed by the kind and none naming a shape:
+`relabel` (typing on a class renames it everywhere), the kind's first offered line (a drawn line is a relation), and
+a renderer's `size` and `writesLabel`.
+
+A class file saved before this (`model.classes`, `layout.positions`) is made a canvas as it is opened, in the app
+(`readAny`) and on the server (`ClassCanvas.upgrade`). The server's class tools still take and return classes and
+relations; `ClassCanvas` turns them into shapes and back.

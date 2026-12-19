@@ -73,6 +73,14 @@ public final class Notes {
                 return l[2];
             }
         }
+        // on a canvas every item is a shape: a class is found by its name, anything else by its id
+        for (JsonNode shape : model.path("shapes")) {
+            boolean isClass = "class-box".equals(shape.path("definition").asText());
+            if (!(isClass && itemId.equals(shape.path("label").asText())) && !itemId.equals(shape.path("id").asText())) continue;
+            String t = clean(text);
+            if (t.isBlank()) ((ObjectNode) shape).remove("notes"); else ((ObjectNode) shape).put("notes", t);
+            return isClass ? "class" : shape.has("bends") ? "relation" : "shape";
+        }
         throw new IllegalArgumentException("No item with id " + itemId + " (components, connections and environments by id, classes by name, lifelines by id)");
     }
 
@@ -100,6 +108,7 @@ public final class Notes {
     private static double lowestY(ObjectNode file) {
         double max = 0;
         for (JsonNode p : iterable(file.path("layout").path("positions"))) max = Math.max(max, p.path("y").asDouble(0) + 120);
+        for (JsonNode s : file.path("model").path("shapes")) max = Math.max(max, s.path("location").path("y").asDouble(0) + Math.max(120, s.path("size").path("height").asDouble(0)));
         for (JsonNode p : iterable(file.path("layout").path("notes"))) max = Math.max(max, p.path("y").asDouble(0) + p.path("h").asDouble(160));
         return max;
     }

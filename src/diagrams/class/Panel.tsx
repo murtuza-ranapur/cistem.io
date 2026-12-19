@@ -4,40 +4,47 @@ import {
   CLASS_KINDS, REL_LABEL, REL_TYPES, parseClsAny, printCls, typeRefs,
   type ClassBox, type ClassDoc, type ClassKind, type Relation, type RelType, type Vis,
 } from '../../domain/cls';
-import { change, editor, select, selectOne, useEditor } from '../../store/editor';
+import { editor, select, selectOne, useEditor } from '../../store/editor';
 import * as history from '../../store/history';
 import { CodeEditor } from '../../editor/CodeEditor';
 import { Icon } from '../../ui/Icon';
-import { docOf, useDoc } from '../shared';
-import { addMember, importDoc, remove, removeMember, sources, tryRename, updateMember } from './actions';
+import { useDoc } from '../shared';
+import { Panel as ShapePanel } from '../freeform/Panel';
+import { addMember, importDoc, remove, removeMember, selectClass, sources, tryRename, updateMember } from './actions';
+import { changeDoc, classDoc, picked, shapeOfClass, useClassDoc } from './lens';
 import { KIND_LABEL, findClass, hasClass } from './model';
 import { NotesSection } from '../../notes/ItemNotes';
 import { useClsUi } from './ui';
 
 export function Panel() {
-  const d = useDoc('class');
+  const d = useClassDoc();
+  const canvas = useDoc('class');
   const sel = useEditor(s => s.selection);
   const title = useEditor(s => s.meta.title);
   const tab = useClsUi(s => s.panelTab);
-  const c = sel?.type === 'class' ? findClass(d, sel.ids[0]) : undefined;
-  const r = sel?.type === 'rel' ? d.relations.find(x => x.id === sel.ids[0]) : undefined;
+  const on = picked(sel);
+  const c = on.classes.length ? findClass(d, on.classes[0]) : undefined;
+  const r = !c && on.relation ? d.relations.find(x => x.id === on.relation) : undefined;
+  // a frame or text on a class canvas is a plain shape: it gets the plain shape's panel
+  const plain = sel?.type === 'shape' && !c && !r && canvas.shapes.some(s => sel.ids.includes(s.id));
+  if (plain) return <ShapePanel />;
   const itemName = c ? KIND_LABEL[c.kind] : r ? 'Relation' : 'Diagram';
   const setTab = (t: 'item' | 'code') => useClsUi.setState({ panelTab: t, draft: null });
+  const shapeId = c ? shapeOfClass(c.name) : r?.id;
   return (
     <>
       <div className="head">
         <span className="k">{c ? itemName : r ? 'Relation' : 'Classes'}</span>
         <strong>{c ? c.name : r ? `${r.from} ${REL_LABEL[r.type]} ${r.to}` : title}</strong>
         <span className="spacer" />
-        {(c || r) && <button type="button" className="icon danger" data-cl="delete" title="Delete" aria-label="Delete" onClick={remove}><Icon name="ic-trash" /></button>}
+        {(c || r) && <button type="button" className="icon danger" data-cl="delete" title="Delete" aria-label="Delete" onClick={() => { remove(); }}><Icon name="ic-trash" /></button>}
       </div>
       <div className="tabs">
         <button type="button" data-cltab="item" className={tab === 'item' ? 'on' : ''} onClick={() => setTab('item')}>{c ? 'Members' : itemName}</button>
         <button type="button" data-cltab="code" className={tab === 'code' ? 'on' : ''} onClick={() => setTab('code')}>Code</button>
       </div>
       {tab === 'code' ? <CodeTab /> : c ? <ClassTab key={c.name} c={c} d={d} /> : r ? <RelationTab r={r} d={d} /> : <DiagramTab />}
-      {tab !== 'code' && c && <NotesSection type="class" id={c.name} value={c.notes ?? ''} />}
-      {tab !== 'code' && r && <NotesSection type="rel" id={r.id} value={r.notes ?? ''} />}
+      {tab !== 'code' && shapeId && <NotesSection type="shape" id={shapeId} value={(c ?? r)!.notes ?? ''} />}
     </>
   );
 }
@@ -61,7 +68,7 @@ function Field({ value, onInput, onDone, ...props }: { value: string; onInput?: 
 const VIS: Vis[] = ['+', '-', '#', '~', ''];
 const VIS_TITLE: Record<string, string> = { '+': 'public', '-': 'private', '#': 'protected', '~': 'package', '': 'unspecified' };
 const JAVA_TYPES = ['String', 'UUID', 'int', 'long', 'boolean', 'double', 'BigDecimal', 'Instant', 'LocalDate', 'List<>', 'Set<>', 'Map<String, >', 'Optional<>', 'void'];
-const editClass = (name: string, fn: (c: ClassBox) => void) => change('class', d => { const c = findClass(d as ClassDoc, name); if (c) fn(c); });
+const editClass = (name: string, fn: (c: ClassBox) => void) => changeDoc(d => { const c = findClass(d, name); if (c) fn(c); });
 
 function ClassTab({ c, d }: { c: ClassBox; d: ClassDoc }) {
   const rels = d.relations.filter(r => r.from === c.name || r.to === c.name);
@@ -94,13 +101,13 @@ function ClassTab({ c, d }: { c: ClassBox; d: ClassDoc }) {
         <div className="cl-sec">Relations</div>
         <div className="cl-rels">
           {rels.map(r => (
-            <button type="button" key={r.id} className="chip" data-cl={'rel:' + r.id} onClick={() => selectOne('rel', r.id)}>
+            <button type="button" key={r.id} className="chip" data-cl={'rel:' + r.id} onClick={() => selectOne('shape', r.id)}>
               {r.from === c.name ? `${REL_LABEL[r.type]} ${r.to}` : `${r.from} ${REL_LABEL[r.type]} this`}{r.label ? ` · ${r.label}` : ''}
             </button>
           ))}
         </div>
       </>}
-      <p className="hint-line">Drag the dot on the box's right edge onto another class to relate them. Double-click a member on the box to edit it in place.</p>
+      <p className="hint-line">Drag a dot on the box's edge onto another class to relate them. Double-click the box to rename it.</p>
     </div>
   );
 }
@@ -124,7 +131,7 @@ function MemberRows({ c, d, kind }: { c: ClassBox; d: ClassDoc; kind: 'f' | 'm' 
         <Field data-clm={`${kind}:${i}:type`} aria-label="Type" value={m.type} placeholder={kind === 'm' ? 'void' : 'Type'} list="clTypes"
           onInput={v => updateMember(c.name, kind, i, x => { x.type = v.trim(); })} />
         {m.name === 'id' ? <span className="cl-tag id">ID</span>
-          : ref ? <button type="button" className="cl-tag ref" data-cl={'goto:' + ref.name} onClick={() => selectOne('class', ref.name)}>→ {ref.name}</button> : null}
+          : ref ? <button type="button" className="cl-tag ref" data-cl={'goto:' + ref.name} onClick={() => selectClass(ref.name)}>→ {ref.name}</button> : null}
         {rm(i)}
       </div>
     );
@@ -149,7 +156,7 @@ function AddMember({ c, kind, placeholder }: { c: ClassBox; kind: 'f' | 'm'; pla
 }
 
 // ---------- a relation ----------
-const editRelation = (id: string, fn: (r: Relation) => void) => change('class', d => { const r = d.relations.find(x => x.id === id); if (r) fn(r as Relation); });
+const editRelation = (id: string, fn: (r: Relation) => void) => changeDoc(d => { const r = d.relations.find(x => x.id === id); if (r) fn(r); });
 
 function RelationTab({ r, d }: { r: Relation; d: ClassDoc }) {
   const names = d.classes.map(c => c.name);
@@ -189,10 +196,10 @@ function DiagramTab() {
         <p className="hint-line">Adds classes from the tables or Avro schemas in the system diagrams you have open.</p>
       </> : <p className="hint-line">Open a system diagram with database tables or Kafka/SQS schemas in another tab to generate classes from them.</p>}
       <div className="sq-tips"><strong>Drawing</strong><ul>
-        <li>Add classes from the left (1–5), or double-click empty canvas.</li>
+        <li>Add classes from the left (1–5).</li>
         <li>Paste Java, Kotlin or a Mermaid classDiagram anywhere on the canvas to read classes in.</li>
-        <li>Drag the dot on a box's right edge onto another class, then pick: has many, has, uses, extends, implements, depends.</li>
-        <li>Double-click a name or member to edit it. O organises the layout.</li>
+        <li>Drag a dot on a box's edge onto another class, then pick in the panel: has many, has, uses, extends, implements, depends.</li>
+        <li>Double-click a box to rename it; edit its members here. O organises the layout.</li>
       </ul></div>
     </div>
   );
@@ -201,31 +208,34 @@ function DiagramTab() {
 // ---------- the Code tab ----------
 /** Code and drawing are the same thing: valid text replaces the diagram (keeping where boxes are); other text waits as a draft. */
 function applyCode(text: string) {
-  const cur = docOf('class');
+  const cur = classDoc();
   if (text === printCls(cur)) return;   // the editor catching up with the drawing (undo, another view)
   const p = parseClsAny(text);
   if (p.errors.length || p.from !== 'cistem') { useClsUi.setState({ draft: text }); return; }
   useClsUi.setState({ draft: null });
   const pos: ClassDoc['pos'] = {};
   for (const c of p.doc.classes) if (cur.pos[c.name]) pos[c.name] = cur.pos[c.name];
-  // a class renamed in the text is the same box: keep its place (same position in the list, old name gone)
-  const nextNames = new Set(p.doc.classes.map(c => c.name));
-  p.doc.classes.forEach((c, i) => { const old = cur.classes[i]; if (!pos[c.name] && old && !nextNames.has(old.name) && cur.pos[old.name]) pos[c.name] = cur.pos[old.name]; });
+  // a class renamed in the text is the same box: keep its place and its look (same position in the list, old name gone)
+  const nextNames = new Set(p.doc.classes.map(c => c.name)), renamed: Record<string, string> = {};
+  p.doc.classes.forEach((c, i) => { const old = cur.classes[i]; if (!pos[c.name] && old && !nextNames.has(old.name) && cur.pos[old.name]) { pos[c.name] = cur.pos[old.name]; renamed[old.name] = c.name; } });
   const relations = p.doc.relations.map((r, i) => { const o = cur.relations[i]; return o && o.from === r.from && o.to === r.to ? { ...r, id: o.id } : r; });
-  change('class', d => { d.classes = p.doc.classes; d.relations = relations; d.pos = pos; });
-  const s = editor().selection;
-  if (s && !s.ids.every(id => (s.type === 'class' ? nextNames.has(id) : relations.some(r => r.id === id)))) select(null);
+  // notes are not in the text: a class or relation that is still there keeps its own
+  const classes = p.doc.classes.map(c => { const notes = cur.classes.find(o => o.name === c.name)?.notes; return notes ? { ...c, notes } : c; });
+  const kept = relations.map(r => { const notes = cur.relations.find(o => o.id === r.id)?.notes; return notes ? { ...r, notes } : r; });
+  changeDoc(d => { d.classes = classes; d.relations = kept; d.pos = pos; }, renamed);
+  const s = editor().selection, ids = new Set(classDoc().relations.map(r => r.id));
+  if (s?.type === 'shape' && !s.ids.every(id => ids.has(id) || [...nextNames].some(n => shapeOfClass(n) === id))) select(null);
 }
 
 function CodeTab() {
-  const d = useDoc('class');
+  const d = useClassDoc();
   const draft = useClsUi(s => s.draft);
   const text = printCls(d);
   const problems = draft !== null ? parseClsAny(draft).errors.length : 0;
   return (
     <div className="sq-code">
       <div onFocus={() => history.begin()} onBlur={() => history.end()}>
-        <CodeEditor className="cm-host cl-cm" value={draft ?? text} latest={{ classes: () => docOf('class').classes.map(c => c.name) }}
+        <CodeEditor className="cm-host cl-cm" value={draft ?? text} latest={{ classes: () => classDoc().classes.map(c => c.name) }}
           mount={(code, host, value, latest) => code.mountCls(host, { doc: value, onChange: applyCode, classes: () => latest.current.classes() })} />
       </div>
       <p className="sq-status">{draft !== null
