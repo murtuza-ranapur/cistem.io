@@ -9,20 +9,19 @@
  */
 import { isLine, type Box, type Point, type Surface } from '../../core/model';
 import { attachPoint, type LineEnd } from '../../core/geometry';
-import { catalogue } from '../../domain/freeform';
 import type { Drag, Press } from '../../input/intents';
 import { select } from '../../store/editor';
 import * as history from '../../store/history';
 import { hint } from '../../store/ui';
 import { docOf } from '../shared';
 import { apply, attachEnd, drawLine, freeEnd, groupOf, moves, movingWith, reparent, resizeTo, selectedShapes, setBends } from './actions';
-import { boxesOf, connectableAt, findShape, frameAt, snap } from './model';
+import { boxesOf, connectableAt, definitionOf, findShape, frameAt, snap } from './model';
 import type { Handle } from './ShapeView';
 import { useFreeUi } from './ui';
 
 const shapeUnder = (p: Point, except?: string) => { const s = connectableAt(docOf('freeform'), p); return s && s.id !== except ? s : undefined; };
 /** A shape with room inside it for others. */
-export const isFrame = (id: string) => { const s = findShape(docOf('freeform'), id); return !!s && !isLine(s) && !!catalogue.definitions[s.definition]?.canContain; };
+export const isFrame = (id: string) => { const s = findShape(docOf('freeform'), id); return !!s && !isLine(s) && !!definitionOf(s)?.canContain; };
 
 /**
  * Move everything selected, by dragging the shape `id`. That shape lands on the grid and the rest keep their

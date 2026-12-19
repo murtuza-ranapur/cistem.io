@@ -5,7 +5,10 @@
 import { containerAt, drawnBoxes } from '../../core/box';
 import { isLine, shapeIndex, type Box as DrawnBox, type ConnectorShape, type Point, type Shape, type ShapeDefinition } from '../../core/model';
 import { linePoints } from '../../core/geometry';
-import { catalogue, type FreeDoc } from '../../domain/freeform';
+import type { FreeDoc } from '../../domain/freeform';
+import { catalogueFor } from '../../kinds';
+import { styles as allStyles } from '../../styles';
+import { docOf } from '../shared';
 import { measure } from '../../core/outline';
 import { drawnCanvasStyle, drawnStyle, type Style } from '../../core/style';
 import { fontOf, lineHeightOf } from './look';
@@ -66,7 +69,9 @@ export function measureLabel(shape: Shape, style: Style) {
   return { width: Math.max(...lines.map(l => textWidth(l, font))), height: lines.length * lineHeightOf(style) };
 }
 
-const styles = catalogue.styles!;
+const styles = allStyles;
+/** What the open canvas is checked against: its kind's shapes. */
+export const catalogueNow = () => catalogueFor(docOf('freeform'));
 /**
  * What a shape is drawn with: its own style, its kind's, the canvas's, then the app's. Remembered while the shape
  * and the canvas's style are the same objects, so a shape that didn't change keeps the very same style object
@@ -92,13 +97,13 @@ const sameBox = (a: DrawnBox, b: DrawnBox) => a.x === b.x && a.y === b.y && a.wi
 export function boxesOf(doc: FreeDoc): Map<string, DrawnBox> {
   const known = boxesByDoc.get(doc);
   if (known) return known;
-  const boxes = drawnBoxes(doc, catalogue, shape => measureLabel(shape, styleOf(doc, shape)));
+  const boxes = drawnBoxes(doc, catalogueFor(doc), shape => measureLabel(shape, styleOf(doc, shape)));
   for (const [id, box] of boxes) { const was = lastBox.get(id); if (was && sameBox(was, box)) boxes.set(id, was); else lastBox.set(id, box); }
   if (lastBox.size > boxes.size * 4 + 1000) lastBox.clear();
   boxesByDoc.set(doc, boxes);
   return boxes;
 }
-export const definitionOf = (shape: Shape) => catalogue.definitions[shape.definition];
+export const definitionOf = (shape: Shape) => catalogueNow().definitions[shape.definition];
 export const findShape = (doc: FreeDoc, id: string) => shapeIndex(doc).byId.get(id);
 
 const asBox = (b: DrawnBox): Box => ({ x: b.x, y: b.y, w: b.width, h: b.height });
@@ -149,4 +154,4 @@ export function midpoint(points: Point[]): Point {
  * drag began (a frame grows to follow what is dragged inside it); `moving` can't be dropped into themselves.
  */
 export const frameAt = (doc: FreeDoc, p: Point, before = boxesOf(doc), moving: ReadonlySet<string> = new Set()) =>
-  containerAt(doc, catalogue, before, p, moving);
+  containerAt(doc, catalogueFor(doc), before, p, moving);

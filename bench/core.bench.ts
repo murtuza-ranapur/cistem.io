@@ -13,7 +13,8 @@ import { load, save } from '../src/core/file';
 import { route } from '../src/core/routing';
 import { brokenRules } from '../src/core/rules';
 import { drawnStyle } from '../src/core/style';
-import { catalogue } from '../src/domain/freeform';
+import { catalogueFor } from '../src/kinds';
+const catalogue = catalogueFor({ kind: 'freeform' });
 import { canvasOf } from './fixtures';
 import { growth, median, report, type Row } from './report';
 

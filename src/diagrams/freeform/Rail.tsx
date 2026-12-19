@@ -1,15 +1,14 @@
 /**
- * The free-form palette, made from its kind of canvas (src/kinds/freeform.ts). To offer a new shape, list it there:
+ * The palette of a canvas, made from its kind (src/kinds). To offer a new shape, list it in the kind:
  * nothing in this file names a shape.
  */
 import { newSize, type ShapeDefinition } from '../../core/model';
 import { offered } from '../../core/kind';
-import { freeform } from '../../kinds/freeform';
+import { catalogueFor, kindOf } from '../../kinds';
 import { outlinePathData } from '../../core/outline';
-import { catalogue } from '../../domain/freeform';
 import type { PaletteItem, PaletteSection } from '../../palette/types';
 import { addLine, addPictures, addShape } from './actions';
-import { docOf } from '../shared';
+import { docOf, useDoc } from '../shared';
 import { boxesOf, frameAt } from './model';
 
 /** The picture on a tile: the shape's own outline drawn small, or the picture its kind gives when the outline says nothing. */
@@ -58,7 +57,8 @@ const tile = (definition: ShapeDefinition): PaletteItem => ({
 
 /** The palette is the kind's categories: a heading each, and a tile for every kind of shape listed under it. */
 export function usePalette(): PaletteSection[] {
-  return offered(freeform).map(category => ({
+  const kind = useDoc('freeform').kind, catalogue = catalogueFor({ kind });
+  return offered(kindOf({ kind })).map(category => ({
     title: category.name, compact: true,
     items: category.definitions.flatMap(id => { const definition = catalogue.definitions[id]; return definition ? [tile(definition)] : []; }),
   }));

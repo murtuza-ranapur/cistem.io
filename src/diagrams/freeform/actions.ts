@@ -8,7 +8,9 @@ import { add, attach, bend, connect, free, setCanvasStyle, setStyle, group as gr
 import type { LineEnd } from '../../core/geometry';
 import { styleFields } from '../../core/style';
 import { childrenOf, insideOf, isLine, movesWith, newSize, type Box, type Point as CorePoint, type Shape } from '../../core/model';
-import { catalogue, type FreeDoc } from '../../domain/freeform';
+import type { FreeDoc } from '../../domain/freeform';
+import { catalogueFor } from '../../kinds';
+import { styles as allStyles } from '../../styles';
 import { change, select, selectedIds, selectOne } from '../../store/editor';
 import * as history from '../../store/history';
 import { centre, type Point } from '../../store/viewport';
@@ -29,7 +31,7 @@ const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export function apply(...edits: Edit[]): boolean {
   const before = doc();
   let after: FreeDoc;
-  try { after = changeAll(openEditor(before), edits, catalogue).current; }
+  try { after = changeAll(openEditor(before), edits, catalogueFor(before)).current; }
   catch (e) { if (!(e instanceof Refused)) throw e; hint(sentence(e.message), 2600); return false; }
   if (after !== before) change('freeform', d => { d.shapes = after.shapes; if (after.style) d.style = after.style; else delete d.style; });
   return true;
@@ -91,7 +93,7 @@ function freeSpot(w: number, h: number): Point {
 
 /** Add a shape of `kind` (at `at`, or near the middle of the view), select it, and start typing its label. */
 export function addShape(kind: string, at?: Point) {
-  const definition = catalogue.definitions[kind]; if (!definition) return;
+  const definition = catalogueFor(doc()).definitions[kind]; if (!definition) return;
   const size = newSize(definition);
   const id = newId(), where = at ? { x: snap(at.x), y: snap(at.y) } : freeSpot(size.width, size.height);
   // dropped onto a frame, it goes inside it
@@ -220,7 +222,7 @@ export function styleShapes(ids: string[], set: Record<string, unknown> | ((take
   const d = doc(), edits: Edit[] = [];
   for (const id of ids) {
     const s = findShape(d, id); if (!s) continue;
-    const takes = new Set(styleFields(definitionOf(s), catalogue.styles!).map(f => f.name));
+    const takes = new Set(styleFields(definitionOf(s), allStyles).map(f => f.name));
     // `set` can depend on what each shape takes: one colour is a box's fill and border, and text's colour
     const mine = Object.fromEntries(Object.entries(typeof set === 'function' ? set(takes) : set).filter(([name]) => takes.has(name)));
     if (Object.keys(mine).length) edits.push(setStyle(id, mine));

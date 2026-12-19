@@ -6,14 +6,13 @@
  */
 import type { ReactNode } from 'react';
 import { canvasStyleFields } from '../../core/style';
-import { catalogue } from '../../domain/freeform';
+import { styles } from '../../styles';
 import { route, size } from '../../styles/types';
 import { useDoc } from '../shared';
 import { styleCanvas } from './actions';
 import { canvasStyleOf } from './model';
 import { Choices, DashGlyph, FillGlyph, MarkGlyph, MARKS, Popover, RouteGlyph, Swatches, swatchCss, WidthGlyph, words } from './stylePieces';
 
-const styles = catalogue.styles!;
 const APP = Object.fromEntries(canvasStyleFields(styles).map(f => [f.name, f.appDefault]));
 
 export function CanvasStyle() {

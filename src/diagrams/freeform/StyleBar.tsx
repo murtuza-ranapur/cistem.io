@@ -7,7 +7,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isLine } from '../../core/model';
 import { styleFields } from '../../core/style';
-import { catalogue } from '../../domain/freeform';
+import { styles } from '../../styles';
 import { route, size } from '../../styles/types';
 import { useEditor } from '../../store/editor';
 import { useDoc } from '../shared';
@@ -17,7 +17,6 @@ import { drawnLine } from './routes';
 import { useFreeUi } from './ui';
 import { AlignGlyph, Choices, DashGlyph, FillGlyph, HatchGlyph, LookGlyph, MarkGlyph, MARKS, PlaceGlyph, Popover, RouteGlyph, Swatches, swatchCss, WidthGlyph, words } from './stylePieces';
 
-const styles = catalogue.styles!;
 const BAR_H = 44;
 
 export function StyleBar() {
