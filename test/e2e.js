@@ -628,7 +628,7 @@ class T {
   const addParts = async (t, names) => { for (const n of names) { await t.page.keyboard.press('p'); await t.page.waitForTimeout(150); await t.page.keyboard.type(n); await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(120); } await t.page.keyboard.press('Escape'); await t.page.waitForTimeout(150); };
   const heads = t => t.page.$$eval('[data-head]', els => Object.fromEntries(els.map(e => { const r = e.getBoundingClientRect(); return [e.dataset.head, { x: r.x + r.width / 2, y: r.y + r.height }]; })));
   const dragLife = async (t, a, b, y) => { await t.page.mouse.move(a.x, y); await t.page.mouse.down(); await t.page.mouse.move((a.x + b.x) / 2, y + 2, { steps: 4 }); await t.page.mouse.move(b.x, y + 2, { steps: 3 }); await t.page.mouse.up(); await t.page.waitForTimeout(200); };
-  const msgs = async t => (await t.doc()).model.rows.filter(r => r.t === 'msg').map(r => `${r.from}>${r.to}:${r.label}`);
+  const msgs = async t => seqOf(await t.doc()).rows.filter(r => r.t === 'msg').map(r => `${r.from}>${r.to}:${r.label}`);
 
   await test('sequence: drag a Participant from the palette between two lifelines: a slot shows, and it goes there', async t => {
     await newSeq(t); await t.page.mouse.click(700, 500);
@@ -639,7 +639,7 @@ class T {
     await t.page.mouse.move((h.b.x + h.c.x) / 2 + 8, h.b.y + 80, { steps: 10 });
     assert(await t.page.$('.drop-slot'), 'a slot between b and c');
     await t.page.mouse.up(); await t.page.waitForTimeout(250); await t.page.keyboard.press('Escape');
-    eq((await t.doc()).model.participants.map(p => p.id).join(',').replace(/participant-\d+/, 'new'), 'a,b,new,c', 'between b and c');
+    eq(seqOf(await t.doc()).participants.map(p => p.id).join(',').replace(/participant-\d+/, 'new'), 'a,b,new,c', 'between b and c');
   });
 
   await test('sequence: drag between lifelines adds a message where you let go, then type its label', async t => {
@@ -675,7 +675,7 @@ class T {
     eq((await msgs(t)).join(' | '), 'b>c:two | a>b:one', 'moved above');
     const hc = (await heads(t)).c;
     await t.page.mouse.move(hc.x, hc.y - 20); await t.page.mouse.down(); await t.page.mouse.move(hc.x - 100, hc.y - 20, { steps: 4 }); await t.page.mouse.move(h.a.x - 80, hc.y - 20, { steps: 6 }); await t.page.mouse.up(); await t.page.waitForTimeout(200);
-    eq((await t.doc()).model.participants.map(p => p.id).join(','), 'c,a,b', 'C dragged to the front');
+    eq(seqOf(await t.doc()).participants.map(p => p.id).join(','), 'c,a,b', 'C dragged to the front');
   });
 
   await test('sequence: shift-select messages and wrap them in a loop; deleting the block keeps them', async t => {
@@ -685,11 +685,11 @@ class T {
     await t.page.click('.sq-msg:has-text("one") .sq-label'); await t.page.click('.sq-msg:has-text("two") .sq-label', { modifiers: ['Shift'] });
     await t.page.click('[data-seqtool="loop"]'); await t.page.waitForTimeout(200);
     await t.page.keyboard.type('for each item'); await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(150);
-    const rows = (await t.doc()).model.rows.map(r => r.t === 'msg' ? r.label : r.t === 'open' ? `loop[${r.guard}]` : r.t);
+    const rows = seqOf(await t.doc()).rows.map(r => r.t === 'msg' ? r.label : r.t === 'open' ? `loop[${r.guard}]` : r.t);
     eq(rows.join(','), 'loop[for each item],one,two,close,three');
     assert(await t.page.$('.sq-block .sq-bkind'), 'block drawn');
     await t.page.click('.sq-bkind'); await t.page.keyboard.press('Delete'); await t.page.waitForTimeout(150);
-    eq((await t.doc()).model.rows.map(r => r.label ?? r.t).join(','), 'one,two,three', 'unwrapped, messages kept');
+    eq(seqOf(await t.doc()).rows.map(r => r.label ?? r.t).join(','), 'one,two,three', 'unwrapped, messages kept');
   });
 
   await test('sequence: the Code tab converts pasted Mermaid; a typo keeps the last good drawing', async t => {
@@ -720,7 +720,7 @@ class T {
     eq(await t.page.getAttribute('#app', 'data-kind'), 'sequence');
     const d = await t.doc();
     eq(d.kind, 'sequence'); assert(d.model.uses, 'uses the system diagram');
-    assert(d.model.participants.length >= 4 && d.model.participants.every(p => p.ref), 'all lifelines linked');
+    assert(seqOf(d).participants.length >= 4 && seqOf(d).participants.every(p => p.ref), 'all lifelines linked');
     assert((await t.page.textContent('#verdict')).startsWith('End to end ~'), 'end-to-end time from the model');
     assert(await t.page.$$eval('.sq-time', e => e.length) > 0, 'running time per call');
     // back on the system diagram the component links to the sequence
@@ -740,7 +740,7 @@ class T {
     await t.page.keyboard.type('200 OK'); await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(200);
     await t.page.click('.sq-msg:has-text("GET /x") .sq-label'); await t.page.waitForTimeout(250);
     await t.page.click('[data-sqstyle="async"]'); await t.page.waitForTimeout(150);
-    const rows = (await t.doc()).model.rows;
+    const rows = seqOf(await t.doc()).rows;
     eq(rows.map(r => `${r.from}${r.style === 'reply' ? '-->' : r.style === 'async' ? '->>' : '->'}${r.to}:${r.label}`).join(' | '), 'web->>api:GET /x | api-->web:200 OK');
     await t.page.reload(); await t.page.waitForTimeout(800);
     eq(await t.page.getAttribute('#app', 'data-kind'), 'sequence', 'reopens as a sequence');
@@ -758,17 +758,17 @@ class T {
     eq(await t.page.$$eval('[data-head="ecom-transaction-payments"] .sq-hname', e => e.length), 2, 'a long name takes two lines');
     // nudge from the head, and from the panel
     await t.page.hover('[data-head="processor"]'); await t.page.click('[data-head="processor"] [data-nudge="l"]'); await t.page.waitForTimeout(200);
-    eq((await t.doc()).model.participants.map(p => p.id).join(','), 'merchant-portal,processor,ecom-transaction-payments', 'nudged left');
+    eq(seqOf(await t.doc()).participants.map(p => p.id).join(','), 'merchant-portal,processor,ecom-transaction-payments', 'nudged left');
     await t.page.click('[data-head="processor"] .sq-hname'); await t.page.waitForTimeout(250);
     await t.page.click('[data-sq="move-right"]'); await t.page.waitForTimeout(200);
-    eq((await t.doc()).model.participants.map(p => p.id).join(','), 'merchant-portal,ecom-transaction-payments,processor', 'moved back from the panel');
+    eq(seqOf(await t.doc()).participants.map(p => p.id).join(','), 'merchant-portal,ecom-transaction-payments,processor', 'moved back from the panel');
     // drag the right edge wider; the panel can fit it back
     await t.page.click('[data-head="merchant-portal"] .sq-hname'); await t.page.waitForTimeout(250);
     const r = await t.box('[data-head-resize]');
     await t.page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await t.page.mouse.down(); await t.page.mouse.move(r.x + 60, r.y + r.height / 2, { steps: 5 }); await t.page.mouse.up(); await t.page.waitForTimeout(200);
-    assert((await t.doc()).model.participants[0].width > 150, 'wider');
+    assert(seqOf(await t.doc()).participants[0].width > 150, 'wider');
     await t.page.click('[data-sq="fit-width"]'); await t.page.waitForTimeout(150);
-    eq((await t.doc()).model.participants[0].width, undefined, 'fits its name again');
+    eq(seqOf(await t.doc()).participants[0].width, undefined, 'fits its name again');
   });
 
   await test('sequence: lifelines, messages and blocks take a colour; style survives editing the code and a reload', async t => {
@@ -782,17 +782,17 @@ class T {
     // edit the code: the message keeps its style
     await t.page.click('[data-sqtab="code"]'); await t.page.waitForSelector('.sq-cm .cm-content');
     await t.page.click('.sq-cm .cm-content'); await t.page.keyboard.press('Control+End'); await t.page.keyboard.type('processor --> ecom-transaction-payments: done'); await t.page.waitForTimeout(600);
-    let m = (await t.doc()).model;
+    let m = seqOf(await t.doc());
     eq(m.rows.find(r => r.label === 'queued').color, 'pink', 'colour kept'); eq(m.rows.find(r => r.label === 'queued').bold, true);
     await t.page.reload(); await t.page.waitForTimeout(800);
-    m = (await t.doc()).model;
+    m = seqOf(await t.doc());
     eq(m.participants.find(p => p.id === 'processor').border, 'dashed', 'kept after a reload');
     eq(m.rows.find(r => r.label === 'queued').color, 'pink');
   });
 
   await test('sequence: notes go left of, right of or over lifelines, move sideways, and turn into stickies and back', async t => {
     await newSeq(t); await t.page.mouse.click(600, 400); await pasteSeq(t, seqText); await t.page.waitForTimeout(500); await t.page.keyboard.press('Escape');
-    const note = () => t.doc().then(d => d.model.rows.find(r => r.t === 'note'));
+    const note = () => t.doc().then(d => seqOf(d).rows.find(r => r.t === 'note'));
     const nb = await t.box('.sq-note path');
     await t.page.mouse.click(nb.x + 20, nb.y + nb.height / 2); await t.page.waitForTimeout(250);
     await t.page.click('[data-style="notepos:left"]'); await t.page.waitForTimeout(150);
@@ -813,12 +813,12 @@ class T {
     // into a sticky, then pinned back
     await t.page.click('[data-sq="to-sticky"]'); await t.page.waitForTimeout(300);
     let d = await t.doc();
-    eq(d.model.rows.some(r => r.t === 'note'), false, 'left the flow'); eq(d.model.notes.length, 1, 'now a sticky'); eq(d.model.notes[0].text, 'validated row by row');
+    eq(seqOf(d).rows.some(r => r.t === 'note'), false, 'left the flow'); eq(d.model.notes.length, 1, 'now a sticky'); eq(d.model.notes[0].text, 'validated row by row');
     await t.page.keyboard.press('Escape'); await t.page.mouse.click(700, 820); await t.page.waitForTimeout(150);
     const c = await t.box('.cnote'); await t.page.mouse.click(c.x + c.width / 2, c.y + 8); await t.page.waitForTimeout(200);
     await t.page.click('[data-pin-sticky]'); await t.page.waitForTimeout(250);
     d = await t.doc();
-    eq(d.model.notes, undefined, 'no stickies left'); eq(d.model.rows.filter(r => r.t === 'note').map(r => r.text).join(), 'validated row by row', 'back in the flow');
+    eq(d.model.notes, undefined, 'no stickies left'); eq(seqOf(d).rows.filter(r => r.t === 'note').map(r => r.text).join(), 'validated row by row', 'back in the flow');
   });
 
   await test('regression: fit to view includes stickies on a sequence', async t => {
@@ -831,6 +831,9 @@ class T {
   });
 
   // ---- class diagrams ----
+  // a sequence is saved as a canvas; this reads it back as the lifelines and rows it holds
+  const { toDoc: sequenceOf } = require('../src/kinds/sequence/convert.ts');
+  const seqOf = d => sequenceOf(d.model);
   // a class diagram is saved as a canvas; these read it back as the classes and relations it holds
   const { toDoc: classesOf } = require('../src/kinds/class/convert.ts');
   const cls = d => { const m = classesOf(d.model); return { classes: m.classes, relations: m.relations, positions: m.pos }; };
@@ -971,13 +974,13 @@ abstract class Entity { protected long version; }`;
     const ha = await t.center('[data-head="a"] rect'); await t.page.mouse.dblclick(ha.x, ha.y); await t.page.waitForTimeout(200);
     assert(await t.page.isVisible('#seqEdit'), 'rename opened');
     await t.page.keyboard.press('Control+a'); await t.page.keyboard.type('Alpha'); await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(150);
-    assert((await t.doc()).model.participants.some(p => p.name === 'Alpha'));
+    assert(seqOf(await t.doc()).participants.some(p => p.name === 'Alpha'));
     const h = await t.page.$$eval('[data-head]', els => els.map(e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height }; }));
     await t.page.mouse.move(h[0].x, h[0].y + 60); await t.page.mouse.down(); await t.page.mouse.move(h[1].x, h[0].y + 62, { steps: 6 }); await t.page.mouse.up(); await t.page.waitForTimeout(250);
     await t.page.click('#sheetBody [data-sqf="label"]'); await t.page.waitForTimeout(150);
     await t.page.keyboard.type('POST /settle'); await t.page.waitForTimeout(150);
-    eq((await t.doc()).model.rows.find(r => r.t === 'msg').label, 'POST /settle');
-    eq((await t.doc()).model.participants.length, 2, 'no shortcut fired');
+    eq(seqOf(await t.doc()).rows.find(r => r.t === 'msg').label, 'POST /settle');
+    eq(seqOf(await t.doc()).participants.length, 2, 'no shortcut fired');
   });
 
   await test('regression: renaming a table moves its foreign keys', async t => {
@@ -1408,10 +1411,10 @@ abstract class Entity { protected long version; }`;
     eq((await msgs(t)).join(' | '), 'a>b:one | a>b:one | b>a:two', 'pasted right below');
     await t.page.click('[data-head="b"]'); await t.page.waitForTimeout(150);
     await press(t, 'Control+c'); await press(t, 'Control+v');
-    eq((await t.doc()).model.participants.map(p => p.id).join(','), 'a,b,b2', 'a lifeline pastes as a new lifeline');
+    eq(seqOf(await t.doc()).participants.map(p => p.id).join(','), 'a,b,b2', 'a lifeline pastes as a new lifeline');
     await pasteOnCanvas(t, 'web -> a: GET /x\na --> web: 200'); await t.page.waitForTimeout(200);
     const d = await t.doc();
-    assert(d.model.participants.some(p => p.id === 'web'), 'missing lifelines added');
+    assert(seqOf(d).participants.some(p => p.id === 'web'), 'missing lifelines added');
     eq((await msgs(t)).slice(-2).join(' | '), 'web>a:GET /x | a>web:200');
   });
 
@@ -1466,7 +1469,7 @@ abstract class Entity { protected long version; }`;
     await t.page.click('[data-sqtab="code"]'); await t.page.waitForTimeout(600);
     await t.page.click('.sq-cm .cm-content'); await t.page.keyboard.type('a -> b: one'); await t.page.waitForTimeout(300);
     await t.page.mouse.click(400, 600); await t.page.waitForTimeout(200);
-    const rows = async () => (await t.doc()).model.rows.length;
+    const rows = async () => seqOf(await t.doc()).rows.length;
     eq(await rows(), 1);
     await t.page.keyboard.press('Control+z'); await t.page.waitForTimeout(250);
     eq(await rows(), 0, 'undone');
@@ -1595,7 +1598,7 @@ abstract class Entity { protected long version; }`;
     await newSeq(t); await addParts(t, ['web']);
     await t.page.click('[data-head="web"]'); await t.page.waitForTimeout(300);
     await t.page.click('.notes-section .ProseMirror'); await typeNote(t, ['the browser']); await leave(t);
-    eq((await t.doc()).model.participants[0].notes, 'the browser');
+    eq(seqOf(await t.doc()).participants[0].notes, 'the browser');
     await newCls(t); await pasteOnCanvas(t, 'class Order {}'); await t.page.waitForTimeout(400);
     await t.page.click(clsBox('Order'), { position: { x: 20, y: 10 } }); await t.page.waitForTimeout(300);
     await t.page.click('.notes-section .ProseMirror'); await typeNote(t, ['aggregate root']); await leave(t);

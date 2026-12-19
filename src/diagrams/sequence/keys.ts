@@ -1,14 +1,14 @@
 /** Sequence keys: Enter edits, ↑/↓ move rows, ←/→ move lifelines, P C A R N L pick tools. */
 import { hasMod } from '../../lib/browser';
 import { editor } from '../../store/editor';
-import { docOf } from '../shared';
 import { moveParticipant, moveRows, seqTool, spanOf } from './actions';
 import { startEdit, startEditPart } from './edit';
+import { seqDoc } from './lens';
 
 const TOOL_KEYS: Record<string, string> = { p: 'participant', c: 'sync', a: 'async', r: 'reply', n: 'note', l: 'loop' };
 
 export function seqKeydown(ev: KeyboardEvent): boolean {
-  const s = editor().selection, d = docOf('sequence'), mod = hasMod(ev);
+  const s = editor().selection, d = seqDoc(), mod = hasMod(ev);
   if (ev.key === 'Enter' && s) { (s.type === 'row' ? startEdit : startEditPart)(s.ids[0]); return true; }
   if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && s?.type === 'row') {
     const i = d.rows.findIndex(r => r.id === s.ids[0]), span = spanOf(d.rows, i);

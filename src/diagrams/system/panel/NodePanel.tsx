@@ -14,6 +14,7 @@ import { useLoadView } from '../../../store/loadView';
 import { LogoField } from './LogoField';
 import { Seg, StyleRow, Swatches } from './StyleControls';
 import { kindColour } from '../geometry';
+import { seqOf } from '../../../kinds/sequence/merge';
 
 const SCHEMA_LABEL: Record<string, string> = { endpoints: 'Endpoints', tables: 'Tables', topic: 'Topic', message: 'Message' };
 
@@ -176,7 +177,7 @@ function AppearsIn({ nodeId }: { nodeId: string }) {
     if (p?.open.kind !== 'sequence') return [];
     const u = p.open.doc.uses;
     if (!u || !((u.id && u.id === me.cloudId) || (u.tab && u.tab === me.key))) return [];
-    return p.open.doc.participants.some(x => x.ref === nodeId) ? [{ key: t.key, title: p.title }] : [];
+    return seqOf(p.open.doc).participants.some(x => x.ref === nodeId) ? [{ key: t.key, title: p.title }] : [];
   });
   if (!seqs.length) return null;
   return (

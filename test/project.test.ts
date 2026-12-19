@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { toProjectFile, readProjectFile, isProjectFile, inDependencyOrder, relink } from '../src/domain/project';
-import { toFile, seqToFile, readAny } from '../src/domain/document';
+import { toFile, seqToFile, sequenceCanvas, readAny } from '../src/domain/document';
 import { exampleDoc } from './example';
 import { blankSeq } from '../src/domain/seq';
 
 const sys = toFile(exampleDoc(), { title: 'Checkout' });
-const seq = seqToFile({ ...blankSeq(), uses: { id: 'old-sys', title: 'Checkout' } }, { title: 'Pay' });
-const localSeq = seqToFile({ ...blankSeq(), uses: { tab: 'l123' } }, { title: 'Local' });
+const seq = seqToFile(sequenceCanvas({ ...blankSeq(), uses: { id: 'old-sys', title: 'Checkout' } }), { title: 'Pay' });
+const localSeq = seqToFile(sequenceCanvas({ ...blankSeq(), uses: { tab: 'l123' } }), { title: 'Local' });
 
 // ---- a project file round-trips and is recognised ----
 const pf = toProjectFile('Payment upload', [{ id: 'old-seq', file: seq }, { id: 'old-sys', file: sys }]);

@@ -3,15 +3,15 @@
  * reads in any text editor. Text, Mermaid and PlantUML from elsewhere paste too.
  */
 import { blockEnd, parseSeq, printSeq, rowId, slugId, type Participant, type Row } from '../../domain/seq';
-import { change, editor, select } from '../../store/editor';
+import { editor, select } from '../../store/editor';
 import { hint } from '../../store/ui';
-import { docOf } from '../shared';
+import { seqDoc, changeSeq } from './lens';
 
 const MARK = '# cistem copy';
 
 /** The selected lifeline, or the selected messages/notes/blocks (with the lifelines they use), as text. */
 export function copySequence(): string | null {
-  const d = docOf('sequence'), s = editor().selection;
+  const d = seqDoc(), s = editor().selection;
   if (s?.type === 'part') {
     const p = d.participants.find(x => x.id === s.ids[0]);
     return p ? `${MARK}\n${printSeq({ participants: [p], rows: [] })}` : null;
@@ -37,7 +37,7 @@ export function pasteSequence(text: string): boolean {
   const p = parseSeq(text);
   if (p.errors.length) { hint(`Couldn't paste: line ${p.errors[0].line + 1} — ${p.errors[0].message}`, 2600); return true; }
   if (!p.doc.participants.length && !p.doc.rows.length) return false;
-  const d = docOf('sequence'), s = editor().selection;
+  const d = seqDoc(), s = editor().selection;
   const alone = !p.doc.rows.length;
   const taken = d.participants.map(y => y.id), map: Record<string, string> = {}, added: Participant[] = [];
   for (const x of p.doc.participants) {
@@ -53,7 +53,7 @@ export function pasteSequence(text: string): boolean {
   });
   const i = s?.type === 'row' ? d.rows.findIndex(r => r.id === s.ids[0]) : -1;
   const at = i < 0 ? d.rows.length : d.rows[i].t === 'open' ? blockEnd(d.rows, i) + 1 : i + 1;
-  change('sequence', dd => { dd.participants.push(...added); dd.rows.splice(at, 0, ...rows); });
+  changeSeq(dd => { dd.participants.push(...added); dd.rows.splice(at, 0, ...rows); });
   const newRows = rows.filter(r => r.t !== 'close' && r.t !== 'else').map(r => r.id);
   if (alone && added.length) select({ type: 'part', ids: [added[0].id] });
   else if (newRows.length) select({ type: 'row', ids: newRows });

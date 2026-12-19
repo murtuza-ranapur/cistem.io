@@ -60,11 +60,8 @@ public final class DiagramFiles {
         switch (kind(file)) {
             // a class diagram is a canvas; one saved before that is made one here, as the browser does on opening it
             case "class" -> { object(file, "model"); object(file, "layout"); ClassCanvas.upgrade(file); }
-            case "sequence" -> {
-                ObjectNode model = object(file, "model");
-                array(model, "participants"); array(model, "rows");
-                object(file, "layout");
-            }
+            // a sequence is a canvas too; one saved before that is made one here
+            case "sequence" -> { object(file, "model"); object(file, "layout"); SequenceCanvas.upgrade(file); }
             // a free-form model is a canvas of the new core model; it carries its own format version, and the
             // browser upgrades it. The server stores it as it is.
             case "freeform" -> { object(file, "model"); object(file, "layout"); }
@@ -91,8 +88,5 @@ public final class DiagramFiles {
         return parent.get(field) instanceof ObjectNode o ? o : parent.putObject(field);
     }
 
-    private static void array(ObjectNode parent, String field) {
-        if (!parent.has(field)) parent.putArray(field);
-    }
 
 }

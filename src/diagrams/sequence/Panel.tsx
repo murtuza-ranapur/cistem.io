@@ -3,13 +3,12 @@ import { BLOCK_KINDS, balanced, blockEnd, keepIds, parseSeq, printSeq, timing, t
 import { TYPES, typeDef } from '../../domain/model';
 import { fmtMs } from '../../lib/format';
 import * as history from '../../store/history';
-import { change, useEditor } from '../../store/editor';
+import { useEditor } from '../../store/editor';
 import { activate, systemTabs, tabFor, usesFor, useTabs } from '../../store/tabs';
 import { fitView } from '../../store/commands';
 import { hint } from '../../store/ui';
 import { CodeEditor } from '../../editor/CodeEditor';
 import { Icon } from '../../ui/Icon';
-import { docOf, useDoc } from '../shared';
 import { useSeqUi } from './state';
 import { useLinkedSystem, nodeOf, labelSuggestions, REPLY_LABELS, type LinkedSystem } from './linked';
 import { NotesSection } from '../../notes/ItemNotes';
@@ -20,17 +19,18 @@ import { noteBox } from './Canvas';
 import { addNote } from '../../notes/actions';
 import { toLogo } from '../../lib/logo';
 import { useRef } from 'react';
+import { seqDoc, useSeqDoc, changeSeq } from './lens';
 
 /** A field's focus-to-blur is one undo step. */
 const field = { onFocus: () => history.begin(), onBlur: () => history.end() };
 /** Change the row with `id` (when it's of the expected kind). */
 function editRow<T extends Row['t']>(id: string, t: T, fn: (r: Extract<Row, { t: T }>) => void) {
-  change('sequence', d => { const r = d.rows.find(x => x.id === id); if (r?.t === t) fn(r as Extract<Row, { t: T }>); });
+  changeSeq(d => { const r = d.rows.find(x => x.id === id); if (r?.t === t) fn(r as Extract<Row, { t: T }>); });
 }
 const ITEM: Record<Row['t'], string> = { msg: 'Message', note: 'Note', open: 'Block', else: 'Branch', close: 'Block' };
 
 export function SeqPanel() {
-  const d = useDoc('sequence');
+  const d = useSeqDoc();
   const sel = useEditor(s => s.selection);
   const title = useEditor(s => s.meta.title);
   const tab = useSeqUi(s => s.tab);
@@ -160,7 +160,7 @@ function BlockFields({ d, r }: { d: SeqDoc; r: Row }) {
   };
   const guard = (x: Extract<Row, { t: 'open' | 'else' }>, placeholder: string) => (
     <input data-sqb="guard" data-id={x.id} value={x.guard} placeholder={placeholder} {...field}
-      onChange={e => change('sequence', dd => { const y = dd.rows.find(z => z.id === x.id); if (y && y.t !== 'msg' && y.t !== 'note' && y.t !== 'close') y.guard = e.target.value; })} />
+      onChange={e => changeSeq(dd => { const y = dd.rows.find(z => z.id === x.id); if (y && y.t !== 'msg' && y.t !== 'note' && y.t !== 'close') y.guard = e.target.value; })} />
   );
   return (
     <div className="tab">
@@ -191,7 +191,7 @@ function BlockFields({ d, r }: { d: SeqDoc; r: Row }) {
 const TYPE_OPTIONS = () => [['', 'Participant'], ['actor', 'Actor'], ...Object.keys(TYPES).map(k => [k, typeDef(k).label])];
 
 function ParticipantFields({ d, p, sys }: { d: SeqDoc; p: Participant; sys: LinkedSystem | null }) {
-  const edit = (fn: (q: Participant) => void) => change('sequence', dd => { const q = dd.participants.find(x => x.id === p.id); if (q) fn(q); });
+  const edit = (fn: (q: Participant) => void) => changeSeq(dd => { const q = dd.participants.find(x => x.id === p.id); if (q) fn(q); });
   const setRef = (ref: string) => {
     const n = sys?.doc.nodes.find(x => x.id === ref);
     edit(q => {
@@ -263,7 +263,7 @@ function DiagramFields({ d, sys }: { d: SeqDoc; sys: LinkedSystem | null }) {
   const cur = d.uses ? (tabFor(d.uses)?.key ?? '__other') : '';
   const setUses = (key: string) => {
     if (key === '__other') return;
-    change('sequence', dd => { const u = key ? usesFor(key) : null; if (u) dd.uses = u; else delete dd.uses; });
+    changeSeq(dd => { const u = key ? usesFor(key) : null; if (u) dd.uses = u; else delete dd.uses; });
   };
   const tm = sys && timing(d, sys.doc, sys.res);
   const canLinkByName = !!sys && d.participants.some(p => !nodeOf(p, sys) && sys.doc.nodes.some(n => n.name.toLowerCase() === p.name.toLowerCase() || n.name.toLowerCase() === p.id.toLowerCase()));
@@ -293,13 +293,13 @@ function CodeTab({ d }: { d: SeqDoc }) {
   const draft = useSeqUi(s => s.draft);
   const onChange = (text: string) => {
     // the editor following the document (undo, edits on the canvas) isn't an edit: recording it would wipe redo
-    if (text === printSeq(docOf('sequence'))) { useSeqUi.setState({ draft: null }); return; }
+    if (text === printSeq(seqDoc())) { useSeqUi.setState({ draft: null }); return; }
     const p = parseSeq(text);
     if (p.errors.length) { useSeqUi.setState({ draft: text }); return; }
     useSeqUi.setState({ draft: null });
-    const prev = docOf('sequence'), next = keepIds(prev, p.doc);
+    const prev = seqDoc(), next = keepIds(prev, p.doc);
     if (!prev.participants.length && next.participants.length) requestAnimationFrame(() => fitView());
-    change('sequence', dd => {
+    changeSeq(dd => {
       dd.participants = next.participants; dd.rows = next.rows;
       if (next.uses) dd.uses = next.uses; else delete dd.uses;
     });

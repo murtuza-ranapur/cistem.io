@@ -7,7 +7,8 @@
 import { create } from 'zustand';
 import { produceWithPatches, type Draft } from 'immer';
 import type { Doc } from '../domain/model';
-import type { SeqDoc } from '../domain/seq';
+import { seqOf } from '../kinds/sequence/merge';
+import type { SequenceCanvas as SeqCanvas } from '../kinds/sequence/convert';
 import type { DiagramFile, DiagramKind } from '../domain/document';
 import type { FreeDoc } from '../domain/freeform';
 import * as history from './history';
@@ -18,7 +19,7 @@ export interface View { x: number; y: number; k: number }
 /** The open document, tagged with its kind. */
 export type OpenDoc =
   | { kind: 'system'; doc: Doc }
-  | { kind: 'sequence'; doc: SeqDoc }
+  | { kind: 'sequence'; doc: SeqCanvas }
   | { kind: 'class'; doc: FreeDoc }
   | { kind: 'freeform'; doc: FreeDoc };
 export type DocOf<K extends DiagramKind> = Extract<OpenDoc, { kind: K }>['doc'];
@@ -104,13 +105,15 @@ function keepSelection(sel: Selection | null, doc: OpenDoc['doc']): Selection | 
   return ids.length ? { type: sel.type, ids } : null;
 }
 function idsIn(doc: OpenDoc['doc'], type: SelectionType): Set<string> {
-  const d = doc as Partial<Doc & SeqDoc> & { shapes?: { id: string }[] };
+  const d = doc as Partial<Doc> & { shapes?: { id: string }[]; kind?: string };
+  // a sequence is a canvas; its rows and lifelines are what its shapes amount to
+  const seq = d.kind === 'sequence' && d.shapes ? seqOf(doc as SeqCanvas) : undefined;
   switch (type) {
     case 'node': return new Set(d.nodes?.map(n => n.id));
     case 'edge': return new Set(d.edges?.map(e => e.id));
     case 'container': return new Set(d.containers?.map(c => c.id));
-    case 'row': return new Set(d.rows?.map(r => r.id));
-    case 'part': return new Set(d.participants?.map(p => p.id));
+    case 'row': return new Set(seq?.rows.map(r => r.id));
+    case 'part': return new Set(seq?.participants.map(p => p.id));
     case 'shape': return new Set(d.shapes?.map(s => s.id));
     case 'note': return new Set(d.notes?.map(n => n.id));
   }

@@ -247,3 +247,15 @@ a renderer's `size` and `writesLabel`.
 A class file saved before this (`model.classes`, `layout.positions`) is made a canvas as it is opened, in the app
 (`readAny`) and on the server (`ClassCanvas.upgrade`). The server's class tools still take and return classes and
 relations; `ClassCanvas` turns them into shapes and back.
+
+### A sequence is a canvas; its screen is still its own (for now)
+
+What is stored for a sequence diagram is a canvas of the sequence kind (`src/kinds/sequence`): lifelines and steps
+are shapes, in order, and a block holds its steps. The server stores and reads the same (`SequenceCanvas.java`),
+and upgrades a file of before in memory, as the app does on opening one.
+
+The sequence screen (`src/diagrams/sequence`) has not moved to the canvas screen yet. It reads the canvas as
+lifelines and rows through `lens.ts` (`seqDoc`, `useSeqDoc`) and changes it with `changeSeq(recipe)`, which writes
+the rows back into the canvas (`src/kinds/sequence/merge.ts`). Its layout, drawing and gestures are as they were.
+Moving the drawing onto the canvas screen needs a kind to say where its shapes are drawn (`arrange`), which is the
+next step.

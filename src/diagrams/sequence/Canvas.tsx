@@ -5,7 +5,7 @@ import { TYPES, typeDef, paletteCss, CONTAINER_COLORS, type ContainerColor } fro
 import { fmtMs } from '../../lib/format';
 import { useEditor, isSelected } from '../../store/editor';
 import { Surface } from '../../ui/Surface';
-import { InlineEdit, useDoc } from '../shared';
+import { InlineEdit } from '../shared';
 import { edgeX, geometry, insertY } from './geometry';
 import { useSeqUi, type Drag } from './state';
 import { useSeqGestures } from './gestures';
@@ -13,9 +13,10 @@ import { useLinkedSystem, nodeOf, labelSuggestions, REPLY_LABELS, type LinkedSys
 import { addParticipant } from './actions';
 import { NoteBadge } from '../../notes/NoteBadge';
 import { cancelEdit, commitEdit } from './edit';
+import { useSeqDoc } from './lens';
 
 export function SeqCanvas() {
-  const d = useDoc('sequence');
+  const d = useSeqDoc();
   const sel = useEditor(s => s.selection);
   const drag = useSeqUi(s => s.drag);
   const g = geometry(d);

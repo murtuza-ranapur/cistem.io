@@ -5,10 +5,10 @@ import { useSeqUi } from './state';
 import { addParticipant, seqTool } from './actions';
 import { geometry } from './geometry';
 import { SEQ } from '../../domain/seq';
-import { docOf } from '../shared';
 import type { DropPreview } from '../../palette/types';
 import type { Point } from '../../store/viewport';
 import type { PaletteItem, PaletteSection } from '../../palette/types';
+import { seqDoc } from './lens';
 
 const MESSAGES = [
   { tool: 'sync', icon: 'ic-sq-call', label: 'Call', about: 'A request that waits for an answer: drag between lifelines (C)', aliases: ['sync', 'request', 'message'] },
@@ -24,7 +24,7 @@ const BLOCKS: Record<string, { label: string; about: string }> = {
 
 /** Where a lifeline dropped with its middle at `x` goes: the gap nearest it, and the x to mark it at. */
 function slotAt(x: number): { index: number; x: number; y2: number } {
-  const g = geometry(docOf('sequence')), cols = g.cols;
+  const g = geometry(seqDoc()), cols = g.cols;
   if (!cols.length) return { index: 0, x, y2: SEQ.top + 200 };
   const edges = [cols[0].x - cols[0].w / 2 - 40, ...cols.slice(1).map((c, i) => (cols[i].x + c.x) / 2), cols[cols.length - 1].x + cols[cols.length - 1].w / 2 + 40];
   let index = 0;

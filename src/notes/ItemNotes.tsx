@@ -13,7 +13,8 @@ type Item = { notes?: string };
 function itemIn(doc: Draft<OpenDoc['doc']> | OpenDoc['doc'], type: SelectionType, id: string): Item | undefined {
   const d = doc as unknown as Partial<Record<string, Array<Record<string, unknown>>>>;
   const list = { node: d.nodes, edge: d.edges, container: d.containers, part: d.participants, shape: d.shapes, row: undefined, note: undefined }[type];
-  return list?.find(x => x.id === id) as Item | undefined;
+  // on a canvas (free-form, class, sequence) whatever the item is called, it is a shape
+  return (list ?? d.shapes)?.find(x => x.id === id) as Item | undefined;
 }
 export const itemNotesOf = (type: SelectionType, id: string) => itemIn(editor().open.doc, type, id)?.notes ?? '';
 

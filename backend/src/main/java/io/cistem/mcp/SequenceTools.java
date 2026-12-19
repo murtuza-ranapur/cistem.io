@@ -1,5 +1,6 @@
 package io.cistem.mcp;
 
+import io.cistem.diagram.SequenceCanvas;
 import io.cistem.diagram.Diagram;
 import io.cistem.diagram.DiagramFiles;
 import io.cistem.diagram.Notes;
@@ -57,7 +58,8 @@ public class SequenceTools {
             p.model().putObject("uses").put("id", sys.id().toString()).put("title", sys.title());
         }
         ObjectNode file = DiagramFiles.create(om, "sequence", title);
-        file.set("model", p.model());
+        // stored as a canvas: lifelines and steps are shapes, in order
+        file.set("model", SequenceCanvas.build(p.model(), null));
         return diagrams.savedResult(diagrams.insert(file, projectId)).put("text", Seq.print(p.model()));
     }
 
@@ -66,9 +68,11 @@ public class SequenceTools {
         Diagram d = diagrams.load(diagramId);
         ObjectNode file = diagrams.read(diagramId, "sequence");
         ObjectNode out = diagrams.savedResult(d).put("title", d.title());
-        out.put("text", Seq.print(file.path("model")));
-        out.set("participants", file.path("model").path("participants").deepCopy());
-        if (file.path("model").has("uses")) out.set("uses", file.path("model").get("uses").deepCopy());
+        // the file is a canvas (DiagramFiles.normalise sees to that); the text format speaks in participants and rows
+        ObjectNode seq = SequenceCanvas.rowsOf(file.path("model"));
+        out.put("text", Seq.print(seq));
+        out.set("participants", seq.path("participants").deepCopy());
+        if (seq.has("uses")) out.set("uses", seq.get("uses").deepCopy());
         return out;
     }
 
@@ -77,11 +81,12 @@ public class SequenceTools {
                                   @McpToolParam(description = "The whole sequence, in the text format") String text) {
         Seq.Parsed p = parseOrThrow(text);
         var saved = diagrams.edit(diagramId, "sequence", file -> {
-            Seq.keepIds(file.path("model"), p.model());
-            JsonNode uses = file.path("model").path("uses");
+            ObjectNode before = SequenceCanvas.rowsOf(file.path("model"));
+            Seq.keepIds(before, p.model());
+            JsonNode uses = before.path("uses");
             if (uses.isObject() && !p.model().has("uses")) p.model().set("uses", uses);
-            Notes.carryOver(file.path("model"), p.model(), "participants", "id");
-            file.set("model", p.model());
+            Notes.carryOver(before, p.model(), "participants", "id");
+            file.set("model", SequenceCanvas.build(p.model(), file.path("model")));
         });
         return diagrams.savedResult(saved.diagram()).put("text", Seq.print(p.model()));
     }

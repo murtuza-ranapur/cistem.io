@@ -79,7 +79,8 @@ public final class Notes {
             if (!(isClass && itemId.equals(shape.path("label").asText())) && !itemId.equals(shape.path("id").asText())) continue;
             String t = clean(text);
             if (t.isBlank()) ((ObjectNode) shape).remove("notes"); else ((ObjectNode) shape).put("notes", t);
-            return isClass ? "class" : shape.has("bends") ? "relation" : "shape";
+            String definition = shape.path("definition").asText();
+            return isClass ? "class" : definition.equals("participant") ? "lifeline" : definition.equals("relation") ? "relation" : definition.equals("message") ? "message" : "shape";
         }
         throw new IllegalArgumentException("No item with id " + itemId + " (components, connections and environments by id, classes by name, lifelines by id)");
     }

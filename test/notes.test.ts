@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import Ajv from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { sanitizeNotes, taskProgress, notePreview, cleanNoteText, NOTE_MAX_CHARS, type CanvasNote } from '../src/domain/notes';
-import { toFile, seqToFile, classCanvas, clsToFile, readAny } from '../src/domain/document';
+import { toFile, seqToFile, sequenceCanvas, classCanvas, clsToFile, readAny } from '../src/domain/document';
 import { exampleDoc } from './example';
 import { blankSeq } from '../src/domain/seq';
 import { blankCls } from '../src/domain/cls';
@@ -38,10 +38,10 @@ const notes: CanvasNote[] = [
   assert.ok(!('notes' in plain.model) && !('notes' in plain.layout), 'no notes, no keys');
 
   const seq = { ...blankSeq(), participants: [{ id: 'a', name: 'A', notes: 'the client' }], notes };
-  const sf = seqToFile(seq);
+  const sf = seqToFile(sequenceCanvas(seq));
   assert.ok(validate(sf), JSON.stringify(validate.errors, null, 1));
   const sb = readAny(JSON.parse(JSON.stringify(sf)));
-  assert.ok(sb.kind === 'sequence' && sb.seq.notes?.length === 2 && sb.seq.participants[0].notes === 'the client');
+  assert.ok(sb.kind === 'sequence' && sb.seq.notes?.length === 2 && sb.seq.shapes[0].notes === 'the client');
 
   const cls = { ...blankCls(), classes: [{ name: 'Order', kind: 'class' as const, fields: [], methods: [], notes: 'aggregate root' }], notes };
   const cf = clsToFile(classCanvas(cls));

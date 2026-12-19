@@ -10,7 +10,8 @@ import type { Participant, SeqDoc } from '../../domain/seq';
 import { api } from '../../lib/api';
 import { peek, tabFor, tabs, useTabs } from '../../store/tabs';
 import { useCloud } from '../../store/cloud';
-import { editor } from '../../store/editor';
+import { seqDoc } from './lens';
+import { seqOf } from '../../kinds/sequence/merge';
 
 export interface LinkedSystem { doc: Doc; res: Results; title: string; key?: string }
 
@@ -52,7 +53,7 @@ export function useLinkedSystem(d: SeqDoc): LinkedSystem | null {
   return linkedSystem(d);
 }
 /** Same, from the open document (for code outside components). */
-export const openLinkedSystem = () => linkedSystem(editor().open.doc as SeqDoc);
+export const openLinkedSystem = () => linkedSystem(seqDoc());
 
 /** The component a lifeline is linked to, if it exists in the linked system. */
 export const nodeOf = (p: Participant | undefined, sys: { doc: Doc } | null) => (p?.ref && sys ? sys.doc.nodes.find(n => n.id === p.ref) : undefined);
@@ -84,7 +85,7 @@ export function appearsIn(nodeId: string): { key: string; title: string }[] {
     if (p?.open.kind !== 'sequence') continue;
     const u = p.open.doc.uses;
     if (!u || !((u.id && u.id === me.cloudId) || (u.tab && u.tab === me.key))) continue;
-    if (p.open.doc.participants.some(x => x.ref === nodeId)) out.push({ key: t.key, title: p.title });
+    if (seqOf(p.open.doc).participants.some(x => x.ref === nodeId)) out.push({ key: t.key, title: p.title });
   }
   return out;
 }

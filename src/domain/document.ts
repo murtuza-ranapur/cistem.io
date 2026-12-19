@@ -15,6 +15,7 @@ import { sanitizeSeq, type SeqDoc } from './seq';
 import { layoutCls, sanitizeCls, type ClassDoc } from './cls';
 import { toCanvas as classToCanvas } from '../kinds/class/convert';
 import { settled } from '../kinds/class/merge';
+import { toCanvas as seqToCanvas, type SequenceCanvas } from '../kinds/sequence/convert';
 import { itemNotes, noteToFile, sanitizeNotes, type CanvasNote, type NoteFile } from './notes';
 import { freeModel, readFreeModel, type FreeDoc } from './freeform';
 
@@ -61,23 +62,25 @@ export function toFile(doc: Doc, meta?: Partial<DiagramFile['meta']>): DiagramFi
   };
 }
 
-/** A sequence diagram file: the model is the sequence itself; there's no stored layout. */
+/** A sequence diagram on disk: a canvas of the sequence kind, saved as the core model saves it. */
 export interface SequenceFile {
   version: number;
   kind: 'sequence';
   meta: DiagramFile['meta'];
-  model: Omit<SeqDoc, 'notes'> & { notes?: NoteFile['model'] };
+  model: Record<string, unknown>;
   layout: { notes?: NoteFile['layout'] };
 }
-export function seqToFile(seq: SeqDoc, meta?: Partial<DiagramFile['meta']>): SequenceFile {
-  const now = new Date().toISOString();
+export function seqToFile(doc: SequenceCanvas, meta?: Partial<DiagramFile['meta']>): SequenceFile {
+  const now = new Date().toISOString(), notes = notesParts(doc.notes);
   return {
     version: FORMAT_VERSION, kind: 'sequence',
     meta: { title: meta?.title ?? 'Untitled sequence', created: meta?.created ?? now, updated: now, ...(meta?.tags ? { tags: meta.tags } : {}) },
-    model: { participants: seq.participants, rows: seq.rows, ...(seq.uses ? { uses: seq.uses } : {}), ...notesParts(seq.notes).model },
-    layout: { ...notesParts(seq.notes).layout },
+    model: { ...freeModel(doc), ...notes.model },
+    layout: { ...notes.layout },
   };
 }
+/** Participants and rows (from text, a system diagram's path or a file of before) as a sequence canvas. */
+export const sequenceCanvas = (seq: SeqDoc): SequenceCanvas => seqToCanvas(seq, 'canvas-' + Math.random().toString(36).slice(2, 10));
 /** A class diagram on disk: a canvas of the class kind, saved as the core model saves it. */
 export interface ClassFile {
   version: number;
@@ -122,7 +125,7 @@ export type Loaded =
   | { kind: 'freeform'; free: FreeDoc; meta: DiagramFile['meta'] }
   | { kind: 'class'; cls: FreeDoc; meta: DiagramFile['meta'] }
   | { kind: 'system'; doc: Doc; meta: DiagramFile['meta'] }
-  | { kind: 'sequence'; seq: SeqDoc; meta: DiagramFile['meta'] };
+  | { kind: 'sequence'; seq: SequenceCanvas; meta: DiagramFile['meta'] };
 /** Read a file of any kind and version. */
 export function readAny(input: unknown): Loaded {
   const d: any = input;
@@ -142,8 +145,12 @@ export function readAny(input: unknown): Loaded {
   if (d && typeof d === 'object' && d.kind === 'sequence') {
     if (typeof d.version === 'number' && d.version > FORMAT_VERSION) throw new Error(`Document version ${d.version} is newer than this app understands (${FORMAT_VERSION})`);
     const m = d.model ?? {};
+    const meta = cleanMeta(d.meta, 'Untitled sequence');
+    // a canvas, as sequences are saved now
+    if (Array.isArray(m.shapes)) return { kind: 'sequence', seq: withNotes(readFreeModel(m) as SequenceCanvas, d), meta };
+    // participants and rows, as they were saved before: made a canvas as it is opened
     if (!Array.isArray(m.participants) || !Array.isArray(m.rows)) throw new Error('Malformed sequence');
-    return { kind: 'sequence', seq: withNotes(sanitizeSeq(m), d), meta: cleanMeta(d.meta, 'Untitled sequence') };
+    return { kind: 'sequence', seq: withNotes(sequenceCanvas(sanitizeSeq(m)), d), meta };
   }
   return { kind: 'system', ...fromFile(input) };
 }
