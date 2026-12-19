@@ -43,7 +43,7 @@ async function dragFromDot(w: AppWorld, side: string, from: string, to: { x: num
 }
 When('I draw a line from the {word} of {string} to {string}', async function (this: AppWorld, side: string, from: string, to: string) { await dragFromDot(this, side, from, await centreOf(this, to)); });
 When('I draw a line from the {word} of {string} to empty canvas below it', async function (this: AppWorld, side: string, from: string) { await dragFromDot(this, side, from, await near(this, from, 0, 160)); });
-When('I add a line from the palette', async function (this: AppWorld) { await this.page.click('[data-fftool="line"]'); await this.settle(); });
+When('I add a line from the palette', async function (this: AppWorld) { await this.page.click('[data-fftool="arrow"]'); await this.settle(); });
 When('I click empty canvas', async function (this: AppWorld) {
   const b = (await this.page.locator('#ffSvg').boundingBox())!; await this.page.mouse.click(b.x + 40, b.y + b.height - 40); await this.settle();
 });

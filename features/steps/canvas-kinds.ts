@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openEditor } from '../../src/core/editor';
 import { Refused, setEndLabel, setNotes } from '../../src/core/edits';
 import { emptyCanvas, type ConnectorShape, type PropertyDefinition, type Shape } from '../../src/core/model';
-import { adapterFor, catalogueOf, categoryOf, takesPart, type Adapter, type CanvasKind } from '../../src/core/kind';
+import { adapterFor, catalogueOf, categoryOf, offered, takesPart, type Adapter, type CanvasKind } from '../../src/core/kind';
 import { propertyValue } from '../../src/core/properties';
 import { capabilities } from '../../src/capabilities';
 import { plainShapes } from '../../src/shapes/plain';
@@ -84,3 +84,15 @@ Then('{string} reads {string} at its start and {string} at its end', function (t
   assert.deepEqual([l.startLabel, l.endLabel], [start, end]);
 });
 When('I try to label the start of {string} {string}', function (this: CoreWorld, name: string, label: string) { this.attempt(setEndLabel(name, 'start', label)); });
+
+const said = (k: CanvasKind) => offered(k).map(c => `${c.name}: ${c.definitions.join(', ')}`).join('; ');
+Given('the {string} of {string} are hidden', function (this: CoreWorld, heading: string, id: string) {
+  const c = kindOf(this, id).categories.find(c => c.name === heading); assert.ok(c, `no heading "${heading}"`); c.hidden = true;
+});
+Then('the palette of {string} offers {string}', function (this: CoreWorld, id: string, list: string) { assert.equal(said(kindOf(this, id)), list); });
+Then('the palette of the {string} kind offers {string}', function (this: CoreWorld, id: string, list: string) { assert.equal(said(kinds[id]), list); });
+Then('every shape the {string} kind offers has a line about it', function (this: CoreWorld, id: string) {
+  const all = Object.fromEntries(plainShapes.map(d => [d.id, d]));
+  const silent = offered(kinds[id]).flatMap(c => c.definitions).filter(d => !all[d]?.about);
+  assert.deepEqual(silent, []);
+});

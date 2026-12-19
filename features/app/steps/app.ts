@@ -166,3 +166,14 @@ Then('the label field in the panel has a rounded border and room round its text'
   const look = await this.page.locator('[data-ff="label"]').evaluate(el => { const c = getComputedStyle(el); return { radius: parseFloat(c.borderRadius), padding: parseFloat(c.paddingLeft) }; });
   assert.ok(look.radius >= 4 && look.padding >= 6, `the label field has a ${look.radius}px corner and ${look.padding}px of padding: the browser's own look`);
 });
+
+// The palette: its tiles, by the kind of shape each adds.
+Then('the palette offers {string}', async function (this: AppWorld, list: string) {
+  await this.page.waitForFunction(want => [...document.querySelectorAll('#palette [data-fftool], .pal [data-fftool]')].map(e => (e as HTMLElement).dataset.fftool).join(', ') === want, list, { timeout: 3000 })
+    .catch(async () => { assert.equal(await this.page.$$eval('[data-fftool]', els => els.map(e => (e as HTMLElement).dataset.fftool).join(', ')), list); });
+});
+When('I search the palette for {string}', async function (this: AppWorld, text: string) { await this.page.fill('#palSearch', text); await this.settle(); });
+Then('the palette finds {string}', async function (this: AppWorld, list: string) {
+  await this.page.waitForSelector('[data-pal-result]');
+  assert.equal(await this.page.$$eval('[data-pal-result]', els => els.map(e => (e as HTMLElement).dataset.palResult).join(', ')), list);
+});

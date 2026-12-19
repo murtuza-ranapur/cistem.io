@@ -35,7 +35,7 @@ export const freeform: DiagramModule<'freeform'> = {
   blank: blankFree,
   toFile: (doc, meta) => freeToFile(doc, meta),
   Canvas, usePalette, Panel,
-  barTools: ['line', 'text', 'sticky'], useBar,
+  barTools: ['arrow', 'text', 'sticky'], useBar,
   panelFor: sel => !!sel,
   verdict: () => null,                                  // a drawing has nothing to judge, and a count of its shapes tells you nothing
   bounds: freeBounds,
