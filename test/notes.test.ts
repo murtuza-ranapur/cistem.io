@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import Ajv from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { sanitizeNotes, taskProgress, notePreview, cleanNoteText, NOTE_MAX_CHARS, type CanvasNote } from '../src/domain/notes';
-import { toFile, seqToFile, sequenceCanvas, classCanvas, clsToFile, readAny } from '../src/domain/document';
+import { toFile, sysToFile, seqToFile, sequenceCanvas, classCanvas, clsToFile, readAny } from '../src/domain/document';
+import { toDoc as sysToDoc } from '../src/kinds/system/convert';
 import { exampleDoc } from './example';
 import { blankSeq } from '../src/domain/seq';
 import { blankCls } from '../src/domain/cls';
@@ -30,9 +31,15 @@ const notes: CanvasNote[] = [
   const back = readAny(JSON.parse(JSON.stringify(f)));
   assert.equal(back.kind, 'system');
   if (back.kind === 'system') {
+    // opened, it is a canvas; saved again, the canvas passes the schema too and holds the same notes
     assert.deepEqual(back.doc.notes, notes);
-    assert.equal(back.doc.nodes[0].notes, '**owner**: payments');
-    assert.equal(back.doc.edges[0].notes, 'calls are idempotent');
+    const held = sysToDoc(back.doc);
+    assert.equal(held.nodes[0].notes, '**owner**: payments');
+    assert.equal(held.edges[0].notes, 'calls are idempotent');
+    const again = JSON.parse(JSON.stringify(sysToFile(back.doc, { title: 'With notes' })));
+    assert.ok(validate(again), JSON.stringify(validate.errors, null, 1));
+    assert.ok(Array.isArray(again.model.shapes) && again.model.kind === 'system');
+    assert.deepEqual(again.layout.notes?.note1, { x: 10, y: 20, w: 300 });
   }
   const plain = toFile(exampleDoc());
   assert.ok(!('notes' in plain.model) && !('notes' in plain.layout), 'no notes, no keys');
@@ -70,7 +77,7 @@ const notes: CanvasNote[] = [
   const sys: any = toFile(exampleDoc());
   sys.model.nodes[0].notes = { evil: true };
   const r = readAny(sys);
-  assert.ok(r.kind === 'system' && r.doc.nodes[0].notes === undefined, 'item notes must be text');
+  assert.ok(r.kind === 'system' && sysToDoc(r.doc).nodes[0].notes === undefined, 'item notes must be text');
   console.log('notes hostile ok');
 }
 

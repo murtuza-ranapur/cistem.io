@@ -15,6 +15,7 @@ import { sanitizeSeq, type SeqDoc } from './seq';
 import { layoutCls, sanitizeCls, type ClassDoc } from './cls';
 import { toCanvas as classToCanvas } from '../kinds/class/convert';
 import { settled } from '../kinds/class/merge';
+import { toCanvas as sysToCanvas, toDoc as sysToDoc, type SystemCanvas } from '../kinds/system/convert';
 import { toCanvas as seqToCanvas, type SequenceCanvas } from '../kinds/sequence/convert';
 import { itemNotes, noteToFile, sanitizeNotes, type CanvasNote, type NoteFile } from './notes';
 import { freeModel, readFreeModel, type FreeDoc } from './freeform';
@@ -48,6 +49,30 @@ function notesParts(notes: CanvasNote[] | undefined) {
   return f ? { model: { notes: f.model }, layout: { notes: f.layout } } : { model: {}, layout: {} };
 }
 
+/** A system diagram on disk: a canvas of the system kind, saved as the core model saves it. */
+export interface SystemFile {
+  version: number;
+  kind: 'system';
+  meta: DiagramFile['meta'];
+  model: Record<string, unknown>;
+  layout: { notes?: NoteFile['layout'] };
+}
+export function sysToFile(doc: SystemCanvas, meta?: Partial<DiagramFile['meta']>): SystemFile {
+  const now = new Date().toISOString(), notes = notesParts(doc.notes);
+  return {
+    version: FORMAT_VERSION, kind: 'system',
+    meta: { title: meta?.title ?? 'Untitled system', created: meta?.created ?? now, updated: now, ...(meta?.tags ? { tags: meta.tags } : {}) },
+    model: { ...freeModel(doc), ...notes.model },
+    layout: { ...notes.layout },
+  };
+}
+/** Components and connections (from a tool, a generator or a file of before) as a system canvas. */
+export const systemCanvas = (doc: Doc): SystemCanvas => sysToCanvas(doc, 'canvas-' + Math.random().toString(36).slice(2, 10));
+
+/**
+ * A system diagram as a file of before canvases: components and connections in the model, positions and frames
+ * in the layout. Still what the load engine's fixtures and the server's tools are written in.
+ */
 export function toFile(doc: Doc, meta?: Partial<DiagramFile['meta']>): DiagramFile {
   const now = new Date().toISOString();
   const positions: DiagramFile['layout']['positions'] = {};
@@ -124,7 +149,7 @@ export function freeToFile(doc: FreeDoc, meta?: Partial<DiagramFile['meta']>): F
 export type Loaded =
   | { kind: 'freeform'; free: FreeDoc; meta: DiagramFile['meta'] }
   | { kind: 'class'; cls: FreeDoc; meta: DiagramFile['meta'] }
-  | { kind: 'system'; doc: Doc; meta: DiagramFile['meta'] }
+  | { kind: 'system'; doc: SystemCanvas; meta: DiagramFile['meta'] }
   | { kind: 'sequence'; seq: SequenceCanvas; meta: DiagramFile['meta'] };
 /** Read a file of any kind and version. */
 export function readAny(input: unknown): Loaded {
@@ -152,7 +177,14 @@ export function readAny(input: unknown): Loaded {
     if (!Array.isArray(m.participants) || !Array.isArray(m.rows)) throw new Error('Malformed sequence');
     return { kind: 'sequence', seq: withNotes(sequenceCanvas(sanitizeSeq(m)), d), meta };
   }
-  return { kind: 'system', ...fromFile(input) };
+  // a canvas, as system diagrams are saved now
+  if (d && typeof d === 'object' && d.model && Array.isArray(d.model.shapes)) {
+    if (typeof d.version === 'number' && d.version > FORMAT_VERSION) throw new Error(`Document version ${d.version} is newer than this app understands (${FORMAT_VERSION})`);
+    return { kind: 'system', doc: withNotes(readFreeModel(d.model) as SystemCanvas, d), meta: cleanMeta(d.meta, 'Untitled system') };
+  }
+  // components and connections with positions beside them, as they were saved before: made a canvas as it is opened
+  const before = fromFile(input);
+  return { kind: 'system', doc: systemCanvas(before.doc), meta: before.meta };
 }
 /** Add a file's canvas notes (when it has any) to a document read from it. */
 function withNotes<D extends { notes?: CanvasNote[] }>(doc: D, file: any): D {
@@ -174,6 +206,12 @@ export function kindOfFile(input: unknown): DiagramKind { const k = (input as an
 
 /** Accepts any version this app has ever written and returns an editor Doc. */
 export function fromFile(input: unknown): { doc: Doc; meta: DiagramFile['meta'] } {
+  // a canvas: read as the system it holds
+  const given = input as { model?: { shapes?: unknown }; meta?: unknown } | null;
+  if (given && typeof given === 'object' && Array.isArray(given.model?.shapes)) {
+    const read = readAny(input);
+    if (read.kind === 'system') return { doc: sysToDoc(read.doc), meta: read.meta };
+  }
   const f = migrate(input);
   const c = cleanSystem(f);
   const doc = withNotes(adopt({ nodes: c.nodes, edges: c.edges, containers: c.containers, links: c.links, frames: c.frames, detail: f.layout.detail ?? {} }), f);

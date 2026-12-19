@@ -1,12 +1,31 @@
 /** Access to the open system diagram: the document, its capacity results and the selected items. */
 import { compute, type Results } from '../../domain/engine';
 import { nextId, type Doc, type Node } from '../../domain/model';
+import { produce } from 'immer';
 import { change, editor, useEditor } from '../../store/editor';
+import { remember, sysOf, withSystem } from '../../kinds/system/merge';
+import type { SystemCanvas } from '../../kinds/system/convert';
 
-export const sysDoc = (): Doc => editor().open.doc as Doc;
-export const useSysDoc = (): Doc => useEditor(s => s.open.doc) as Doc;
+/**
+ * What is stored for a system diagram is a canvas (src/kinds/system). This screen, the load engine and the layout
+ * work on components and connections, so they read the canvas as that, and write back through `edit`.
+ */
+const canvasNow = () => editor().open.doc as SystemCanvas;
+export const sysDoc = (): Doc => sysOf(canvasNow());
+export const useSysDoc = (): Doc => sysOf(useEditor(s => s.open.doc) as SystemCanvas);
 /** Change the system diagram (an undo step, or part of the transaction in progress). */
-export const edit = (recipe: (doc: Doc) => void) => change('system', d => recipe(d as unknown as Doc));
+export function edit(recipe: (doc: Doc) => void) {
+  const canvas = canvasNow(), before = sysOf(canvas), after = produce(before, recipe);
+  if (after === before) return;
+  const next = withSystem(canvas, after);
+  change('system', d => {
+    d.shapes = next.shapes as typeof d.shapes;
+    const draft = d as { notes?: unknown };
+    if (next.notes !== canvas.notes) { if (next.notes) draft.notes = next.notes; else delete draft.notes; }
+  });
+  // the canvas now open came from `after`: let the screen see that very object
+  if (canvasNow() !== canvas) remember(canvasNow(), after);
+}
 
 /**
  * Capacity results, computed once per document version — and not at all when only positions changed

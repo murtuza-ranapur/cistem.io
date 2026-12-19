@@ -12,6 +12,7 @@ import { peek, tabFor, tabs, useTabs } from '../../store/tabs';
 import { useCloud } from '../../store/cloud';
 import { seqDoc } from './lens';
 import { seqOf } from '../../kinds/sequence/merge';
+import { sysOf } from '../../kinds/system/merge';
 
 export interface LinkedSystem { doc: Doc; res: Results; title: string; key?: string }
 
@@ -32,7 +33,7 @@ export function linkedSystem(d: SeqDoc): LinkedSystem | null {
   const t = tabFor(u);
   if (t) {
     const p = peek(t.key);
-    if (p?.open.kind === 'system') return { doc: p.open.doc, res: resultsOf(p.open.doc), title: p.title, key: t.key };
+    if (p?.open.kind === 'system') { const doc = sysOf(p.open.doc); return { doc, res: resultsOf(doc), title: p.title, key: t.key }; }
   }
   if (!u.id) return null;
   const fetched = useFetched.getState().docs[u.id];

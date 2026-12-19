@@ -20,9 +20,10 @@
       "enum": [
         "system",
         "sequence",
-        "class"
+        "class",
+        "freeform"
       ],
-      "description": "Diagram kind. system: components and edges; sequence: lifelines and rows; class: classes and relations."
+      "description": "Diagram kind. Every kind is saved as a canvas of shapes. A system diagram may also be given as systemModel (components and connections, with positions in the layout): that is what the server's tools read and write, and the app still opens it."
     },
     "meta": {
       "type": "object",
@@ -52,7 +53,7 @@
       }
     },
     "model": {
-      "description": "system: systemModel; sequence: sequenceModel (chosen by kind)",
+      "description": "system: systemCanvas, or systemModel as before; sequence: sequenceModel; class: classModel (chosen by kind)",
       "type": "object"
     },
     "layout": {
@@ -720,6 +721,36 @@
           }
         }
       }
+    },
+    "systemCanvas": {
+      "type": "object",
+      "description": "A system diagram as the app saves it: a canvas of the system kind, as the core model saves it. A component is a shape whose kind is its component type; an environment is a shape of the kind environment; a connection is a line of the kind call; a link between environments is a line of the kind link. Positions are on the shapes.",
+      "required": [
+        "formatVersion",
+        "kind",
+        "shapes"
+      ],
+      "properties": {
+        "formatVersion": {
+          "type": "integer"
+        },
+        "kind": {
+          "const": "system"
+        },
+        "id": {
+          "type": "string"
+        },
+        "shapes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "definition"
+            ]
+          }
+        }
+      }
     }
   },
   "allOf": [
@@ -780,75 +811,94 @@
         }
       },
       "then": {
-        "properties": {
-          "model": {
-            "$ref": "#/$defs/systemModel"
-          },
-          "layout": {
-            "type": "object",
+        "anyOf": [
+          {
             "properties": {
-              "positions": {
+              "model": {
+                "$ref": "#/$defs/systemModel"
+              },
+              "layout": {
                 "type": "object",
-                "description": "Node id \u2192 top-left corner in canvas units.",
-                "additionalProperties": {
-                  "type": "object",
-                  "required": [
-                    "x",
-                    "y"
-                  ],
-                  "properties": {
-                    "x": {
-                      "type": "number"
-                    },
-                    "y": {
-                      "type": "number"
+                "properties": {
+                  "positions": {
+                    "type": "object",
+                    "description": "Node id \u2192 top-left corner in canvas units.",
+                    "additionalProperties": {
+                      "type": "object",
+                      "required": [
+                        "x",
+                        "y"
+                      ],
+                      "properties": {
+                        "x": {
+                          "type": "number"
+                        },
+                        "y": {
+                          "type": "number"
+                        }
+                      }
                     }
+                  },
+                  "frames": {
+                    "type": "object",
+                    "description": "Container id \u2192 drawn frame in canvas units (optional; the editor fits frames to members when absent).",
+                    "additionalProperties": {
+                      "type": "object",
+                      "required": [
+                        "x",
+                        "y",
+                        "w",
+                        "h"
+                      ],
+                      "properties": {
+                        "x": {
+                          "type": "number"
+                        },
+                        "y": {
+                          "type": "number"
+                        },
+                        "w": {
+                          "type": "number"
+                        },
+                        "h": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  },
+                  "detail": {
+                    "type": "object",
+                    "description": "Node id \u2192 compact | expanded (how much of a component's schema is drawn on the canvas).",
+                    "additionalProperties": {
+                      "enum": [
+                        "compact",
+                        "expanded"
+                      ]
+                    }
+                  },
+                  "notes": {
+                    "$ref": "#/$defs/noteLayout"
                   }
                 }
+              }
+            }
+          },
+          {
+            "properties": {
+              "model": {
+                "$ref": "#/$defs/systemCanvas"
               },
-              "frames": {
+              "layout": {
                 "type": "object",
-                "description": "Container id \u2192 drawn frame in canvas units (optional; the editor fits frames to members when absent).",
-                "additionalProperties": {
-                  "type": "object",
-                  "required": [
-                    "x",
-                    "y",
-                    "w",
-                    "h"
-                  ],
-                  "properties": {
-                    "x": {
-                      "type": "number"
-                    },
-                    "y": {
-                      "type": "number"
-                    },
-                    "w": {
-                      "type": "number"
-                    },
-                    "h": {
-                      "type": "number"
-                    }
+                "properties": {
+                  "notes": {
+                    "$ref": "#/$defs/noteLayout"
                   }
                 }
-              },
-              "detail": {
-                "type": "object",
-                "description": "Node id \u2192 compact | expanded (how much of a component's schema is drawn on the canvas).",
-                "additionalProperties": {
-                  "enum": [
-                    "compact",
-                    "expanded"
-                  ]
-                }
-              },
-              "notes": {
-                "$ref": "#/$defs/noteLayout"
               }
             }
           }
-        }
+        ]
       }
     }
   ]

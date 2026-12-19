@@ -6,8 +6,10 @@
  */
 import { create } from 'zustand';
 import { produceWithPatches, type Draft } from 'immer';
-import type { Doc } from '../domain/model';
+import { emptyCanvas } from '../core/model';
 import { seqOf } from '../kinds/sequence/merge';
+import { sysOf } from '../kinds/system/merge';
+import type { SystemCanvas } from '../kinds/system/convert';
 import type { SequenceCanvas as SeqCanvas } from '../kinds/sequence/convert';
 import type { DiagramFile, DiagramKind } from '../domain/document';
 import type { FreeDoc } from '../domain/freeform';
@@ -18,7 +20,7 @@ export interface View { x: number; y: number; k: number }
 
 /** The open document, tagged with its kind. */
 export type OpenDoc =
-  | { kind: 'system'; doc: Doc }
+  | { kind: 'system'; doc: SystemCanvas }
   | { kind: 'sequence'; doc: SeqCanvas }
   | { kind: 'class'; doc: FreeDoc }
   | { kind: 'freeform'; doc: FreeDoc };
@@ -39,7 +41,7 @@ export interface EditorState {
 export const freshMeta = (title: string): Meta => { const now = new Date().toISOString(); return { title, created: now, updated: now }; };
 
 export const useEditor = create<EditorState>(() => ({
-  open: { kind: 'system', doc: { nodes: [], edges: [], containers: [], links: [], frames: {}, detail: {} } },
+  open: { kind: 'system', doc: emptyCanvas('canvas', 'system') },
   meta: freshMeta('Untitled system'),
   view: { x: 0, y: 0, k: 1 },
   selection: null,
@@ -105,13 +107,15 @@ function keepSelection(sel: Selection | null, doc: OpenDoc['doc']): Selection | 
   return ids.length ? { type: sel.type, ids } : null;
 }
 function idsIn(doc: OpenDoc['doc'], type: SelectionType): Set<string> {
-  const d = doc as Partial<Doc> & { shapes?: { id: string }[]; kind?: string };
+  const d = doc as { shapes?: { id: string }[]; kind?: string; notes?: { id: string }[] };
+  // a system diagram is a canvas too; its components, connections and environments are what its shapes amount to
+  const sys = d.kind === 'system' && d.shapes ? sysOf(doc as SystemCanvas) : undefined;
   // a sequence is a canvas; its rows and lifelines are what its shapes amount to
   const seq = d.kind === 'sequence' && d.shapes ? seqOf(doc as SeqCanvas) : undefined;
   switch (type) {
-    case 'node': return new Set(d.nodes?.map(n => n.id));
-    case 'edge': return new Set(d.edges?.map(e => e.id));
-    case 'container': return new Set(d.containers?.map(c => c.id));
+    case 'node': return new Set(sys?.nodes.map(n => n.id));
+    case 'edge': return new Set(sys?.edges.map(e => e.id));
+    case 'container': return new Set(sys?.containers.map(c => c.id));
     case 'row': return new Set(seq?.rows.map(r => r.id));
     case 'part': return new Set(seq?.participants.map(p => p.id));
     case 'shape': return new Set(d.shapes?.map(s => s.id));

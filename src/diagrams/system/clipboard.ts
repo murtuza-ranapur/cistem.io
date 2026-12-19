@@ -8,6 +8,7 @@ import { editor, select } from '../../store/editor';
 import { pointerWorld, type Point } from '../../store/viewport';
 import { snap } from './geometry';
 import { edit, freshId, selectedNodeIds, sysDoc } from './state';
+import { sysOf } from '../../kinds/system/merge';
 
 const MARK = 'cistem-clipboard';
 interface Clip { nodes: Node[]; edges: Edge[]; containers: Container[]; links: Link[]; frames: Record<string, Frame> }
@@ -47,7 +48,7 @@ function readClip(text: string): { clip: Clip; homes: Record<string, string> } |
   try {
     const l = readAny(file);
     if (l.kind !== 'system') return null;
-    return { clip: l.doc, homes };
+    return { clip: sysOf(l.doc), homes };
   } catch { return null; }
 }
 

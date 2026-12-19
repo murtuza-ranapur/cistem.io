@@ -47,7 +47,7 @@ public class DiagramService {
     public Diagram create(UUID owner, UUID projectId, JsonNode document) {
         DiagramFiles.validate(document);
         UUID project = projectId != null ? projects.require(owner, projectId).id() : projects.defaultProject(owner);
-        return touched(repo.insert(owner, project, DiagramFiles.title(document), DiagramFiles.kind(document), document));
+        return touched(repo.insert(owner, project, DiagramFiles.title(document), DiagramFiles.kind(document), DiagramFiles.stored(document, null)));
     }
 
     /** Put a diagram in another of the owner's projects. Its id, version and document don't change. */
@@ -63,7 +63,7 @@ public class DiagramService {
         DiagramFiles.validate(document);
         Diagram current = get(owner, id);
         int expected = expectedVersion != null ? expectedVersion : current.version();
-        return touched(repo.update(owner, id, expected, DiagramFiles.title(document), document).orElseThrow(() -> new Conflict(current)));
+        return touched(repo.update(owner, id, expected, DiagramFiles.title(document), DiagramFiles.stored(document, current.document())).orElseThrow(() -> new Conflict(current)));
     }
 
     /**
@@ -76,7 +76,8 @@ public class DiagramService {
         if (requiredKind != null) DiagramFiles.requireKind(file, requiredKind);
         change.accept(file);
         DiagramFiles.touch(file);
-        Diagram saved = touched(repo.update(owner, id, d.version(), DiagramFiles.title(file), file).orElseThrow(() -> new Conflict(d)));
+        // `file` is what the tools worked on; what is stored may be another form of it (a system diagram's canvas)
+        Diagram saved = touched(repo.update(owner, id, d.version(), DiagramFiles.title(file), DiagramFiles.stored(file, d.document())).orElseThrow(() -> new Conflict(d)));
         return new Saved(saved, file);
     }
     /** A saved diagram with its document as written. */
