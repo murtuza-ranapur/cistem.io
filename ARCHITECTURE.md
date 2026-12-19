@@ -259,3 +259,19 @@ lifelines and rows through `lens.ts` (`seqDoc`, `useSeqDoc`) and changes it with
 the rows back into the canvas (`src/kinds/sequence/merge.ts`). Its layout, drawing and gestures are as they were.
 Moving the drawing onto the canvas screen needs a kind to say where its shapes are drawn (`arrange`), which is the
 next step.
+
+### A system diagram is a canvas; its screen and the server's engine read it as components
+
+What is stored for a system diagram is a canvas of the system kind. Two things still work on the model of before
+(components, connections, environments, with positions beside them), and each reads the canvas as that:
+
+- **The system screen** (`src/diagrams/system`). `state.ts` is the only place that reaches the document:
+  `sysDoc()` and `useSysDoc()` give the system the canvas holds (`src/kinds/system/merge.ts`), and `edit(recipe)`
+  writes back into the canvas. After an edit the screen is handed the very object the edit produced, so whatever
+  did not change is the same object as before and load is not worked out again while something is only dragged.
+- **The server** (`SystemCanvas.java`). A stored canvas is read as the model the engine, the layout and every system
+  tool work on (`toView`), and what a tool leaves is stored as a canvas again (`toCanvas`). So no tool changed, and
+  `get_diagram` still answers in components and connections.
+
+`toFile(doc)` still writes a file of before canvases: it is what the engine's fixtures are written in, and the app
+and the server both still open it. `sysToFile(canvas)` is what the app saves.

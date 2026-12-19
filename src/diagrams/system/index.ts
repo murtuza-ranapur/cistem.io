@@ -1,7 +1,8 @@
 /** The system diagram: components with capacity, connections, environments and load. */
 import { noteBoxes } from '../../notes/boxes';
 import { adopt, makeNode } from '../../domain/model';
-import { toFile } from '../../domain/document';
+import { sysToFile, systemCanvas } from '../../domain/document';
+import { sysOf } from '../../kinds/system/merge';
 import { hasMod } from '../../lib/browser';
 import type { DiagramModule } from '../types';
 import { Canvas, requestRename } from './Canvas';
@@ -40,8 +41,8 @@ function keydown(ev: KeyboardEvent): boolean {
 
 export const system: DiagramModule<'system'> = {
   kind: 'system', label: 'system', untitled: 'Untitled system',
-  blank: () => adopt({ nodes: [makeNode('entry', 80, 200)], edges: [], containers: [], links: [], frames: {}, detail: {} }),
-  toFile: (doc, meta) => toFile(doc, meta),
+  blank: () => systemCanvas(adopt({ nodes: [makeNode('entry', 80, 200)], edges: [], containers: [], links: [], frames: {}, detail: {} })),
+  toFile: (canvas, meta) => sysToFile(canvas, meta),
 
   Canvas, usePalette, quickAdd: true, Panel,
   barTools: ['service', 'db', 'queue', 'cache'],
@@ -49,8 +50,9 @@ export const system: DiagramModule<'system'> = {
   Tools: SystemTools,
   lens: loadLens,
   panelFor: sel => sel?.type === 'node' || sel?.type === 'edge' || sel?.type === 'container',
-  verdict(doc) {
+  verdict(canvas) {
     if (!loadOn()) return null;
+    const doc = sysOf(canvas);
     const v = resultsOf(doc).verdict;
     return {
       status: v.status,
@@ -61,8 +63,9 @@ export const system: DiagramModule<'system'> = {
     };
   },
 
-  bounds: doc => bounds([...diagramBounds(doc), ...noteBoxes(doc.notes)]),
-  selectionBox(doc, sel) {
+  bounds: canvas => bounds([...diagramBounds(sysOf(canvas)), ...noteBoxes(canvas.notes)]),
+  selectionBox(canvas, sel) {
+    const doc = sysOf(canvas);
     if (sel.type === 'node') { const n = doc.nodes.find(x => x.id === sel.ids[0]); return n ? nodeBox(doc, n) : null; }
     if (sel.type === 'container') { const f = computeFrames(doc)[sel.ids[0]]; return f ? { x: f.x, y: f.y, w: Math.min(f.w, 360), h: Math.min(f.h, 60) } : null; }
     return null;

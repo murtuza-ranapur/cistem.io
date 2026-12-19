@@ -1,4 +1,5 @@
 /** Everything that changes a class diagram: adding, renaming, members, relations, importing, organising. */
+import { sysOf } from '../../kinds/system/merge';
 import {
   boxSize, layoutCls, mergeCls, parseMember, isMethod, renameClass, fromTables, fromAvro,
   type ClassBox, type ClassDoc, type ClassKind, type Member, type Vis,
@@ -150,7 +151,7 @@ export function sources(): Source[] {
   const out: Source[] = [];
   for (const t of systemTabs()) {
     const open = peek(t.key)?.open; if (open?.kind !== 'system') continue;
-    for (const n of open.doc.nodes) {
+    for (const n of sysOf(open.doc).nodes) {
       if (n.tables?.length) { const tables = n.tables; out.push({ label: `${n.name} tables`, make: () => fromTables(structuredClone(tables), n.name) }); }
       if (typeof n.schema === 'string' && n.schema.trim().startsWith('{')) { const schema = n.schema; out.push({ label: `${n.name} schema`, make: () => fromAvro(schema) }); }
     }

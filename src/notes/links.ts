@@ -1,18 +1,18 @@
 /** `@` links in notes: what can be linked in the open diagram, and what clicking a link does. */
-import type { Doc } from '../domain/model';
 import { seqOf } from '../kinds/sequence/merge';
 import { typeDef } from '../domain/model';
 import { editor, selectOne, type SelectionType } from '../store/editor';
 import { revealSelection } from '../store/commands';
 import { hint } from '../store/ui';
 import type { LinkTarget } from './NoteEditor';
+import { sysOf } from '../kinds/system/merge';
 
 /** Everything in the open diagram a note can point at. */
 export function linkTargets(): LinkTarget[] {
   const { open } = editor();
   switch (open.kind) {
     case 'system': {
-      const d = open.doc as Doc;
+      const d = sysOf(open.doc);
       return [
         ...d.nodes.map(n => ({ kind: 'node', id: n.id, name: n.name || n.id, sub: typeDef(n.kind).label })),
         ...d.containers.map(c => ({ kind: 'container', id: c.id, name: c.name || c.id, sub: 'Environment' })),

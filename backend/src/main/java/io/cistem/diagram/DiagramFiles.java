@@ -65,9 +65,23 @@ public final class DiagramFiles {
             // a free-form model is a canvas of the new core model; it carries its own format version, and the
             // browser upgrades it. The server stores it as it is.
             case "freeform" -> { object(file, "model"); object(file, "layout"); }
-            default -> Migrate.toCurrent(file);
+            // a system diagram is stored as a canvas; the engine and the tools work on the model they always have,
+            // so it is read as that. One stored before canvases is brought up to date as before.
+            default -> { if (SystemCanvas.isCanvas(file.path("model"))) SystemCanvas.toView(file); else Migrate.toCurrent(file); }
         }
         return file;
+    }
+
+    /**
+     * A document as it is stored. A system diagram that arrives as the model the tools work on (from a tool, or
+     * from a browser that has not reloaded) is stored as a canvas; `previous` is what is stored now, if anything.
+     * Every other kind arrives as it is stored.
+     */
+    public static JsonNode stored(JsonNode document, JsonNode previous) {
+        if (!"system".equals(kind(document)) || !(document instanceof ObjectNode file) || SystemCanvas.isCanvas(document.path("model"))) return document;
+        ObjectNode current = file.deepCopy();
+        Migrate.toCurrent(current);
+        return SystemCanvas.toCanvas(current, previous == null ? null : previous.path("model"));
     }
 
     /** The tools for one kind refuse the others, and say which tools to use instead. */

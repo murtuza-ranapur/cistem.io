@@ -9,6 +9,12 @@ const EXAMPLE = JSON.stringify(require('./example.ts').exampleFile());
 async function openExample(page) { await page.click('#ioBtn'); await page.fill('#json', EXAMPLE); await page.click('#loadJson'); await page.waitForTimeout(300); }
 require('fs').mkdirSync(OUT, { recursive: true });
 
+// A system diagram is saved as a canvas. These tests ask about components, connections and positions, so the saved
+// file is read back as it was written before canvases: the same diagram, in the terms the tests are written in.
+const { readAny: readFile, toFile: fileOfBefore } = require('../src/domain/document.ts');
+const { toDoc: systemOf } = require('../src/kinds/system/convert.ts');
+const asBefore = f => (f && f.kind === 'system' && Array.isArray(f.model?.shapes) ? fileOfBefore(systemOf(readFile(f).doc), f.meta) : f);
+
 const results = [];
 /**
  * Tests are collected first, then run four at a time (E2E_WORKERS), each in a fresh browser context of one
@@ -74,14 +80,19 @@ const eq = (a, b, m) => { if (a !== b) throw new Error(`${m || 'expected equal'}
 class T {
   constructor(page) { this.page = page; }
   /** The open diagram as this browser stored it (IndexedDB). */
-  async doc() { await this.page.waitForTimeout(60); return this.page.evaluate(idbDoc, null); }
+  async doc() { await this.page.waitForTimeout(60); return asBefore(await this.page.evaluate(idbDoc, null)); }
   /** Change the stored copy of the open diagram (then reload to see it). */
-  editStored(fn, arg) { return this.page.evaluate(([src, a]) => new Promise((ok, fail) => {
-    const key = document.querySelector('.dtab.on').dataset.key;
-    const r = indexedDB.open('cistem'); r.onerror = fail;
-    r.onsuccess = () => { const s = r.result.transaction('docs', 'readwrite').objectStore('docs'); const g = s.get(key);
-      g.onsuccess = () => { const rec = g.result; new Function('d', 'a', src)(rec.file, a); const p = s.put(rec, key); p.onsuccess = () => ok(); p.onerror = fail; }; };
-  }), [fn, arg]); }
+  async editStored(fn, arg) {
+    // the edit is written in the terms of a file of before canvases, which the app still opens: so that is what is put back
+    const file = await this.doc();
+    new Function('d', 'a', fn)(file, arg);
+    await this.page.evaluate(f => new Promise((ok, fail) => {
+      const key = document.querySelector('.dtab.on').dataset.key;
+      const r = indexedDB.open('cistem'); r.onerror = fail;
+      r.onsuccess = () => { const s = r.result.transaction('docs', 'readwrite').objectStore('docs'); const g = s.get(key);
+        g.onsuccess = () => { const rec = g.result; rec.file = f; const p = s.put(rec, key); p.onsuccess = () => ok(); p.onerror = fail; }; g.onerror = fail; };
+    }), file);
+  }
   async node(id) { const d = await this.doc(); const n = d.model.nodes.find(n => n.id === id); if (!n) return null; return { ...n, ...d.layout.positions[id] }; }
   async nodeByName(name) { const d = await this.doc(); const n = d.model.nodes.find(n => n.name === name); return n && { ...n, ...d.layout.positions[n.id] }; }
   async box(sel) { const el = await this.page.$(sel); if (!el) throw new Error('no element ' + sel); return el.boundingBox(); }
@@ -115,7 +126,7 @@ class T {
     const p = await t.emptyCanvasPoint();
     await t.dragNodeTo('n2', p.x, p.y);
     const after = await t.node('n2');
-    eq(after.container, null, 'ALB should be outside any container after dragging to empty canvas');
+    eq(after.container ?? null, null, 'ALB should be outside any container after dragging to empty canvas');
   });
 
   await test('drag a node into an environment places it there', async t => {
@@ -179,7 +190,7 @@ class T {
   await test('the "in" dropdown moves a node out of all environments', async t => {
     await t.clickNode('n3');
     await t.page.selectOption('#sheetBody select[data-path="container"]', ''); await t.page.waitForTimeout(200);
-    eq((await t.node('n3')).container, null, 'api should be unplaced');
+    eq((await t.node('n3')).container ?? null, null, 'api should be unplaced');
   });
 
   await test('selecting a node under where the inspector opens pans it into view', async t => {
@@ -251,7 +262,7 @@ class T {
     await t.page.mouse.move(tile.x + 30, tile.y + 15); await t.page.mouse.down();
     await t.page.mouse.move(drop.x, drop.y, { steps: 10 }); await t.page.mouse.up(); await t.page.waitForTimeout(200);
     const d = await t.doc(), added = d.model.nodes.at(-1);
-    eq(d.model.nodes.length, before + 1); eq(added.kind, 'service'); eq(added.container, null, 'unplaced when dropped on empty canvas');
+    eq(d.model.nodes.length, before + 1); eq(added.kind, 'service'); eq(added.container ?? null, null, 'unplaced when dropped on empty canvas');
   });
 
   await test('drag from the palette into an environment: it lights up, and the card lands inside', async t => {

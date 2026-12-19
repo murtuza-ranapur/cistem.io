@@ -5,7 +5,7 @@
 import type { MenuItem } from '../ui/Menu';
 import type { ComponentType, ReactNode } from 'react';
 import type { Action } from '../actions/action';
-import type { DiagramKind, DiagramFile, SequenceFile, ClassFile, FreeformFile } from '../domain/document';
+import type { DiagramKind, DiagramFile, SystemFile, SequenceFile, ClassFile, FreeformFile } from '../domain/document';
 import type { DocOf, Meta, Selection } from '../store/editor';
 import type { Box, Point } from '../store/viewport';
 import type { PaletteSection } from '../palette/types';
@@ -93,7 +93,7 @@ export interface MadeFrom {
   /** Other diagrams that can be made (e.g. a class diagram from a database's tables). */
   extra: { label: string; run(): void }[];
 }
-export type AnyFile = DiagramFile | SequenceFile | ClassFile | FreeformFile;
+export type AnyFile = DiagramFile | SystemFile | SequenceFile | ClassFile | FreeformFile;
 
 /** Something on a bar that changes the screen, not the diagram: start typing a label, open a panel. */
 export interface Tool { id: string; label: string; icon: ReactNode; run(): void }
