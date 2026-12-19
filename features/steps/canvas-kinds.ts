@@ -90,6 +90,9 @@ Given('the {string} of {string} are hidden', function (this: CoreWorld, heading:
   const c = kindOf(this, id).categories.find(c => c.name === heading); assert.ok(c, `no heading "${heading}"`); c.hidden = true;
 });
 Then('the palette of {string} offers {string}', function (this: CoreWorld, id: string, list: string) { assert.equal(said(kindOf(this, id)), list); });
+Then('the {string} kind takes {string}', function (this: CoreWorld, id: string, list: string) {
+  for (const definition of list.split(', ')) assert.ok(categoryOf(kinds[id], definition) && takesPart(kinds[id], definition), `${definition} takes part`);
+});
 Then('the palette of the {string} kind offers {string}', function (this: CoreWorld, id: string, list: string) { assert.equal(said(kinds[id]), list); });
 Then('every shape the {string} kind offers has a line about it', function (this: CoreWorld, id: string) {
   const all = Object.fromEntries(plainShapes.map(d => [d.id, d]));

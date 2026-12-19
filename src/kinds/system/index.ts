@@ -36,10 +36,12 @@ export const system: CanvasKind<SystemBehaviour> = {
   id: 'system',
   name: 'System',
   categories: [
-    ...GROUPS.map(g => ({ name: heading(g), definitions: Object.entries(componentTypes).filter(([, t]) => t.group === g).map(([id]) => id) })),
-    { name: 'Environments', definitions: ['environment'] },
-    { name: 'Lines', definitions: ['call', 'link'] },
-    { name: 'Notes and text', definitions: ['sticky', 'text', 'frame'], hidden: true },
+    // offered by the system screen's own palette (a component of each type, an environment); a connection is drawn from a component
+    ...GROUPS.map(g => ({ name: heading(g), definitions: Object.entries(componentTypes).filter(([, t]) => t.group === g).map(([id]) => id), hidden: true })),
+    { name: 'Environments', definitions: ['environment'], hidden: true },
+    { name: 'Lines', definitions: ['call', 'link'], hidden: true },
+    { name: 'Shapes', definitions: ['frame', 'text', 'arrow'] },
+    { name: 'Notes', definitions: ['sticky'], hidden: true },
   ],
   adapters: [
     ...Object.entries(componentTypes).map(([id, t]): Adapter<SystemBehaviour> => ({

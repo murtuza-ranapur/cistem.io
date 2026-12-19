@@ -3,12 +3,12 @@ import { useEffect, useMemo } from 'react';
 import { isLine, type Shape } from '../../core/model';
 import { useEditor, isSelected } from '../../store/editor';
 import { Surface } from '../../ui/Surface';
-import { InlineEdit, useDoc } from '../shared';
+import { docOf, InlineEdit, useDoc } from '../shared';
 import { addPictures, addShape, label, stopLabel } from './actions';
 import { picturesIn } from './pictures';
 import { pointer } from './ui';
 import { toWorld } from '../../store/viewport';
-import { arrangedNow, boxesOf, canvasStyleOf, definitionOf, findShape, pointsOf, styleOf } from './model';
+import { kindDrawn, boxesOf, canvasStyleOf, definitionOf, findShape, pointsOf, styleOf } from './model';
 import { routeMiddle } from './route';
 import { drawnLine } from './routes';
 import { backgroundOf } from './look';
@@ -23,10 +23,10 @@ const LABEL: Record<string, string> = { freeform: 'Free-form diagram', class: 'C
 
 export function Canvas() {
   const d = useDoc('freeform');
-  // a kind that draws what it arranges its own way (a sequence) gives a layer and says what presses on it mean
+  // a kind that draws its own shapes its own way (a sequence, a system) gives a layer and says what presses on it mean
   const view = kindViews[d.kind];
   const intents = useMemo(() => (view ? withKind(freeformIntents, view) : freeformIntents), [view]);
-  const arranged = view ? arrangedNow(d) : undefined;
+  const own = kindDrawn(d);
   const selection = useEditor(s => s.selection);
   const k = useEditor(s => s.view.k);
   const drawing = useFreeUi(s => s.drawing);
@@ -49,7 +49,7 @@ export function Canvas() {
   }, [d, boxes, selection]);
 
   /** A plain frame on a canvas whose kind draws its own layer: drawn before the layer. */
-  const behind = (s: Shape) => !isLine(s) && !!definitionOf(s)?.canContain && !arranged?.boxes.has(s.id);
+  const behind = (s: Shape) => !isLine(s) && !!definitionOf(s)?.canContain && !own.has(s.id);
   const drawShape = (s: Shape) => {
     const on = isSelected(selection, 'shape', s.id);
     if (isLine(s)) return <LineView key={s.id} line={s} points={drawnLine(d, s, boxes).points} style={styleOf(d, s)} on={on} />;
@@ -67,8 +67,8 @@ export function Canvas() {
         {view && <view.Layer />}
         {/* the list is the drawing order: the last shape is on top */}
         {d.shapes.map(s => {
-          // the kind's layer has drawn what it arranges
-          if (arranged && (arranged.boxes.has(s.id) || arranged.lines.has(s.id))) return null;
+          // the kind's layer has drawn its own
+          if (own.has(s.id)) return null;
           if (view && behind(s)) return null;
           return drawShape(s);
         })}
@@ -120,16 +120,18 @@ function LabelEditor() {
 function usePictures() {
   useEffect(() => {
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    // a kind can take pictures itself (a system makes one a component's logo)
+    const theKinds = () => !!kindViews[docOf('freeform').kind]?.takesPictures;
     const onPaste = (ev: ClipboardEvent) => {
       const files = picturesIn(ev.clipboardData);
-      if (!files.length || typing(ev.target)) return;
+      if (!files.length || typing(ev.target) || theKinds()) return;
       ev.preventDefault(); ev.stopImmediatePropagation();
       void addPictures(files, pointer.at ?? undefined);
     };
     const svg = document.getElementById('ffSvg');
     const over = (ev: DragEvent) => { if ([...(ev.dataTransfer?.items ?? [])].some(i => i.kind === 'file')) ev.preventDefault(); };
     const drop = (ev: DragEvent) => {
-      const files = picturesIn(ev.dataTransfer); if (!files.length) return;
+      const files = picturesIn(ev.dataTransfer); if (!files.length || theKinds()) return;
       ev.preventDefault();
       void addPictures(files, toWorld(ev.clientX, ev.clientY));
     };

@@ -11,6 +11,7 @@ import { adapterFor, type Arranged } from '../../core/kind';
 import { styles as allStyles } from '../../styles';
 import { docOf } from '../shared';
 import { renderers } from './renderers';
+import { kindViews } from './kindView';
 import { measure } from '../../core/outline';
 import { drawnCanvasStyle, drawnStyle, type Style } from '../../core/style';
 import { fontOf, lineHeightOf } from './look';
@@ -114,6 +115,21 @@ export function boxesOf(doc: FreeDoc): Map<string, DrawnBox> {
 export const arrangedNow = (doc: FreeDoc): Arranged | undefined => kindOf(doc).arrange?.(doc);
 /** Whether a shape is drawn where its kind puts it, and so cannot be dragged to another place. */
 export const isArranged = (doc: FreeDoc, id: string): boolean => { const a = arrangedNow(doc); return !!a && (a.boxes.has(id) || a.lines.has(id)); };
+const ownByDoc = new WeakMap<FreeDoc, Set<string>>();
+/**
+ * The shapes the kind's own layer draws (src/diagrams/freeform/kindView.ts): what it arranges, and what its view says
+ * it draws. The screen leaves these to the layer: it does not draw them, attach plain lines to them, drop shapes into
+ * them or take them in its selection box.
+ */
+export function kindDrawn(doc: FreeDoc): ReadonlySet<string> {
+  let own = ownByDoc.get(doc);
+  if (own) return own;
+  const view = kindViews[doc.kind], placed = view && arrangedNow(doc);
+  own = new Set(placed ? [...placed.boxes.keys(), ...placed.lines.keys()] : []);
+  if (view?.draws) for (const s of doc.shapes) if (view.draws(s)) own.add(s.id);
+  ownByDoc.set(doc, own);
+  return own;
+}
 export const definitionOf = (shape: Shape) => catalogueNow().definitions[shape.definition];
 export const findShape = (doc: FreeDoc, id: string) => shapeIndex(doc).byId.get(id);
 
@@ -129,11 +145,11 @@ export function freeBounds(doc: FreeDoc): Box | null {
 
 /** The topmost shape under a point that a line can be attached to (not a line, and its kind allows it). */
 export function connectableAt(doc: FreeDoc, p: Point, boxes = boxesOf(doc)): Shape | undefined {
-  // a shape its kind places (a lifeline's head) is not one to draw a plain line from
-  const placed = arrangedNow(doc);
+  // a shape its kind draws (a lifeline's head, a component) is not one to draw a plain line from
+  const own = kindDrawn(doc);
   for (let i = doc.shapes.length - 1; i >= 0; i--) {
     const s = doc.shapes[i], b = boxes.get(s.id);
-    if (isLine(s) || !b || !definitionOf(s)?.connectable || placed?.boxes.has(s.id)) continue;
+    if (isLine(s) || !b || !definitionOf(s)?.connectable || own.has(s.id)) continue;
     if (p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height) return s;
   }
   return undefined;
@@ -167,7 +183,7 @@ export function midpoint(points: Point[]): Point {
  * drag began (a frame grows to follow what is dragged inside it); `moving` can't be dropped into themselves.
  */
 export const frameAt = (doc: FreeDoc, p: Point, before = boxesOf(doc), moving: ReadonlySet<string> = new Set()) => {
-  // what its kind places (a sequence's block) holds what the kind says, not what is dropped on it
-  const placed = arrangedNow(doc);
-  return containerAt(doc, catalogueFor(doc), before, p, placed ? new Set([...moving, ...placed.boxes.keys()]) : moving);
+  // what its kind draws (a sequence's block, an environment) holds what the kind says, not what is dropped on it
+  const own = kindDrawn(doc);
+  return containerAt(doc, catalogueFor(doc), before, p, own.size ? new Set([...moving, ...own]) : moving);
 };

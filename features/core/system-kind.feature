@@ -4,10 +4,13 @@ Feature: A system canvas
   where it saturates, how long a request takes. Those are worked out from the canvas each time and
   never saved in it.
 
-  Rule: It offers components, environments and two kinds of line
+  Rule: It takes components, environments and two kinds of line; its screen offers those, the kind's palette the plain shapes
 
     Scenario: Its palette
-      Then the palette of the "system" kind offers "Traffic: entry, lb, apigw, cdn; Compute: service, flink; Data: cache, db, mongodb; Messaging: queue, sqs; Environments: environment; Lines: call, link"
+      Then the palette of the "system" kind offers "Shapes: frame, text, arrow"
+
+    Scenario: What its screen offers is still part of it
+      Then the "system" kind takes "entry, service, db, queue, environment, call, link"
 
     Scenario: A component gets its load fields from the kind, with the usual defaults
       Given a system canvas

@@ -60,7 +60,7 @@ A `Drag` is `start()`, `move(to)`, `end(at)` and an optional `click()` for when 
 
 - **Something new to drag** on the free-form canvas: write a function in `drags.ts` that returns a `Drag`, and return it from `drag()` in `freeform/intents.ts`.
 - **A new gesture** for every canvas (say, double-tap to zoom): add it to the rules in `src/input`. No canvas changes.
-- **A canvas that still handles raw pointer events** (system, sequence and class do, for now): pass `intents` to `Surface` in place of the `onPointer…` handlers.
+- **Something new to press on a kind's own drawing** (a system component, a sequence's lifeline): add it to that kind's view (`src/diagrams/<kind>/view.tsx`): `hit` says what was pressed, `drag` returns its `Drag`.
 
 ## Tests
 
@@ -308,3 +308,22 @@ Because it is the canvas screen, a sequence gets the same mouse and finger rules
 and plain lines beside it (a frame is drawn behind the sequence). The sequence module (`index.tsx`) spreads the
 free-form module and replaces the palette, panel, timings, keys, and copy and paste as sequence text; for a plain
 shape that is selected, the free-form ones answer.
+
+### The system screen is the canvas screen too, with the system's view in front
+
+A system is drawn the same way. Its components, connections and environments are not arranged (they stay where
+they are stored), so a view can also say which shapes its layer draws (`draws`; for a system, every shape that is
+part of the system, `ofTheSystem` in `src/kinds/system/merge.ts`). What the layer draws, arranged or not, is
+`kindDrawn(doc)` in `freeform/model.ts`, and the screen leaves all of it to the layer: it does not draw those
+shapes, attach plain lines to them, drop shapes into them or take them in its selection box.
+
+- `src/diagrams/system/Canvas.tsx` is the layer (`SysLayer`): environments, connections, cards with their load,
+  labels, and what a gesture shows while it lasts (`gestureUi.ts`). It also takes components dragged in from the
+  palette, and pictures dropped or pasted (`takesPictures`: a picture is a component's logo, not an image shape).
+- `src/diagrams/system/view.tsx` says what a press means: drag a card (into or out of an environment), drag a dot
+  to connect, drag an environment with what is in it, drag a card's edge to widen it, double-click to rename or
+  (on empty canvas) to add. Its selection box (`box`) takes components.
+- The system module (`index.ts`) spreads the free-form module, as the sequence's does, and keeps its palette (with
+  the canvas's frames, text and plain lines after it), panel, load, keys, organise, and copy and paste.
+
+A finger now works a system as it works any canvas: a drag on a card that is not selected moves the view.
