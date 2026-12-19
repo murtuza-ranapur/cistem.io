@@ -189,3 +189,11 @@ To make a shape work on another kind of canvas: add one adapter to that kind. Th
 
 Format 4 of a saved canvas added `kind`; an older file opens as free-form (`migrations` in `src/core/file.ts`).
 The same format gave every shape optional `notes`, and a line a label at each end (`startLabel`, `endLabel`).
+
+### The palette comes from the kind
+
+The free-form palette (`src/diagrams/freeform/Rail.tsx`) is made from its kind: one heading per category, one tile
+per shape listed. What a tile says (`name`, `about`, `aliases`), its picture (`icon`, or the outline drawn small) and
+how big a new one is (`size`) are on the shape's definition. So **a new shape is two edits**: its definition in
+`src/shapes`, and its id in a category of the kinds that offer it. A category marked `hidden` is accepted on the
+canvas but has no tile (a sticky note has its own tool).

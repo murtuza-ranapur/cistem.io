@@ -98,6 +98,15 @@ export interface ShapeDefinition {
   /** One line on what it is, for a palette and for search; and other words it is found by. */
   about?: string;
   aliases?: string[];
+  /** How big a new one is. Without it, the usual box (see `newSize`). */
+  size?: Size;
+  /**
+   * Its picture in a palette, as SVG path data in a 30 by 22 box, for a kind whose outline doesn't say what it is
+   * (text, a line, a picture). Without it the picture is the outline itself, drawn small.
+   */
+  icon?: string;
+  /** Shapes of this kind are lines: drawn from their ends and bends, not from an outline. */
+  line?: boolean;
   /**
    * What it is like, by name ("delivers-asynchronously"). A converter that builds one diagram from another may
    * read these; it may never ask which blueprint a shape has.
@@ -202,6 +211,10 @@ export interface Canvas {
   /** In drawing order: the last shape is on top. */
   shapes: Shape[];
 }
+
+/** How big a new shape of a kind is, when the kind doesn't say. */
+export const USUAL_SIZE: Size = { width: 120, height: 60 };
+export const newSize = (definition: ShapeDefinition): Size => definition.size ?? USUAL_SIZE;
 
 export const FORMAT_VERSION = 4;
 

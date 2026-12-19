@@ -14,7 +14,7 @@ import { brokenSchema, type Capabilities, type Catalogue } from './properties';
 import { Refused } from './edits';
 
 /** What an overlay may change on a definition: how it looks and what it allows. Never its id, nor a property's type. */
-export type Overrides = Partial<Pick<ShapeDefinition, 'name' | 'outline' | 'contentArea' | 'renderer' | 'style' | 'canContain' | 'connectable' | 'canHaveLogo' | 'defaultLogo' | 'about' | 'aliases'>>;
+export type Overrides = Partial<Pick<ShapeDefinition, 'name' | 'outline' | 'contentArea' | 'renderer' | 'style' | 'canContain' | 'connectable' | 'canHaveLogo' | 'defaultLogo' | 'about' | 'aliases' | 'size' | 'icon'>>;
 
 /** How one kind of canvas changes one definition, and what it asks of a shape that takes part. */
 export interface Adapter<Behaviour = unknown> {
@@ -34,7 +34,12 @@ export interface Adapter<Behaviour = unknown> {
 }
 
 /** Shapes a kind accepts, under one heading of its palette. */
-export interface Category { name: string; definitions: string[] }
+export interface Category {
+  name: string;
+  definitions: string[];
+  /** Accepted, but not offered in the palette: they are added some other way (a sticky note has its own tool). */
+  hidden?: boolean;
+}
 
 export interface CanvasKind<Behaviour = unknown> {
   id: string;
@@ -76,6 +81,9 @@ export const adapterFor = <B>(kind: CanvasKind<B>, definition: string): Adapter<
 
 /** Whether shapes of this definition take part in the kind (it has behaviour for them), or are decoration there. */
 export const takesPart = (kind: CanvasKind, definition: string): boolean => adapterFor(kind, definition)?.behaviour !== undefined;
+
+/** What the kind's palette offers: its headings and the definitions under each, in order. Hidden categories are left out. */
+export const offered = (kind: CanvasKind): Category[] => kind.categories.filter(c => !c.hidden);
 
 /** Under which heading of the kind's palette a definition is listed. */
 export const categoryOf = (kind: CanvasKind, definition: string): string | undefined => kind.categories.find(c => c.definitions.includes(definition))?.name;

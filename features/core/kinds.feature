@@ -28,6 +28,14 @@ Feature: Kinds of canvas
       And "sticky" is listed under "Notes"
       And "diamond" is not listed
 
+    Scenario: A hidden heading is accepted but not offered
+      Given a kind of canvas "system" that lists "Data: postgres" and "Notes: sticky"
+      And the "Notes" of "system" are hidden
+      And an empty "system" canvas
+      When I add a "sticky" called "Remember" at 0, 0
+      Then there are 1 shapes on the canvas
+      And the palette of "system" offers "Data: postgres"
+
   Rule: An overlay adds properties and changes defaults, and leaves the shape itself alone
 
     Scenario: A property the kind adds can be set on its canvases only
@@ -90,6 +98,12 @@ Feature: Kinds of canvas
       And "sticky" is decoration in "system"
 
   Rule: Free-form is the kind that adds nothing
+
+    Scenario: Its palette, in order
+      Then the palette of the "freeform" kind offers "Shapes: rectangle, rounded-box, ellipse, diamond, hexagon, cylinder, document, block-arrow, frame, text, arrow, image"
+
+    Scenario: Every shape it offers says what it is
+      Then every shape the "freeform" kind offers has a line about it
 
     Scenario: It lists every plain shape and changes none
       Then the "freeform" kind lists every plain shape

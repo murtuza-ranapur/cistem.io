@@ -7,7 +7,7 @@ import { changeAll, openEditor } from '../../core/editor';
 import { add, attach, bend, connect, free, setCanvasStyle, setStyle, group as groupEdit, move, putInside, remove as removeEdit, reorder, resize, setLabel, takeOut, ungroup as ungroupEdit, Refused, type Edit, type Layer } from '../../core/edits';
 import type { LineEnd } from '../../core/geometry';
 import { styleFields } from '../../core/style';
-import { childrenOf, insideOf, isLine, movesWith, type Box, type Point as CorePoint, type Shape } from '../../core/model';
+import { childrenOf, insideOf, isLine, movesWith, newSize, type Box, type Point as CorePoint, type Shape } from '../../core/model';
 import { catalogue, type FreeDoc } from '../../domain/freeform';
 import { change, select, selectedIds, selectOne } from '../../store/editor';
 import * as history from '../../store/history';
@@ -92,7 +92,7 @@ function freeSpot(w: number, h: number): Point {
 /** Add a shape of `kind` (at `at`, or near the middle of the view), select it, and start typing its label. */
 export function addShape(kind: string, at?: Point) {
   const definition = catalogue.definitions[kind]; if (!definition) return;
-  const size = definition.canContain ? { width: 320, height: 200 } : kind === 'text' ? { width: 120, height: 28 } : { width: 120, height: 60 };
+  const size = newSize(definition);
   const id = newId(), where = at ? { x: snap(at.x), y: snap(at.y) } : freeSpot(size.width, size.height);
   // dropped onto a frame, it goes inside it
   const into = at ? frameAt(doc(), { x: where.x + size.width / 2, y: where.y + size.height / 2 }) : undefined;

@@ -6,6 +6,13 @@ Feature: Free-form diagrams in the app
   Background:
     Given I start a free-form diagram
 
+  Scenario: The palette offers what a free-form canvas lists, in that order
+    Then the palette offers "rectangle, rounded-box, ellipse, diamond, hexagon, cylinder, document, block-arrow, frame, text, arrow, image"
+
+  Scenario: A shape is found by another word for it
+    When I search the palette for "database"
+    Then the palette finds "cylinder"
+
   Scenario: A new diagram is empty and says so
     Then the canvas says it is empty
     And I see 0 shapes
