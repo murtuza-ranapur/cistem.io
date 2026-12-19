@@ -9,7 +9,8 @@ import type { Doc } from '../../domain/model';
 import { system } from './index';
 import { toCanvas, toDoc, type SystemCanvas } from './convert';
 
-const ofTheSystem = (s: Shape) => adapterFor(system, s.definition)?.behaviour !== undefined;
+/** Whether a shape is part of the system (a component, a connection, an environment, a link), not a plain shape. */
+export const ofTheSystem = (s: Shape) => adapterFor(system, s.definition)?.behaviour !== undefined;
 
 const views = new WeakMap<object, Doc>();
 /** The system a canvas holds. The same canvas gives the same object, so nothing is worked out twice. */

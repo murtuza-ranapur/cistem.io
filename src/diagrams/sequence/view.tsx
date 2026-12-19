@@ -179,6 +179,7 @@ export const sequenceView: KindView = {
   defs: <Markers />,
   Empty: SeqEmpty,
   Overlay: SeqOverlay,
+  handles: '[data-life],[data-head-resize],[data-note-edge],[data-nudge]',
 
   hit({ target }) {
     const own = (what: What, kind: KindHit['kind'], selected = false): SeqHit => ({ ...what, own: true, kind, selected });

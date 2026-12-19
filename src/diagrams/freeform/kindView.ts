@@ -3,21 +3,30 @@
  *
  * Most shapes are drawn one by one, from their outline or a renderer. A sequence is not like that: its lifelines run
  * the whole height of the diagram, activation bars stack on them, a block's label sits over everything inside it.
- * So a kind can give the screen a layer that draws all the shapes it arranges, and say what a press on that layer
- * means. Everything else on the canvas (a frame, text, a sticky note, a plain line) is drawn and handled by the
- * screen as on any canvas.
+ * Nor is a system: a component's card shows the load it carries, and a connection's label what it calls. So a kind
+ * can give the screen a layer that draws its own shapes (all those it arranges, and any others it says it draws),
+ * and say what a press on that layer means. Everything else on the canvas (a frame, text, a sticky note, a plain
+ * line) is drawn and handled by the screen as on any canvas.
  *
- * Keyed by the kind's id. A kind's screen code puts its view here (src/diagrams/sequence/view.tsx).
+ * Keyed by the kind's id. A kind's screen code puts its view here (src/diagrams/sequence/view.tsx,
+ * src/diagrams/system/view.tsx).
  */
 import type { ComponentType, ReactNode } from 'react';
+import type { Shape } from '../../core/model';
 import type { Drag, Hit, Press } from '../../input/intents';
 
 /** A press on the kind's own drawing: what it landed on, as the kind understands it. */
 export interface KindHit extends Hit { own: true; [more: string]: unknown }
 
 export interface KindView {
-  /** Drawn under the screen's own shapes: everything the kind arranges. */
+  /** Drawn under the screen's own shapes: everything the kind arranges, and whatever `draws` says. */
   Layer: ComponentType;
+  /** Shapes the layer draws though the kind does not arrange them: they stay where they are stored. */
+  draws?(shape: Shape): boolean;
+  /** Pictures pasted or dropped onto the canvas are the kind's, not new picture shapes (a system makes them a logo). */
+  takesPictures?: boolean;
+  /** The layer's handles (a CSS selector): a finger landing near one is taken to mean it. */
+  handles?: string;
   /** SVG <defs> the layer needs (markers). */
   defs?: ReactNode;
   /** Shown over the canvas when the canvas is empty, in place of the screen's own empty state. */
@@ -30,6 +39,8 @@ export interface KindView {
   pick(p: Press, hit: KindHit): boolean;
   /** The drag that starts here. */
   drag(p: Press, hit: KindHit): Drag | null;
+  /** A selection box over the canvas, in place of the screen's (which takes its own shapes). */
+  box?(p: Press, held: boolean): Drag | null;
   /** A double tap. True when the kind handled it. */
   doubleTap?(p: Press): boolean;
 }

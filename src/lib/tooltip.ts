@@ -34,7 +34,7 @@ export function initTooltips() {
     const el = (ev.target as Element).closest?.('[title],[data-tip]');
     if (el === current) return;
     hide();
-    if (!el || el.closest('svg#svg')) return;
+    if (!el || el.closest('svg#ffSvg')) return;
     adopt(el); current = el;
     const warm = performance.now() - lastHidden < WARM_MS;
     timer = window.setTimeout(() => { if (current === el) show(el); }, warm ? 0 : SHOW_DELAY);

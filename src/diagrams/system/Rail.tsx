@@ -1,4 +1,5 @@
 /** The system palette, built from shared/component-types.json: click to add, drag onto the canvas, or search. */
+import { usePalette as useShapes } from '../freeform/Rail';
 import { NODE_H, TYPES, typeDef } from '../../domain/model';
 import { Icon } from '../../ui/Icon';
 import { addContainer, addNode } from './actions';
@@ -50,6 +51,7 @@ function landing(at: Point, w: number, h: number, isFrame = false): DropPreview 
 }
 
 export function usePalette(): PaletteSection[] {
+  const shapes = useShapes();
   const sections: PaletteSection[] = [...byGroup()].map(([g, kinds]) => ({
     title: GROUPS[g] ?? g,
     items: kinds.map(k => {
@@ -70,5 +72,6 @@ export function usePalette(): PaletteSection[] {
     place: { w: 260, h: 140, preview: (at: Point) => landing(at, 260, 140, true), drop: (at: Point) => addContainer('cloud', at.x, at.y) },
     add: at => { if (at) addContainer('cloud', at.x - 130, at.y - 70); else addContainer(); },
   }] });
-  return sections;
+  // then the frames, text and plain lines a system canvas offers
+  return [...sections, ...shapes];
 }

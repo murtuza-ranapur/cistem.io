@@ -116,7 +116,7 @@ class T {
   }
   async frameBox(id) { return this.box(`[data-container="${id}"] rect.fbody`); }
   async sel() { return this.page.evaluate(() => document.querySelector('#sheetBody .head strong')?.textContent ?? null); }
-  async emptyCanvasPoint() { const b = await this.box('#svg'); return { x: b.x + 60, y: b.y + b.height - 60 }; }
+  async emptyCanvasPoint() { const b = await this.box('#ffSvg'); return { x: b.x + 60, y: b.y + b.height - 60 }; }
 }
 
 (async () => {
@@ -131,7 +131,7 @@ class T {
 
   await test('drag a node into an environment places it there', async t => {
     const target = await t.frameBox('c10'); // acq-core
-    const svg = await t.box('#svg'); // keep the drop point on the visible canvas (not under the inspector)
+    const svg = await t.box('#ffSvg'); // keep the drop point on the visible canvas (not under the inspector)
     await t.dragNodeTo('n1', Math.min(target.x + target.width - 150, svg.x + svg.width - 60), target.y + target.height - 60);
     const n = await t.node('n1');
     assert(['c10', 'c8'].includes(n.container), 'clients should now be in an AWS container, got ' + n.container);
@@ -232,7 +232,7 @@ class T {
   });
 
   await test('quick add: double-click empty canvas, type, Enter: it lands where you clicked', async t => {
-    const sv = await t.box('#svg'), p = { x: sv.x + 330, y: sv.y + sv.height - 50 };   // right of the palette, below the diagram
+    const sv = await t.box('#ffSvg'), p = { x: sv.x + 330, y: sv.y + sv.height - 50 };   // right of the palette, below the diagram
     const ref0 = await t.box('[data-node="n2"] rect.body');
     await t.page.mouse.dblclick(p.x, p.y); await t.page.waitForSelector('#quickAdd');
     await t.page.keyboard.press('Escape'); eq(await t.page.$('#quickAdd'), null, 'Escape closes it');
@@ -248,7 +248,7 @@ class T {
   });
 
   await test('drag from the palette: a see-through copy, snapped where it will land; drop places it, Esc cancels', async t => {
-    const tile = await t.box('#palette [data-add="service"]'), sv = await t.box('#svg');
+    const tile = await t.box('#palette [data-add="service"]'), sv = await t.box('#ffSvg');
     const drop = { x: sv.x + 420, y: sv.y + sv.height - 70 };   // empty canvas, right of the palette
     const before = (await t.doc()).model.nodes.length;
     await t.page.mouse.move(tile.x + 30, tile.y + 15); await t.page.mouse.down();
@@ -349,7 +349,7 @@ class T {
     // a quick drag on empty canvas pans as before. Selecting opened the panel, which slides the view to keep the
     // selection clear of it: wait for that to finish, or the starting point is read while the view is still moving.
     for (let last = NaN, i = 0; i < 40; i++) { const x = (await t.box('[data-node="n4"] rect.body')).x; if (x === last) break; last = x; await t.page.waitForTimeout(50); }
-    const sv = await t.box('#svg'), n0 = await t.box('[data-node="n4"] rect.body');
+    const sv = await t.box('#ffSvg'), n0 = await t.box('[data-node="n4"] rect.body');
     await t.page.mouse.move(sv.x + 330, sv.y + sv.height - 40); await t.page.mouse.down();
     await t.page.mouse.move(sv.x + 410, sv.y + sv.height - 40, { steps: 4 }); await t.page.mouse.up();
     assert(Math.abs((await t.box('[data-node="n4"] rect.body')).x - n0.x - 80) < 2, 'panned');
@@ -440,7 +440,7 @@ class T {
   });
 
   await test('the dot grid moves and zooms with the diagram', async t => {
-    const grid = () => t.page.evaluate(() => { const g = document.getElementById('grid'); return { x: +g.getAttribute('x'), y: +g.getAttribute('y'), w: +g.getAttribute('width') }; });
+    const grid = () => t.page.evaluate(() => { const g = document.getElementById('grid-ffSvg'); return { x: +g.getAttribute('x'), y: +g.getAttribute('y'), w: +g.getAttribute('width') }; });
     const g0 = await grid(); const n0 = await t.box('[data-node="n3"] rect.body');
     const p = await t.emptyCanvasPoint();
     await t.page.mouse.move(p.x, p.y); await t.page.mouse.down(); await t.page.mouse.move(p.x + 50, p.y + 30, { steps: 4 }); await t.page.mouse.move(p.x + 120, p.y + 70, { steps: 6 }); await t.page.mouse.up(); await t.page.waitForTimeout(100);
@@ -1498,7 +1498,7 @@ abstract class Entity { protected long version; }`;
 
   await test('regression: a diagram is fitted to the view when the page opens', async t => {
     await t.page.reload(); await t.page.waitForTimeout(900);
-    const svg = await t.box('#svg');
+    const svg = await t.box('#ffSvg');
     for (const id of ['n1', 'n2', 'n3']) {
       const b = await t.box(`[data-node="${id}"] rect.body`);
       assert(b.x >= svg.x && b.x + b.width <= svg.x + svg.width && b.y >= svg.y && b.y + b.height <= svg.y + svg.height, id + ' is in view');
