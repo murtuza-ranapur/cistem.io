@@ -603,7 +603,7 @@ section.list h3 .spacer{flex:1}
 .cl-box .cl-body{fill:var(--panel);stroke:var(--node-line);stroke-width:1}
 .cl-box:hover .cl-body{stroke:var(--seq-line)}
 .cl-box.on .cl-body{stroke:var(--sel);stroke-width:2}
-.cl-box .cl-bar{fill:var(--kc)}
+.cl-box .cl-bar,.cl-in .cl-bar{fill:var(--kc)}
 .cl-stereo{font-size:10px;fill:var(--kc)}
 .cl-name{font-size:13px;font-weight:600;fill:var(--fg)}
 .cl-name.abstract{font-style:italic}
@@ -880,6 +880,7 @@ body.pal-dragging,body.pal-dragging *{cursor:grabbing!important;user-select:none
 .ff-shape.target .ff-body{stroke:var(--sel);stroke-width:2.5}
 .ff-line{cursor:pointer}
 .ff-line-label{text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round;pointer-events:none;user-select:none}
+.ff-end-label{font:11px var(--mono);fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none;user-select:none}
 .ff-ghost{stroke:var(--sel);stroke-width:1.5;stroke-dasharray:5 4;pointer-events:none}
 .ff-handles circle{stroke:var(--sel);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .ff-end,.ff-bend{fill:var(--panel);cursor:move}

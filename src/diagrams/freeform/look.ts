@@ -121,3 +121,15 @@ export function sketchFillPaint(style: Style): string {
   const p = hue(style.fillColor);
   return p ? `hsl(${p.h} ${p.s}% 55%)` : 'var(--edge)';
 }
+
+/**
+ * Where the text at one end of a line goes: just past the end's mark, beside the line and clear of it.
+ * On a run that goes sideways it sits above the line, reading away from the shape; on one that goes up or down
+ * it sits to the right. `y` is the text's baseline, for text `size` pixels high.
+ */
+export function endLabelSpot(end: Point, toward: Point, mark: number, size = 11): { x: number; y: number; anchor: 'start' | 'end' } {
+  const dx = toward.x - end.x, dy = toward.y - end.y, gap = mark + 8, clear = 5;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? { x: end.x + gap, y: end.y - clear, anchor: 'start' } : { x: end.x - gap, y: end.y - clear, anchor: 'end' };
+  // the cap height of the text is about 0.72 of its size: a baseline that far below the gap puts its top on the gap
+  return { x: end.x + clear, y: dy >= 0 ? end.y + gap + size * 0.72 : end.y - gap, anchor: 'start' };
+}
