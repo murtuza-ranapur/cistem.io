@@ -29,7 +29,7 @@ export const sketchFill = choice('sketch-fill', ['hatch', 'cross-hatch', 'dots',
 export const size = choice('size', ['small', 'medium', 'large', 'x-large', 'huge']);
 export const align = choice('align', ['left', 'centre', 'right']);
 export const fillMode = choice('fill-mode', ['tint', 'solid', 'outline']);
-export const marker = choice('marker', ['none', 'arrow', 'open-arrow', 'diamond', 'filled-diamond', 'circle', 'crows-foot']);
+export const marker = choice('marker', ['none', 'arrow', 'open-arrow', 'triangle', 'diamond', 'filled-diamond', 'circle', 'crows-foot']);
 export const pattern = choice('pattern', ['dots', 'grid', 'plain']);
 /** Where a label sits: inside at the top, middle or bottom, or outside above or below the shape. */
 export const labelPosition = choice('label-position', ['top', 'middle', 'bottom', 'above', 'below']);

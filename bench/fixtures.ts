@@ -3,7 +3,7 @@
  * About 70% boxes of every kind, 25% lines joining neighbours, and frames that each hold about ten shapes.
  */
 import type { Canvas, Shape } from '../src/core/model';
-import { FORMAT_VERSION } from '../src/core/model';
+import { FORMAT_VERSION, FREEFORM } from '../src/core/model';
 
 const KINDS = ['rectangle', 'rounded-box', 'ellipse', 'diamond', 'hexagon', 'cylinder', 'document', 'block-arrow', 'text', 'sticky'];
 
@@ -30,7 +30,7 @@ export function canvasOf(n: number, only?: string): Canvas {
     }
   }
   void boxes;
-  return { id: 'bench-' + n + (only ?? ''), formatVersion: FORMAT_VERSION, shapes };
+  return { id: 'bench-' + n + (only ?? ''), formatVersion: FORMAT_VERSION, kind: FREEFORM, shapes };
 }
 
 /** The same canvas as a file the app can import. */

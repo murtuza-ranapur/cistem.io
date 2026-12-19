@@ -31,3 +31,13 @@ export const setBends = command({
   values: z.object({ bends: z.array(point) }),
   apply(canvas, { bends }, edit) { line(canvas, edit).bends = bends.map(p => ({ ...p })); },
 });
+
+/** Change the text at one end of a line. Empty text removes it. */
+export const setEndLabel = command({
+  name: 'setEndLabel', about: 'shape', does: 'change the text at one end of a line',
+  values: z.object({ which: z.enum(['start', 'end']), label: z.string() }),
+  apply(canvas, { which, label }, edit) {
+    const l = line(canvas, edit), field = which === 'start' ? 'startLabel' : 'endLabel';
+    if (label === '') delete l[field]; else l[field] = label;
+  },
+});

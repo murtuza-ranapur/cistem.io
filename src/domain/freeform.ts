@@ -10,13 +10,18 @@ import { load, save } from '../core/file';
 import { Refused } from '../core/edits';
 import { capabilities } from '../capabilities';
 import { plainShapes } from '../shapes/plain';
+import { catalogueOf } from '../core/kind';
+import { freeform } from '../kinds/freeform';
 import type { CanvasNote } from './notes';
 
 /** The open document: a core canvas. Sticky notes ride along as on every kind (the core keeps what it doesn't know). */
 export type FreeDoc = Canvas & { notes?: CanvasNote[] };
 
-/** The kinds of shape free-form offers, and the types their properties can have. */
-export const catalogue: Catalogue = { definitions: Object.fromEntries(plainShapes.map(d => [d.id, d])), capabilities, styles };
+/** Every plain shape there is, by id: what a kind of canvas picks from. */
+export const blueprints = Object.fromEntries(plainShapes.map(d => [d.id, d]));
+
+/** What a free-form canvas is checked against: the shapes its kind lists, and the types their properties can have. */
+export const catalogue: Catalogue = catalogueOf(freeform, blueprints, capabilities, styles);
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 export const blankFree = (): FreeDoc => emptyCanvas('canvas-' + newId());

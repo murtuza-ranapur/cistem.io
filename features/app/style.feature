@@ -117,6 +117,13 @@ Feature: Styling shapes, lines and the canvas
       And "reads" stores the style "endMarker" "open-arrow"
       And "reads" is drawn with a mark at its start and its end
 
+    Scenario: A hollow triangle, as "extends" is drawn on a class diagram
+      When I click the line "reads"
+      And I choose "triangle" for "endMarker"
+      And I choose "diamond" for "startMarker"
+      Then "reads" stores the style "endMarker" "triangle"
+      And "reads" is drawn with a mark at its start and its end
+
     Scenario: A curved line, from the toolbar
       When I click the line "reads"
       And I drag the middle of the line up by 80

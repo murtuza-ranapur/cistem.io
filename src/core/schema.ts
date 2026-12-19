@@ -27,11 +27,11 @@ export const shape = z.looseObject({
   label: z.string().optional(), parent: z.string().optional(), properties: values.optional(),
   logo: z.string().optional(), reference: reference.optional(), groupId: z.string().optional(),
   start: connection.optional(), startLocation: point.optional(), end: connection.optional(), endLocation: point.optional(),
-  bends: z.array(point).optional(),
-  style: values.optional(),
+  bends: z.array(point).optional(), startLabel: z.string().optional(), endLabel: z.string().optional(),
+  style: values.optional(), notes: z.string().optional(),
 });
 
-export const canvas = z.looseObject({ id: z.string(), formatVersion: z.number(), style: values.optional(), shapes: z.array(shape) });
+export const canvas = z.looseObject({ id: z.string(), formatVersion: z.number(), kind: z.string(), style: values.optional(), shapes: z.array(shape) });
 
 // The schemas and the model's types must agree; these lines stop compiling when they don't.
 type Agrees<S, T> = S extends T ? true : never;

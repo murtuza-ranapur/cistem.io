@@ -157,7 +157,7 @@ Then('the shapes from back to front are {string}', async function (this: AppWorl
 Then('the panel shows {string}', async function (this: AppWorld, text: string) { assert.ok((await this.page.locator('#sheetBody').innerText()).includes(text)); });
 Then('the diagram is saved in this browser as a free-form canvas with {int} shape(s)', async function (this: AppWorld, n: number) {
   const file = await this.stored();
-  assert.equal(file.kind, 'freeform'); assert.equal(file.model.formatVersion, 3); assert.equal(file.model.shapes.length, n);
+  assert.equal(file.kind, 'freeform'); assert.equal(file.model.formatVersion, 4); assert.equal(file.model.kind, 'freeform'); assert.equal(file.model.shapes.length, n);
 });
 Then('I am told {string}', async function (this: AppWorld, text: string) {
   await this.page.waitForFunction(t => document.body.innerText.includes(t), text, { timeout: 3000 });

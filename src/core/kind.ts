@@ -1,0 +1,81 @@
+/**
+ * A kind of canvas: free-form, system, sequence, class. A canvas names its kind by id (Canvas.kind), as a shape
+ * names its definition, and whoever opens the canvas hands the kind's catalogue to the editor. So the rest of the
+ * core never knows which kinds exist, and a new kind is a new piece of data, not a change here.
+ *
+ * A kind says which shapes it accepts, and may lay an overlay on a shape's definition: Postgres on a system
+ * canvas has a capacity; the same Postgres on a free-form canvas does not. The definition itself is never edited
+ * for a kind's sake, so making Kafka work on a sequence canvas is one new adapter in the sequence kind.
+ *
+ * Free-form is the kind with no adapters.
+ */
+import type { Definitions, PropertyDefinition, ShapeDefinition } from './model';
+import { brokenSchema, type Capabilities, type Catalogue } from './properties';
+import { Refused } from './edits';
+
+/** What an overlay may change on a definition: how it looks and what it allows. Never its id, nor a property's type. */
+export type Overrides = Partial<Pick<ShapeDefinition, 'name' | 'outline' | 'contentArea' | 'renderer' | 'style' | 'canContain' | 'connectable' | 'canHaveLogo' | 'defaultLogo' | 'about' | 'aliases'>>;
+
+/** How one kind of canvas changes one definition, and what it asks of a shape that takes part. */
+export interface Adapter<Behaviour = unknown> {
+  /** The id of the definition it lays over. */
+  of: string;
+  /** Only what differs. For each field the overlay's value wins; without one, the definition's. */
+  overrides?: Overrides;
+  /** Properties this kind adds. It cannot replace one the definition has. */
+  adds?: PropertyDefinition[];
+  /** A different default for a property the definition has. The property's type stays as it is. */
+  changes?: Readonly<Record<string, { defaultValue: unknown }>>;
+  /**
+   * What this kind needs from the shape to take part (a system canvas: how it carries load). A shape whose
+   * definition is listed but has no behaviour is decoration: a sticky note on a system canvas.
+   */
+  behaviour?: Behaviour;
+}
+
+/** Shapes a kind accepts, under one heading of its palette. */
+export interface Category { name: string; definitions: string[] }
+
+export interface CanvasKind<Behaviour = unknown> {
+  id: string;
+  name: string;
+  /** What it accepts, grouped. A definition that is not listed is not offered, and the editor refuses it. */
+  categories: Category[];
+  adapters: Adapter<Behaviour>[];
+}
+
+/**
+ * What an editor checks a canvas of this kind against: each definition the kind lists, with the kind's overlay
+ * laid on top. Refused when an overlay goes past its limits; if a kind needs more than that, it is a new shape.
+ */
+export function catalogueOf(kind: CanvasKind, base: Definitions, capabilities: Capabilities, styles?: Catalogue['styles']): Catalogue {
+  const definitions: Record<string, ShapeDefinition> = {};
+  for (const id of kind.categories.flatMap(c => c.definitions)) {
+    const definition = base[id];
+    if (!definition) throw new Refused(`the ${kind.name} kind lists "${id}", which is not a kind of shape`);
+    definitions[id] = overlaid(kind, definition, kind.adapters.find(a => a.of === id), capabilities);
+  }
+  for (const a of kind.adapters) if (!definitions[a.of]) throw new Refused(`the ${kind.name} kind has an adapter for "${a.of}", which it does not list`);
+  return { definitions, capabilities, ...(styles && { styles }) };
+}
+
+function overlaid(kind: CanvasKind, definition: ShapeDefinition, adapter: Adapter | undefined, capabilities: Capabilities): ShapeDefinition {
+  if (!adapter) return definition;
+  const has = (name: string) => definition.properties.some(p => p.name === name);
+  for (const p of adapter.adds ?? []) if (has(p.name)) throw new Refused(`the ${kind.name} kind cannot replace "${p.name}" of "${definition.id}": an overlay only adds properties`);
+  for (const name of Object.keys(adapter.changes ?? {})) if (!has(name)) throw new Refused(`the ${kind.name} kind changes "${name}" of "${definition.id}", which has no such property`);
+  const properties = [...definition.properties.map(p => adapter.changes?.[p.name] ? { ...p, defaultValue: adapter.changes[p.name].defaultValue } : p), ...(adapter.adds ?? [])];
+  const result = { ...definition, ...adapter.overrides, properties };
+  const broken = brokenSchema(result, capabilities);
+  if (broken.length) throw new Refused(`"${definition.id}" on a ${kind.name} canvas: ${broken[0]}`);
+  return result;
+}
+
+/** The kind's adapter for a definition, if it has one. */
+export const adapterFor = <B>(kind: CanvasKind<B>, definition: string): Adapter<B> | undefined => kind.adapters.find(a => a.of === definition);
+
+/** Whether shapes of this definition take part in the kind (it has behaviour for them), or are decoration there. */
+export const takesPart = (kind: CanvasKind, definition: string): boolean => adapterFor(kind, definition)?.behaviour !== undefined;
+
+/** Under which heading of the kind's palette a definition is listed. */
+export const categoryOf = (kind: CanvasKind, definition: string): string | undefined => kind.categories.find(c => c.definitions.includes(definition))?.name;

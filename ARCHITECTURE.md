@@ -167,3 +167,25 @@ pop-up; on a narrow one it shows the same items in a sheet from the bottom. Noth
 The projects list (`src/ui/Drawer.tsx`) is the same: a panel from the left on a wide screen, a sheet on a narrow one,
 opened there by the title chip. As a sheet it closes once a diagram, a project or a set of dots is picked, so only one
 sheet is ever in the way. The narrow rules for both are in `src/ui/Drawer.css`.
+
+## Kinds of canvas
+
+A canvas names its kind (`kind: "freeform"`) the way a shape names its kind of shape. A kind of canvas
+(`src/core/kind.ts`, `CanvasKind`) is data: the shapes it accepts, grouped under the headings of its palette, and an
+optional **adapter** per shape. Think of the shape's definition as a base class you may not edit, and the adapter as
+the kind's own configuration for it:
+
+- it may add properties, give an existing property a different default, and change how the shape looks or what it allows;
+- it may not remove a property or change its type. If a kind needs that, it is a new shape;
+- it may carry `behaviour`: what the kind needs from the shape to take part (on a system canvas, how it carries
+  load). A listed shape with no behaviour is decoration there, like a sticky note.
+
+`catalogueOf(kind, definitions, …)` lays the adapters over the definitions and returns the catalogue the editor
+checks a canvas against, so the editor refuses a shape the kind does not list without knowing any kind by name.
+The kinds themselves are in `src/kinds`, one file each, and `src/kinds/index.ts` is the only place that lists them.
+Free-form (`src/kinds/freeform.ts`) lists every plain shape and has no adapters.
+
+To make a shape work on another kind of canvas: add one adapter to that kind. The shape's own file does not change.
+
+Format 4 of a saved canvas added `kind`; an older file opens as free-form (`migrations` in `src/core/file.ts`).
+The same format gave every shape optional `notes`, and a line a label at each end (`startLabel`, `endLabel`).

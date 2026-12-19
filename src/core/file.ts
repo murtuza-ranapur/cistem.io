@@ -12,7 +12,7 @@
  * After upgrading, the file is checked against the canvas schema (src/core/schema.ts). A file that doesn't fit
  * is refused with a sentence that says which shape and which field.
  */
-import { FORMAT_VERSION, type Canvas } from './model';
+import { FORMAT_VERSION, FREEFORM, type Canvas } from './model';
 import { canvas as canvasSchema, problem } from './schema';
 import { Refused } from './edits';
 import { brokenRules } from './rules';
@@ -48,6 +48,8 @@ export const migrations: Migrations = {
   // Format 2 gave every attached end a side, picked once as the line was drawn. Format 3 lets an end float, and
   // every end from an older file does: so its lines follow their shapes round from now on.
   2: file => ({ ...file, shapes: Array.isArray(file.shapes) ? file.shapes.map((s: Loose) => ({ ...s, ...floating(s, 'start'), ...floating(s, 'end') })) : file.shapes }),
+  // Format 4 has a canvas name its kind. Until then there was one kind of canvas on this model: free-form.
+  3: file => ({ ...file, kind: typeof file.kind === 'string' ? file.kind : FREEFORM }),
 };
 
 export function save(canvas: Canvas, catalogue: Catalogue): CanvasFile {
