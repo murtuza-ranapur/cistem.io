@@ -10,13 +10,13 @@
 import { isLine, type Surface } from '../../core/model';
 import type { LineEnd } from '../../core/geometry';
 import type { Hit, Intents } from '../../input/intents';
-import type { KindHit, KindView } from './kindView';
+import { kindViews, type KindHit, type KindView } from './kindView';
 import { editor, makePrimary, select } from '../../store/editor';
 import { hint } from '../../store/ui';
 import { docOf } from '../shared';
 import { groupOf, isWholeGroup, selectGroupOf, selectedShapes, setBends, startLabel, stopLabel } from './actions';
 import { drawFrom, isFrame, moveBend, moveEnd, moveShapes, resizeShape, selectionBox } from './drags';
-import { connectableAt, findShape, kindDrawn, kindHandled } from './model';
+import { connectableAt, findShape, handlingFor, kindDrawn } from './model';
 import type { Handle } from './ShapeView';
 import { pointer, useFreeUi } from './ui';
 
@@ -62,11 +62,10 @@ export const freeformIntents: Intents<FreeHit> = {
   drag(p, hit) {
     const one = single(), t = p.target;
     const resize = on(t, 'resize'), port = on(t, 'port'), end = on(t, 'end'), bend = on(t, 'bend'), add = on(t, 'bend-add');
-    // what its kind places by order (a lifeline, a message) is the kind's to move: its own view handles a press on it
-    const doc = docOf('freeform'), own = kindHandled(doc);
-    if ((one && own.has(one) && (resize || end || bend !== undefined || add !== undefined)) || (!port && hit.id && own.has(hit.id))) return null;
+    const doc = docOf('freeform'), pressed = hit.id ? findShape(doc, hit.id) : undefined;
+    // what its kind places by order (a lifeline, a message) is not moved to a place: a drag changes the order, which is the kind's to say
+    if (pressed && !resize && !port && handlingFor(doc, pressed).move === 'order') return kindViews[doc.kind]?.reorder?.(p, pressed.id) ?? null;
     // a line its kind draws (a call) runs where the kind routes it: there is nothing of it to drag
-    const pressed = hit.id ? findShape(doc, hit.id) : undefined;
     if (pressed && isLine(pressed) && kindDrawn(doc).has(pressed.id) && !port) return null;
     if (resize && one) return resizeShape(p, one, resize as Handle);
     if (port) { const [from, side] = port.split(':') as [string, Surface]; return drawFrom(from, side); }
@@ -116,7 +115,6 @@ export function withKind(screen: Intents<FreeHit>, view: KindView): Intents<Free
     ...screen,
     handles: [screen.handles, view.handles].filter(Boolean).join(','),
     hit: p => view.hit(p) ?? screen.hit(p),
-    box: view.box ?? screen.box,
     pick: (p, hit) => (own(hit) ? view.pick(p, hit) : screen.pick(p, hit)),
     drag: (p, hit) => (own(hit) ? view.drag(p, hit) : screen.drag(p, hit)),
     doubleTap: p => { if (!view.doubleTap?.(p)) screen.doubleTap?.(p); },

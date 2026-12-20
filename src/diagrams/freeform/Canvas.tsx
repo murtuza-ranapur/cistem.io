@@ -8,7 +8,7 @@ import { addPictures, addShape, label, stopLabel } from './actions';
 import { picturesIn } from './pictures';
 import { pointer } from './ui';
 import { toWorld } from '../../store/viewport';
-import { kindDrawn, kindHandled, handlingFor, boxesOf, canvasStyleOf, definitionOf, findShape, pointsOf, styleOf } from './model';
+import { kindDrawn, handlingFor, boxesOf, canvasStyleOf, definitionOf, findShape, pointsOf, styleOf } from './model';
 import { routeMiddle } from './route';
 import { drawnLine } from './routes';
 import { backgroundOf } from './look';
@@ -26,7 +26,7 @@ export function Canvas() {
   // a kind that draws its own shapes its own way (a sequence, a system) gives a layer and says what presses on it mean
   const view = kindViews[d.kind];
   const intents = useMemo(() => (view ? withKind(freeformIntents, view) : freeformIntents), [view]);
-  const own = kindDrawn(d), handled = kindHandled(d);
+  const own = kindDrawn(d);
   const resizeOf = (s: Shape) => handlingFor(d, s).resize;
   const selection = useEditor(s => s.selection);
   const k = useEditor(s => s.view.k);
@@ -81,7 +81,7 @@ export function Canvas() {
         {/* a line its kind draws runs where the kind routes it: no ends or bends to drag */}
         {picked && isLine(picked) && !own.has(picked.id) && <LineHandles points={pointsOf(d, picked, boxes)} adds={drawnLine(d, picked, boxes).adds} k={k} />}
         {/* the handles its kind allows: both ways, its sides only (a card), or none (as big as what is inside it) */}
-        {picked && !isLine(picked) && !drawing && !dropInto && boxes.get(picked.id) && !handled.has(picked.id) && resizeOf(picked) !== 'none'
+        {picked && !isLine(picked) && !drawing && !dropInto && boxes.get(picked.id) && resizeOf(picked) !== 'none'
           && <ResizeHandles box={boxes.get(picked.id)!} k={k} only={resizeOf(picked) as 'both' | 'width'} />}
         {groupBox && <rect className={'ff-group' + (picked ? ' picked' : '')} x={groupBox.x - 6 / k} y={groupBox.y - 6 / k} width={groupBox.width + 12 / k} height={groupBox.height + 12 / k} />}
         {hold && !marquee && <circle className="hold-ring" cx={hold.x} cy={hold.y} r={10 / k} />}

@@ -47,7 +47,8 @@ Given('a {word} canvas with the shapes {string} and {string} and the text {strin
   await this.page.goto(this.base + '/app'); await this.page.waitForSelector('#app');
   const file = { version: 4, kind, meta: { title: 'Every kind' }, layout: {}, model: CANVAS[kind]() };
   await this.openIo(); await this.page.fill('#json', JSON.stringify(file)); await this.page.click('#loadJson');
-  await this.page.waitForSelector('#ffSvg'); await this.fit(); await this.settle();
+  await this.page.waitForSelector('#ffSvg');
+  await this.fit(); await this.settle();
   this.widths = {};
 });
 
@@ -61,7 +62,11 @@ When('I drag the shape {string} on the canvas by {int}, {int}', async function (
 });
 When('I draw a selection box round everything on the canvas', async function (this: AppWorld) {
   const all = await Promise.all(Object.keys(ID).map(l => boxOf(this, l)));
-  const from = { x: Math.min(...all.map(b => b.x)) - 24, y: Math.min(...all.map(b => b.y)) - 24 }, to = { x: Math.max(...all.map(b => b.x + b.width)) + 24, y: Math.max(...all.map(b => b.y + b.height)) + 24 };
+  // from empty canvas above and left of everything (a sequence's heads sit near the top: stay on the canvas)
+  const svg = (await this.page.locator('#ffSvg').boundingBox())!;
+  // ...and clear of the palette, which floats over the canvas's left side
+  const palette = await this.page.locator('#palette').boundingBox().catch(() => null), left = Math.max(svg.x + 4, palette ? palette.x + palette.width + 6 : 0);
+  const from = { x: Math.max(left, Math.min(...all.map(b => b.x)) - 24), y: Math.max(svg.y + 4, Math.min(...all.map(b => b.y)) - 24) }, to = { x: Math.max(...all.map(b => b.x + b.width)) + 24, y: Math.max(...all.map(b => b.y + b.height)) + 24 };
   await this.page.keyboard.down('Shift'); await drag(this, from, to); await this.page.keyboard.up('Shift');
 });
 When('I add a frame from the palette beside the shapes', async function (this: AppWorld) {
@@ -137,6 +142,17 @@ Then('{string} is saved inside the frame', async function (this: AppWorld, label
 Then('the saved canvas has a shape labelled {string} and none labelled {string}', async function (this: AppWorld, now: string, before: string) {
   const labels = (await shapes(this)).map(s => s.label);
   assert.ok(labels.includes(now) && !labels.includes(before), labels.join(', '));
+});
+When('I drag the lifeline {string} to the right of {string}', async function (this: AppWorld, moved: string, past: string) {
+  const m = await middle(this, moved), b = await boxOf(this, past);
+  await drag(this, m, { x: b.x + b.width + 60, y: m.y });
+});
+Then('the lifelines are saved in the order {string}', async function (this: AppWorld, labels: string) {
+  assert.deepEqual((await shapes(this)).filter(x => x.definition === 'participant').map(x => x.label), labels.split(', '));
+});
+Then('one undo puts the lifelines back in the order {string}', async function (this: AppWorld, labels: string) {
+  await this.page.keyboard.press('ControlOrMeta+z'); await this.settle();
+  assert.deepEqual((await shapes(this)).filter(x => x.definition === 'participant').map(x => x.label), labels.split(', '));
 });
 Then('the arrow is saved ending at {string}', async function (this: AppWorld, label: string) {
   const arrow = (await shapes(this)).find(s => s.definition === 'arrow');

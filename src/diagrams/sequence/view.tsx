@@ -1,15 +1,16 @@
 /**
- * The sequence as a view on the canvas screen: its drawing (Canvas.tsx) as the layer under the screen's own shapes,
- * and what a press on that drawing means.
+ * The sequence as a view on the canvas screen: its drawing (Canvas.tsx) as the layer, and the sequence's own tools.
  *
- * Where everything is drawn comes from the order of the sequence, so its gestures are about order: drag from one
- * lifeline to another to insert a message where you let go; drag a message, a note or a block's tab up or down to
- * move it (a note sideways too, across lifelines); drag a lifeline's head sideways to reorder the lifelines. A press
- * anywhere else (empty canvas, a frame, text, a sticky note) is the screen's, as on any canvas.
+ * A lifeline, a message, a note and a block are shapes like any other: the canvas screen selects them, takes them
+ * in a selection box, deletes them, groups them and shows its resize handles on a lifeline's head. A sequence keeps
+ * an order, not positions, so where the screen would move a shape, the sequence reorders it (`reorder`): a message,
+ * a note or a block up or down (a note sideways too, across lifelines), a lifeline's head sideways.
+ *
+ * What a sequence adds: drag from one lifeline to another to insert a message where you let go; the arrows over a
+ * selected head; a note's edges, dragged to span lifelines; editing a label where it is drawn.
  */
-import { editor, isSelected, selectOne, toggleSelected } from '../../store/editor';
+import { editor, selectOne } from '../../store/editor';
 import * as history from '../../store/history';
-import { SEQ, HEAD_MIN, HEAD_MAX } from '../../domain/seq';
 import { hint } from '../../store/ui';
 import type { Drag, Press } from '../../input/intents';
 import { kindViews, type KindHit, type KindView } from '../freeform/kindView';
@@ -18,18 +19,16 @@ import { seqUi, setDrag } from './state';
 import { insertMessage, moveParticipant, moveRows, nameOf, spanOf, addParticipant } from './actions';
 import { startEdit, startEditPart } from './edit';
 import { seqDoc, changeSeq } from './lens';
+import { whatIs } from './selection';
 import { Markers, SeqEmpty, SeqLayer, SeqOverlay } from './Canvas';
 
 const seq = () => seqDoc();
 const data = (t: Element, attr: string) => (t.closest(`[data-${attr}]`) as SVGElement | null)?.getAttribute(`data-${attr}`) ?? null;
 
-/** What a press on the sequence landed on. */
+/** The parts of the drawing that are the sequence's own to press: the arrows over a head, a note's edges, a lifeline. */
 type What =
   | { act: 'nudge'; id: string; dir: 'l' | 'r' }
-  | { act: 'hresize'; id: string }
   | { act: 'nedge'; id: string; side: 'l' | 'r' }
-  | { act: 'head'; id: string }
-  | { act: 'row'; id: string }
   | { act: 'life'; id: string };
 type SeqHit = KindHit & What;
 
@@ -73,7 +72,7 @@ function drawMessage(from: Press, life: string): Drag {
       const ps = seq().participants;
       if (d?.t === 'msg' && d.moved && d.to && ps.some(p => p.id === life) && ps.some(p => p.id === d.to)) insertMessage(life, d.to, d.at, seqUi().tool);
     },
-    click() { setDrag(null); selectOne('part', life); },
+    click() { setDrag(null); selectOne('shape', life); },
   };
 }
 
@@ -131,27 +130,6 @@ function moveHead(from: Press, pid: string): Drag {
   };
 }
 
-/** A selected head's right edge: drag to make it wider or narrower; double-click to fit the name again. */
-let lastGrip = { id: '', t: 0 };
-function resizeHead(from: Press, pid: string): Drag {
-  const i = seq().participants.findIndex(x => x.id === pid), x0 = from.at.x, w0 = geometry(seq()).cols[i]?.w ?? SEQ.headW;
-  let moved = false;
-  return {
-    move(p) {
-      if (!moved && Math.abs(p.at.x - x0) < 3 / editor().view.k) return;
-      if (!moved) { moved = true; history.begin(); }
-      const width = Math.min(HEAD_MAX, Math.max(HEAD_MIN, Math.round((w0 + (p.at.x - x0) * 2) / 8) * 8));
-      changeSeq(d => { const x = d.participants.find(q => q.id === pid); if (x) x.width = width; });
-    },
-    end() { if (moved) history.end(); },
-    click() {
-      const now = Date.now();
-      if (lastGrip.id === pid && now - lastGrip.t < 350) { lastGrip = { id: '', t: 0 }; changeSeq(d => { const x = d.participants.find(q => q.id === pid); if (x) delete x.width; }); return; }
-      lastGrip = { id: pid, t: now };
-    },
-  };
-}
-
 /** A selected note's left or right edge: drag to span more or fewer lifelines. */
 function noteEdge(rowId: string, side: 'l' | 'r'): Drag {
   let moved = false;
@@ -179,56 +157,51 @@ export const sequenceView: KindView = {
   defs: <Markers />,
   Empty: SeqEmpty,
   Overlay: SeqOverlay,
-  handles: '[data-life],[data-head-resize],[data-note-edge],[data-nudge]',
+  draws: s => whatIs(seq(), s.id) !== null,
+  handles: '[data-life],[data-note-edge],[data-nudge]',
 
   hit({ target }) {
-    const own = (what: What, kind: KindHit['kind'], selected = false): SeqHit => ({ ...what, own: true, kind, selected });
-    const head = data(target, 'head'), row = data(target, 'grip') ?? data(target, 'row');
-    const nudge = data(target, 'nudge');
-    if (head && nudge) return own({ act: 'nudge', id: head, dir: nudge as 'l' | 'r' }, 'handle');
-    const grip = data(target, 'head-resize');
-    if (grip) return own({ act: 'hresize', id: grip }, 'handle');
-    const edge = data(target, 'note-edge');
-    if (edge && row) return own({ act: 'nedge', id: row, side: edge as 'l' | 'r' }, 'handle');
-    const sel = editor().selection;
-    if (head) return own({ act: 'head', id: head }, 'item', isSelected(sel, 'part', head));
-    if (row && seq().rows.some(r => r.id === row)) return own({ act: 'row', id: row }, 'item', isSelected(sel, 'row', row));
+    const own = (what: What): SeqHit => ({ ...what, own: true, kind: 'handle' });
+    const head = data(target, 'head'), nudge = data(target, 'nudge');
+    if (head && nudge) return own({ act: 'nudge', id: head, dir: nudge as 'l' | 'r' });
+    const edge = data(target, 'note-edge'), row = data(target, 'row');
+    if (edge && row) return own({ act: 'nedge', id: row, side: edge as 'l' | 'r' });
+    // a head, a message, a note, a block: the screen's, like any shape
+    if (data(target, 'shape')) return null;
     const life = data(target, 'life');
-    if (life) return own({ act: 'life', id: life }, 'handle');
-    return null;
+    return life ? own({ act: 'life', id: life }) : null;
   },
 
-  pick(p, hit) {
-    const h = hit as SeqHit;
-    if (h.act === 'head') { selectOne('part', h.id); return true; }
-    if (h.act === 'row') {
-      // shift-click builds a set of rows (to wrap in a block)
-      if (p.shift) { toggleSelected('row', h.id); return false; }
-      selectOne('row', h.id);
-      return true;
-    }
-    return false;
-  },
+  pick: () => false,
 
   drag(p, hit) {
     const h = hit as SeqHit;
     switch (h.act) {
       case 'nudge': {
         const i = seq().participants.findIndex(x => x.id === h.id);
-        return { move() {}, end() {}, click() { moveParticipant(h.id, i + (h.dir === 'l' ? -1 : 1)); selectOne('part', h.id); } };
+        return { move() {}, end() {}, click() { moveParticipant(h.id, i + (h.dir === 'l' ? -1 : 1)); selectOne('shape', h.id); } };
       }
-      case 'hresize': return resizeHead(p, h.id);
       case 'nedge': return noteEdge(h.id, h.side);
-      case 'head': return moveHead(p, h.id);
-      case 'row': return moveRow(p, h.id);
       case 'life': return drawMessage(p, h.id);
     }
   },
 
-  /** Double-click a label, a note, a guard or a name to edit it; double-click an empty sequence to start one. */
+  /** A drag on a shape the sequence places by its order: it changes the order. */
+  reorder(p, id) {
+    const what = whatIs(seq(), id);
+    return what === 'part' ? moveHead(p, id) : what === 'row' ? moveRow(p, id) : null;
+  },
+
+  /** Double-click a label, a note, a guard or a name to edit it where it is drawn; double-click an empty sequence to start one. */
   doubleTap({ screen }) {
     if (seqUi().editing) return true;
     const t = document.elementFromPoint(screen.x, screen.y); if (!t) return false;
+    // a head's resize handle: back to the width its name needs
+    const one = editor().selection?.type === 'shape' && editor().selection!.ids.length === 1 ? editor().selection!.ids[0] : null;
+    if (t.closest('[data-resize]') && one && whatIs(seq(), one) === 'part') {
+      changeSeq(d => { const x = d.participants.find(q => q.id === one); if (x) delete x.width; });
+      return true;
+    }
     const part = data(t, 'head');
     if (part) { startEditPart(part); return true; }
     const id = data(t, 'edit') ?? data(t, 'row') ?? data(t, 'grip');

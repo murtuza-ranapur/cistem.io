@@ -12,7 +12,7 @@ type Item = { notes?: string };
 /** The item `type`/`id` in a document (draft or not). */
 function itemIn(doc: Draft<OpenDoc['doc']> | OpenDoc['doc'], type: SelectionType, id: string): Item | undefined {
   const d = doc as unknown as Partial<Record<string, Array<Record<string, unknown>>>>;
-  const list = { part: d.participants, shape: d.shapes, row: undefined, note: undefined }[type];
+  const list = { shape: d.shapes, note: undefined }[type];
   // on a canvas (free-form, class, sequence) whatever the item is called, it is a shape
   return (list ?? d.shapes)?.find(x => x.id === id) as Item | undefined;
 }

@@ -3,21 +3,21 @@
  * reads in any text editor. Text, Mermaid and PlantUML from elsewhere paste too.
  */
 import { blockEnd, parseSeq, printSeq, rowId, slugId, type Participant, type Row } from '../../domain/seq';
-import { editor, select } from '../../store/editor';
+import { select } from '../../store/editor';
 import { hint } from '../../store/ui';
 import { seqDoc, changeSeq } from './lens';
+import { selectedParts, selectedRows } from './selection';
 
 const MARK = '# cistem copy';
 
 /** The selected lifeline, or the selected messages/notes/blocks (with the lifelines they use), as text. */
 export function copySequence(): string | null {
-  const d = seqDoc(), s = editor().selection;
-  if (s?.type === 'part') {
-    const p = d.participants.find(x => x.id === s.ids[0]);
-    return p ? `${MARK}\n${printSeq({ participants: [p], rows: [] })}` : null;
+  const d = seqDoc(), rowIds = selectedRows(d), partIds = selectedParts(d);
+  if (!rowIds.length) {
+    const chosen = d.participants.filter(x => partIds.includes(x.id));
+    return chosen.length ? `${MARK}\n${printSeq({ participants: chosen, rows: [] })}` : null;
   }
-  if (s?.type !== 'row') return null;
-  const ids = new Set(s.ids), take = new Set<number>();
+  const ids = new Set(rowIds), take = new Set<number>();
   d.rows.forEach((r, i) => {
     if (!ids.has(r.id)) return;
     if (r.t === 'open') { for (let k = i, e = blockEnd(d.rows, i); k <= e; k++) take.add(k); }
@@ -37,7 +37,7 @@ export function pasteSequence(text: string): boolean {
   const p = parseSeq(text);
   if (p.errors.length) { hint(`Couldn't paste: line ${p.errors[0].line + 1} — ${p.errors[0].message}`, 2600); return true; }
   if (!p.doc.participants.length && !p.doc.rows.length) return false;
-  const d = seqDoc(), s = editor().selection;
+  const d = seqDoc();
   const alone = !p.doc.rows.length;
   const taken = d.participants.map(y => y.id), map: Record<string, string> = {}, added: Participant[] = [];
   for (const x of p.doc.participants) {
@@ -51,11 +51,11 @@ export function pasteSequence(text: string): boolean {
     if (c.t === 'note') c.over = c.over.map(o => map[o] ?? o);
     return c;
   });
-  const i = s?.type === 'row' ? d.rows.findIndex(r => r.id === s.ids[0]) : -1;
+  const after = selectedRows(d)[0], i = after ? d.rows.findIndex(r => r.id === after) : -1;
   const at = i < 0 ? d.rows.length : d.rows[i].t === 'open' ? blockEnd(d.rows, i) + 1 : i + 1;
   changeSeq(dd => { dd.participants.push(...added); dd.rows.splice(at, 0, ...rows); });
   const newRows = rows.filter(r => r.t !== 'close' && r.t !== 'else').map(r => r.id);
-  if (alone && added.length) select({ type: 'part', ids: [added[0].id] });
-  else if (newRows.length) select({ type: 'row', ids: newRows });
+  if (alone && added.length) select({ type: 'shape', ids: [added[0].id] });
+  else if (newRows.length) select({ type: 'shape', ids: newRows });
   return true;
 }

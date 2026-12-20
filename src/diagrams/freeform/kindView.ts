@@ -39,8 +39,11 @@ export interface KindView {
   pick(p: Press, hit: KindHit): boolean;
   /** The drag that starts here. */
   drag(p: Press, hit: KindHit): Drag | null;
-  /** A selection box over the canvas, in place of the screen's (which takes its own shapes). */
-  box?(p: Press, held: boolean): Drag | null;
+  /**
+   * The drag on a shape this kind places by its order (`handling.move` "order"), in place of the screen's move:
+   * it changes the order. The screen has already selected the shape, as it does any.
+   */
+  reorder?(p: Press, id: string): Drag | null;
   /** A double tap. True when the kind handled it. */
   doubleTap?(p: Press): boolean;
 }
