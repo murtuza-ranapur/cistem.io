@@ -5,10 +5,13 @@ import org.graalvm.polyglot.Source;
 import org.graalvm.polyglot.Value;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -58,6 +61,24 @@ public final class AppCode {
         return new Layout.Result(positions, frames);
     }
 
+    /** A sequence written as text, read by the app: its lifelines and rows, and what is wrong with the text. */
+    public static Seq.Parsed readSequence(String text) {
+        JsonNode r = om.readTree(call("readSequence", text));
+        List<Seq.Error> errors = new ArrayList<>();
+        for (JsonNode e : r.path("errors")) errors.add(new Seq.Error(e.path("line").asInt(), e.path("message").asText()));
+        return new Seq.Parsed((ObjectNode) r.path("doc"), errors);
+    }
+
+    /** A sequence (lifelines and rows) written as text by the app. */
+    public static String writeSequence(JsonNode sequence) { return call("writeSequence", sequence.toString()); }
+
+    /** Give {@code after}, read from new text, what the text does not say (row ids, styles, notes, links) from {@code before}. */
+    public static void keepFromBefore(JsonNode before, ObjectNode after) {
+        JsonNode kept = om.readTree(call("keepFromBefore", before.toString(), after.toString()));
+        after.removeAll();
+        after.setAll((ObjectNode) kept);
+    }
+
     /** Load the script now, so that the first call does not wait for it. */
     public static void warmUp() { app(); }
 
@@ -68,8 +89,8 @@ public final class AppCode {
         return out;
     }
 
-    private static synchronized String call(String function, String json) {
-        return app().invokeMember(function, json).asString();
+    private static synchronized String call(String function, String... json) {
+        return app().invokeMember(function, (Object[]) json).asString();
     }
 
     private static synchronized Value app() {

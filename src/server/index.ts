@@ -10,6 +10,7 @@
 import { fromFile } from '../domain/document';
 import { compute } from '../domain/engine';
 import { layeredLayout } from '../domain/layout';
+import { keepIds, parseCistem, printSeq, type SeqDoc } from '../domain/seq';
 
 /** A number as JSON can carry it: no capacity limit, or a load with nothing to divide by, is null. */
 const finite = (n: number) => (Number.isFinite(n) ? n : null);
@@ -30,6 +31,21 @@ const api = {
   /** Where Organise puts a system diagram: a diagram file in, a place for every component and a frame for every environment out. */
   organise(file: string): string {
     return JSON.stringify(layeredLayout(fromFile(JSON.parse(file)).doc));
+  },
+
+  /** A sequence written as text, read: its lifelines and rows, and what is wrong with the text (line by line). */
+  readSequence(text: string): string {
+    return JSON.stringify(parseCistem(text));
+  },
+
+  /** A sequence (lifelines and rows) written as text. */
+  writeSequence(sequence: string): string {
+    return printSeq(JSON.parse(sequence) as SeqDoc);
+  },
+
+  /** A sequence read from new text, keeping what the text does not say (row ids, styles, notes, links) from the one before. */
+  keepFromBefore(before: string, after: string): string {
+    return JSON.stringify(keepIds(JSON.parse(before) as SeqDoc, JSON.parse(after) as SeqDoc));
   },
 };
 export type AppCode = typeof api;

@@ -4,6 +4,7 @@ import io.cistem.diagram.SequenceCanvas;
 import io.cistem.diagram.Diagram;
 import io.cistem.diagram.DiagramFiles;
 import io.cistem.diagram.Notes;
+import io.cistem.engine.AppCode;
 import io.cistem.engine.Seq;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -60,7 +61,7 @@ public class SequenceTools {
         ObjectNode file = DiagramFiles.create(om, "sequence", title);
         // stored as a canvas: lifelines and steps are shapes, in order
         file.set("model", SequenceCanvas.build(p.model(), null));
-        return diagrams.savedResult(diagrams.insert(file, projectId)).put("text", Seq.print(p.model()));
+        return diagrams.savedResult(diagrams.insert(file, projectId)).put("text", AppCode.writeSequence(p.model()));
     }
 
     @McpTool(name = "get_sequence", description = "Read a sequence diagram as text (the format create_sequence takes), with its lifelines and the system diagram it uses.")
@@ -70,7 +71,7 @@ public class SequenceTools {
         ObjectNode out = diagrams.savedResult(d).put("title", d.title());
         // the file is a canvas (DiagramFiles.normalise sees to that); the text format speaks in participants and rows
         ObjectNode seq = SequenceCanvas.rowsOf(file.path("model"));
-        out.put("text", Seq.print(seq));
+        out.put("text", AppCode.writeSequence(seq));
         out.set("participants", seq.path("participants").deepCopy());
         if (seq.has("uses")) out.set("uses", seq.get("uses").deepCopy());
         return out;
@@ -82,17 +83,17 @@ public class SequenceTools {
         Seq.Parsed p = parseOrThrow(text);
         var saved = diagrams.edit(diagramId, "sequence", file -> {
             ObjectNode before = SequenceCanvas.rowsOf(file.path("model"));
-            Seq.keepIds(before, p.model());
+            AppCode.keepFromBefore(before, p.model());
             JsonNode uses = before.path("uses");
             if (uses.isObject() && !p.model().has("uses")) p.model().set("uses", uses);
             Notes.carryOver(before, p.model(), "participants", "id");
             file.set("model", SequenceCanvas.build(p.model(), file.path("model")));
         });
-        return diagrams.savedResult(saved.diagram()).put("text", Seq.print(p.model()));
+        return diagrams.savedResult(saved.diagram()).put("text", AppCode.writeSequence(p.model()));
     }
 
     private Seq.Parsed parseOrThrow(String text) {
-        Seq.Parsed p = Seq.parse(text == null ? "" : text, om);
+        Seq.Parsed p = AppCode.readSequence(text == null ? "" : text);
         if (!p.errors().isEmpty()) {
             StringBuilder b = new StringBuilder("The sequence text has problems:");
             for (Seq.Error e : p.errors()) b.append("\n  line ").append(e.line() + 1).append(": ").append(e.message());
