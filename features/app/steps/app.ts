@@ -21,6 +21,7 @@ export class AppWorld extends World {
   was: { x: number; y: number } | null = null;
   widths: Record<string, number> = {};
   idsBefore: string[] = [];
+  joinsBefore = 0;
 
   shape(label: string): Locator { return this.page.locator('[data-shape]').filter({ has: this.page.getByText(label, { exact: true }) }); }
   async box(label: string) { const b = await this.shape(label).locator('.ff-body').boundingBox(); assert.ok(b, `no shape labelled "${label}"`); return b; }

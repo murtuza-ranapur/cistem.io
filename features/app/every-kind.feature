@@ -94,6 +94,23 @@ Feature: What every shape on every canvas can do
       | sequence |
 
 
+  Scenario Outline: A line is drawn from its dot
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I click the shape "Alpha" on the canvas
+    And I drag from the dot on the right of "Alpha" to the shape "Beta"
+    Then the saved <kind> canvas has one more line of its own, from "Alpha" to "Beta"
+
+    Examples:
+      | kind     |
+      | freeform |
+      | class    |
+
+    @todo
+    Examples: still the kind's own dots, or none
+      | kind     |
+      | system   |
+      | sequence |
+
   Scenario Outline: It can be grouped with a plain shape
     Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
     When I click the shape "Alpha" on the canvas
