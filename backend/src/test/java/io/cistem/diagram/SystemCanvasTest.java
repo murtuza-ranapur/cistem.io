@@ -1,5 +1,6 @@
 package io.cistem.diagram;
 
+import io.cistem.engine.AppCode;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -26,7 +27,7 @@ class SystemCanvasTest {
             { "id": "arrow", "definition": "arrow", "location": { "x": 0, "y": 0 }, "size": { "width": 0, "height": 0 }, "bends": [], "start": { "shape": "t" }, "end": { "shape": "b" } } ] } }
         """;
 
-    static ObjectNode view() throws Exception { ObjectNode file = (ObjectNode) om.readTree(CANVAS); SystemCanvas.toView(file); return file; }
+    static ObjectNode view() throws Exception { ObjectNode file = (ObjectNode) om.readTree(CANVAS); AppCode.read(file); return file; }
     static JsonNode shape(JsonNode file, String id) { for (JsonNode s : file.path("model").path("shapes")) if (s.path("id").asText().equals(id)) return s; return null; }
 
     @Test
@@ -40,7 +41,7 @@ class SystemCanvasTest {
     void whatOnlyTheCanvasKnowsIsKeptWhenTheToolsWriteBack() throws Exception {
         ObjectNode view = view();
         ((ObjectNode) view.path("model").path("nodes").get(0)).put("name", "checkout");
-        ObjectNode stored = SystemCanvas.toCanvas(view, om.readTree(CANVAS).path("model"));
+        ObjectNode stored = AppCode.storeSystem(view, om.readTree(CANVAS).path("model"));
         JsonNode a = shape(stored, "a");
         assertEquals("checkout", a.path("label").asText());
         assertEquals("f", a.path("parent").asText(), "still in its plain frame");
@@ -55,7 +56,7 @@ class SystemCanvasTest {
         ObjectNode view = view();
         ((tools.jackson.databind.node.ArrayNode) view.path("model").path("nodes")).remove(1);
         ((tools.jackson.databind.node.ArrayNode) view.path("model").path("edges")).removeAll();
-        ObjectNode stored = SystemCanvas.toCanvas(view, om.readTree(CANVAS).path("model"));
+        ObjectNode stored = AppCode.storeSystem(view, om.readTree(CANVAS).path("model"));
         assertNull(shape(stored, "b"));
         JsonNode arrow = shape(stored, "arrow");
         assertFalse(arrow.has("end"));

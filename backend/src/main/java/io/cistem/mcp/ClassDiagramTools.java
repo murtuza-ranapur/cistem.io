@@ -1,8 +1,8 @@
 package io.cistem.mcp;
 
-import io.cistem.diagram.ClassCanvas;
 import io.cistem.diagram.Diagram;
 import io.cistem.diagram.DiagramFiles;
+import io.cistem.engine.AppCode;
 import io.cistem.diagram.Notes;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -37,7 +37,7 @@ public class ClassDiagramTools {
             relations: [{from, to, type, label?, fromMult?, toMult?}] between class names, type one of:
               composition (from owns to), aggregation (from has to), assoc (from uses to), inherit (from extends to),
               implement (from implements to), depend (from depends on to).
-            Class names are unique identifiers (letters, digits, _ $). Positions are worked out by the editor.
+            Class names are unique identifiers (letters, digits, _ $). A new class is given a place beside the others.
             get_diagram returns the diagram as it is stored (a canvas of shapes) with these classes and relations beside it.""";
 
     @McpTool(name = "create_class_diagram", description = "Create a class diagram, in the given project or the user's default one. Returns its id.\n" + CLASS_FORMAT)
@@ -47,7 +47,7 @@ public class ClassDiagramTools {
                                          @McpToolParam(description = Diagrams.PROJECT_PARAM, required = false) String projectId) {
         ObjectNode model = classModel(classes, relations, null);
         ObjectNode file = DiagramFiles.create(om, "class", title);
-        file.set("model", ClassCanvas.build(model, null));
+        file.set("model", AppCode.classCanvas(model, null));
         return counts(diagrams.savedResult(diagrams.insert(file, projectId)), model);
     }
 
@@ -58,11 +58,11 @@ public class ClassDiagramTools {
         ObjectNode[] model = new ObjectNode[1];
         var saved = diagrams.edit(diagramId, "class", file -> {
             // the file is a canvas (DiagramFiles.normalise sees to that); the tools speak in classes and relations
-            ObjectNode before = ClassCanvas.classesOf(file.path("model"));
+            ObjectNode before = AppCode.classesOf(file.path("model"));
             model[0] = classModel(classes, relations, before.path("relations"));
             Notes.carryOver(before, model[0], "classes", "name");
             Notes.carryOver(before, model[0], "relations", "id");
-            file.set("model", ClassCanvas.build(model[0], file.path("model")));
+            file.set("model", AppCode.classCanvas(model[0], file.path("model")));
         });
         return counts(diagrams.savedResult(saved.diagram()), model[0]);
     }

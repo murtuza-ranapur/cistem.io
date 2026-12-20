@@ -1,6 +1,6 @@
 package io.cistem.diagram;
 
-import io.cistem.engine.Migrate;
+import io.cistem.engine.AppCode;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -26,7 +26,7 @@ public final class DiagramFiles {
         if (!document.path("kind").isTextual()) throw new IllegalArgumentException("document.kind is required");
         if (!KINDS.contains(kind(document))) throw new IllegalArgumentException("document.kind must be one of " + KINDS);
         int v = document.path("version").asInt();
-        if (v < 1 || v > Migrate.VERSION) throw new IllegalArgumentException("document.version must be between 1 and " + Migrate.VERSION);
+        if (v < 1 || v > VERSION) throw new IllegalArgumentException("document.version must be between 1 and " + VERSION);
         if (!document.path("model").isObject()) throw new IllegalArgumentException("document.model is required");
     }
 
@@ -43,7 +43,7 @@ public final class DiagramFiles {
     /** A new file of `kind` with a title and timestamps; the caller fills in the model and layout. */
     public static ObjectNode create(ObjectMapper om, String kind, String title) {
         ObjectNode file = om.createObjectNode();
-        file.put("version", Migrate.VERSION).put("kind", kind);
+        file.put("version", VERSION).put("kind", kind);
         String now = Instant.now().toString();
         file.putObject("meta").put("title", title).put("created", now).put("updated", now);
         file.putObject("model");
@@ -55,20 +55,19 @@ public final class DiagramFiles {
         ((ObjectNode) file.path("meta")).put("updated", Instant.now().toString());
     }
 
-    /** Bring a stored document up to the current version in memory (the browser does the same on load). */
+    /** The file format's version (FORMAT_VERSION in src/domain/document.ts). */
+    public static final int VERSION = 4;
+
+    /** A model that is a canvas: shapes, as every kind of diagram is stored. */
+    public static boolean isCanvas(JsonNode model) { return model.path("shapes").isArray(); }
+
+    /**
+     * A stored document as the tools read it, in memory (the browser does the same on load). The app's own code
+     * does it: a system comes out as components and connections, with positions in the layout, whichever way it
+     * was saved; a sequence or classes saved before canvases come out as a canvas.
+     */
     public static ObjectNode normalise(ObjectNode file) {
-        switch (kind(file)) {
-            // a class diagram is a canvas; one saved before that is made one here, as the browser does on opening it
-            case "class" -> { object(file, "model"); object(file, "layout"); ClassCanvas.upgrade(file); }
-            // a sequence is a canvas too; one saved before that is made one here
-            case "sequence" -> { object(file, "model"); object(file, "layout"); SequenceCanvas.upgrade(file); }
-            // a free-form model is a canvas of the new core model; it carries its own format version, and the
-            // browser upgrades it. The server stores it as it is.
-            case "freeform" -> { object(file, "model"); object(file, "layout"); }
-            // a system diagram is stored as a canvas; the engine and the tools work on the model they always have,
-            // so it is read as that. One stored before canvases is brought up to date as before.
-            default -> { if (SystemCanvas.isCanvas(file.path("model"))) SystemCanvas.toView(file); else Migrate.toCurrent(file); }
-        }
+        AppCode.read(file);
         return file;
     }
 
@@ -78,10 +77,8 @@ public final class DiagramFiles {
      * Every other kind arrives as it is stored.
      */
     public static JsonNode stored(JsonNode document, JsonNode previous) {
-        if (!"system".equals(kind(document)) || !(document instanceof ObjectNode file) || SystemCanvas.isCanvas(document.path("model"))) return document;
-        ObjectNode current = file.deepCopy();
-        Migrate.toCurrent(current);
-        return SystemCanvas.toCanvas(current, previous == null ? null : previous.path("model"));
+        if (!"system".equals(kind(document)) || !(document instanceof ObjectNode) || isCanvas(document.path("model"))) return document;
+        return AppCode.storeSystem(document, previous == null ? null : previous.path("model"));
     }
 
     /** The tools for one kind refuse the others, and say which tools to use instead. */
@@ -97,10 +94,4 @@ public final class DiagramFiles {
                     });
         throw new IllegalArgumentException("Not a " + wanted + " diagram (it's a " + kind + " diagram)");
     }
-
-    private static ObjectNode object(ObjectNode parent, String field) {
-        return parent.get(field) instanceof ObjectNode o ? o : parent.putObject(field);
-    }
-
-
 }

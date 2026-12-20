@@ -327,14 +327,15 @@ Three hooks let a kind change what the canvas screen does, each keyed by the kin
 a renderer's `size` and `writesLabel`.
 
 A class file saved before this (`model.classes`, `layout.positions`) is made a canvas as it is opened, in the app
-(`readAny`) and on the server (`ClassCanvas.upgrade`). The server's class tools still take and return classes and
-relations; `ClassCanvas` turns them into shapes and back.
+(`readAny`) and on the server (`read` in `src/server/index.ts`). The server's class tools still take and return
+classes and relations; the app's own converters turn them into shapes and back (`classesOf`, `classCanvas`).
 
 ### A sequence is a canvas; its screen is still its own (for now)
 
 What is stored for a sequence diagram is a canvas of the sequence kind (`src/kinds/sequence`): lifelines and steps
-are shapes, in order, and a block holds its steps. The server stores and reads the same (`SequenceCanvas.java`),
-and upgrades a file of before in memory, as the app does on opening one.
+are shapes, in order, and a block holds its steps. The server stores and reads the same, with the app's own
+converters (`sequenceOf`, `sequenceCanvas` in `src/server/index.ts`), and a file of before is made a canvas as it
+is read, as the app does on opening one.
 
 The sequence screen (`src/diagrams/sequence`) has not moved to the canvas screen yet. It reads the canvas as
 lifelines and rows through `lens.ts` (`seqDoc`, `useSeqDoc`) and changes it with `changeSeq(recipe)`, which writes
@@ -351,9 +352,9 @@ What is stored for a system diagram is a canvas of the system kind. Two things s
   `sysDoc()` and `useSysDoc()` give the system the canvas holds (`src/kinds/system/merge.ts`), and `edit(recipe)`
   writes back into the canvas. After an edit the screen is handed the very object the edit produced, so whatever
   did not change is the same object as before and load is not worked out again while something is only dragged.
-- **The server** (`SystemCanvas.java`). A stored canvas is read as the model the engine, the layout and every system
-  tool work on (`toView`), and what a tool leaves is stored as a canvas again (`toCanvas`). So no tool changed, and
-  `get_diagram` still answers in components and connections.
+- **The server.** A stored canvas is read as the model every system tool works on (`read`), and what a tool leaves
+  is stored as a canvas again (`storeSystem`), both by the app's own converters (`src/server/index.ts`). So no tool
+  changed, and `get_diagram` still answers in components and connections.
 
 `toFile(doc)` still writes a file of before canvases: it is what the engine's fixtures are written in, and the app
 and the server both still open it. `sysToFile(canvas)` is what the app saves.
@@ -361,8 +362,8 @@ and the server both still open it. `sysToFile(canvas)` is what the app saves.
 ### The server runs the app's own code
 
 The server is Java, and it has to know what a diagram means too: its MCP tools evaluate a system, organise it, read a
-sequence as text. That was written twice, in TypeScript and in Java ports kept in step by tests. It is being moved
-to one copy:
+sequence as text, turn a canvas into components and back. That was written twice, in TypeScript and in Java ports
+kept in step by tests. Now it is written once:
 
 - `src/server/index.ts` is what the server may call. Each function takes and returns JSON text.
 - `bun run build:server` bundles it into one script, `backend/src/main/resources/app-code/cistem.js` (not in git;
@@ -371,12 +372,16 @@ to one copy:
   caller at a time; a call takes a few milliseconds. The script takes a second or two to load, once, in the
   background as the server starts (`AppCodeWarmUp`).
 
-So far `evaluate` (`AppCode.compute`), `auto_organise` (`AppCode.organise`) and the sequence tools' text
-(`AppCode.readSequence`, `writeSequence`, `keepFromBefore`) go this way, and there is no Java copy of any of
-them: `Engine`, `Layout` and `Seq` in Java are only the types the tools read results as. `AppCodeTest` holds the
-server to fixtures the app writes (`bun test/parity-fixtures.ts`): a diagram, and what the app works out for it.
-The Java canvas converters are still what the server uses. To move one over: add a function to
-`src/server/index.ts`, call it from `AppCode`, check it against the Java one in a test, then delete the Java one.
+`evaluate` (`AppCode.compute`), `auto_organise` (`organise`), the sequence tools' text (`readSequence`,
+`writeSequence`, `keepFromBefore`), reading a stored file of any kind and version (`read`), and the three
+converters between a canvas and what a kind's tools speak in (`storeSystem`, `sequenceOf`/`sequenceCanvas`,
+`classesOf`/`classCanvas`) all go this way. There is no Java copy of any of them: `Engine`, `Layout` and `Seq` in
+Java are only the types the tools read results as. `AppCodeTest` holds the server to fixtures the app writes
+(`bun test/parity-fixtures.ts`): a diagram, and what the app works out for it.
+
+What is still Java is what is the server's own: storing and sharing diagrams, sign-in, and the MCP tools
+themselves, which edit a system as components and connections. To give the server something more of the app's,
+add a function to `src/server/index.ts` and call it from `AppCode`.
 
 ### Arrange: a kind can say where its shapes are drawn
 

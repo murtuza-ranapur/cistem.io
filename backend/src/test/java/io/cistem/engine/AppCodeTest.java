@@ -105,20 +105,27 @@ class AppCodeTest {
         }
     }
 
-    /** A version 3 file (one target for the whole diagram, a Kafka with several topics) is brought up to date, and carries the load it did. */
+    /**
+     * A version 3 file (one target for the whole diagram, a Kafka with several topics) is read as the current
+     * version: each client carries its own peak, each topic is a Kafka of its own, and it carries the load it did.
+     */
     @Test
-    void anOldFileIsBroughtUpToDate() throws Exception {
-        JsonNode f = fixture("/migrate-v3.json");
+    void anOldFileIsReadAsTheCurrentVersion() throws Exception {
+        JsonNode f = fixture("/migrate-v3.json"), exp = f.path("expected");
         ObjectNode file = (ObjectNode) f.path("input").deepCopy();
-        Migrate.toCurrent(file);
-        JsonNode exp = f.path("expected");
+        AppCode.read(file);
         assertEquals(4, file.path("version").asInt());
         assertFalse(file.path("model").has("targetRps"));
-        assertEquals(exp.path("model").path("nodes"), file.path("model").path("nodes"), "nodes");
-        assertEquals(exp.path("model").path("edges"), file.path("model").path("edges"), "edges");
+        assertEquals(ids(exp.path("model").path("nodes")), ids(file.path("model").path("nodes")), "components");
+        assertEquals(ids(exp.path("model").path("edges")), ids(file.path("model").path("edges")), "connections");
         assertEquals(exp.path("layout").path("positions"), file.path("layout").path("positions"), "positions");
+        for (JsonNode n : exp.path("model").path("nodes")) if (n.has("rps")) assertEquals(n.path("rps").asDouble(), byId(file.path("model").path("nodes"), n.path("id").asText()).path("rps").asDouble(), "peak of " + n.path("id").asText());
         assertEquals(2000, AppCode.compute(f.path("input")).nodes().get("n3").load(), 1e-9);
+        assertEquals(2000, AppCode.compute(file).nodes().get("n3").load(), 1e-9);
     }
+
+    static java.util.List<String> ids(JsonNode items) { java.util.List<String> out = new java.util.ArrayList<>(); items.forEach(i -> out.add(i.path("id").asText())); return out; }
+    static JsonNode byId(JsonNode items, String id) { for (JsonNode i : items) if (i.path("id").asText().equals(id)) return i; return null; }
 
     static JsonNode withoutIds(JsonNode rows) {
         JsonNode copy = rows.deepCopy();
