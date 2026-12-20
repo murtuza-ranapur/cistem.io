@@ -271,7 +271,7 @@ export function makeNode(kind: Kind, x: number, y: number, props: Record<string,
 
 /**
  * A partitioned topic's capacity is partitions × msg/s per partition. One saved with a single
- * max msg/s keeps its capacity: the max is split evenly over its partitions. (Engine.java's
+ * max msg/s keeps its capacity: the max is split evenly over its partitions. (The server's
  * Migrate.perPartition mirrors this.)
  */
 export function perPartition(n: Node): void {

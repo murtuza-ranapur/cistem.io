@@ -7,87 +7,122 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-import java.util.Map;
+import java.io.InputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The app's engine, run inside the server ({@link AppCode}), gives what the Java engine gives on every fixture the
- * Java engine is pinned by. While both are here, each checks the other.
+ * The app's own code, run inside the server ({@link AppCode}), gives on every fixture what the app gives in the
+ * browser. The fixtures (test/parity-fixtures.ts writes them) hold a diagram and what the app works out for it.
  */
 class AppCodeTest {
 
+    static JsonNode fixture(String name) throws Exception {
+        try (InputStream in = AppCodeTest.class.getResourceAsStream(name)) { return new ObjectMapper().readTree(in); }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = { "/parity.json", "/parity-absurd.json", "/parity-async.json", "/parity-loop.json", "/parity-partitions.json", "/parity-types.json", "/parity-unreached.json" })
-    void theAppsEngineGivesWhatTheJavaEngineGives(String fixture) throws Exception {
-        JsonNode file = ParityTest.fixture(fixture).path("file");
-        // as the server reads a stored file before the Java engine sees it; the app's code does the same to what it is given
-        ObjectNode read = (ObjectNode) file.deepCopy();
-        Migrate.toCurrent(read);
-        Engine.Results java = Engine.compute(read.path("model")), app = AppCode.compute(file);
-
-        assertEquals(java.nodes().keySet(), app.nodes().keySet(), "components");
-        for (var en : java.nodes().entrySet()) {
-            Engine.NodeResult j = en.getValue(), a = app.nodes().get(en.getKey());
-            String at = fixture + " " + en.getKey() + " ";
-            same(j.load(), a.load(), at + "load"); same(j.cap(), a.cap(), at + "cap"); same(j.util(), a.util(), at + "util");
-            assertEquals(j.status(), a.status(), at + "status");
-            same(j.lat(), a.lat(), at + "lat"); same(j.cum(), a.cum(), at + "cum"); same(j.idle(), a.idle(), at + "idle");
-            assertEquals(j.pull(), a.pull(), at + "pull"); same(j.lag(), a.lag(), at + "lag");
-            same(j.lossAfter(), a.lossAfter(), at + "lossAfter"); assertEquals(j.async(), a.async(), at + "async");
+    void theLoadEngine(String name) throws Exception {
+        JsonNode f = fixture(name), exp = f.path("expected");
+        Engine.Results r = AppCode.compute(f.path("file"));
+        for (var en : exp.path("nodes").properties()) {
+            Engine.NodeResult got = r.nodes().get(en.getKey());
+            JsonNode e = en.getValue();
+            String at = name + " " + en.getKey() + " ";
+            assertNotNull(got, at);
+            assertEquals(e.path("load").asDouble(), got.load(), 1e-6, at + "load");
+            if (e.path("cap").isNull()) assertTrue(Double.isInfinite(got.cap()), at + "cap");
+            else assertEquals(e.path("cap").asDouble(), got.cap(), 1e-6, at + "cap");
+            if (!e.path("util").isNull()) assertEquals(e.path("util").asDouble(), got.util(), 1e-9, at + "util");
+            assertEquals(e.path("status").asText(), got.status().name(), at + "status");
+            assertEquals(e.path("lat").asDouble(), got.lat(), 1e-6, at + "lat");
+            assertEquals(e.path("cum").asDouble(), got.cum(), 1e-6, at + "cum");
+            assertEquals(e.path("idle").asDouble(0), got.idle(), 1e-9, at + "idle");
+            assertEquals(e.path("pull").asBoolean(false), got.pull(), at + "pull");
+            assertEquals(e.path("lag").asDouble(0), got.lag(), 1e-6, at + "lag");
+            assertEquals(e.path("lossAfter").asDouble(-1), got.lossAfter(), 1e-6, at + "lossAfter");
+            assertEquals(e.path("async").asBoolean(false), got.async(), at + "async");
         }
-        same(java.edges(), app.edges(), fixture + " calls");
-        same(java.crossings(), app.crossings(), fixture + " crossings");
-        assertEquals(java.verdict().status(), app.verdict().status(), "verdict");
-        assertEquals(java.verdict().nodeId(), app.verdict().nodeId(), "bottleneck");
-        same(java.verdict().lat(), app.verdict().lat(), "path latency"); same(java.verdict().asyncLat(), app.verdict().asyncLat(), "async latency");
-        assertEquals(java.verdict().converged(), app.verdict().converged(), "converged");
+        for (var en : exp.path("edges").properties()) assertEquals(en.getValue().asDouble(), r.edges().get(en.getKey()), 1e-6, name + " calls along " + en.getKey());
+        for (var en : exp.path("crossings").properties()) assertEquals(en.getValue().asDouble(), r.crossings().get(en.getKey()), 1e-9, name + " crossing " + en.getKey());
+        JsonNode v = exp.path("verdict");
+        assertEquals(v.path("status").asText(), r.verdict().status().name(), name + " verdict");
+        assertEquals(v.path("node").isNull() ? null : v.path("node").asText(), r.verdict().nodeId(), name + " bottleneck");
+        assertEquals(v.path("lat").asDouble(), r.verdict().lat(), 1e-6, name + " path latency");
+        assertEquals(v.path("asyncLat").asDouble(), r.verdict().asyncLat(), 1e-6, name + " async latency");
+        assertEquals(v.path("converged").asBoolean(), r.verdict().converged(), name + " converged");
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = { "/parity.json", "/parity-absurd.json", "/parity-async.json", "/parity-loop.json", "/parity-partitions.json", "/parity-types.json", "/parity-unreached.json" })
-    void theAppsLayoutGivesWhatTheJavaLayoutGives(String fixture) throws Exception {
-        JsonNode file = ParityTest.fixture(fixture).path("file");
-        ObjectNode read = (ObjectNode) file.deepCopy();
-        Migrate.toCurrent(read);
-        Layout.Result java = Layout.layered(read.path("model"), read.path("layout").path("detail")), app = AppCode.organise(file);
-        assertFalse(java.positions().isEmpty(), fixture + " has components");
-        assertEquals(java.positions(), app.positions(), fixture + " places");
-        assertEquals(java.frames(), app.frames(), fixture + " frames");
-    }
-
-    /** Reading, writing and re-reading a sequence as text: the app's code against the Java reader, on every case it is pinned by. */
+    /** A service that publishes to Kafka and consumes its own topic: it settles, and does not loop. */
     @Test
-    void theAppReadsAndWritesSequencesAsTheJavaReaderDoes() throws Exception {
-        ObjectMapper om = new ObjectMapper();
-        for (JsonNode c : ParityTest.fixture("/seq-text.json")) {
-            String text = c.path("text").asText();
-            Seq.Parsed java = Seq.parse(text, om), app = AppCode.readSequence(text);
-            assertEquals(java.model().path("participants"), app.model().path("participants"), "lifelines of: " + text);
-            assertEquals(withoutIds(java.model().path("rows")), withoutIds(app.model().path("rows")), "rows of: " + text);
-            assertEquals(java.errors(), app.errors(), "problems in: " + text);
-            assertEquals(Seq.print(java.model()), AppCode.writeSequence(app.model()), "written: " + text);
+    void aLoopSettles() throws Exception {
+        assertTrue(AppCode.compute(fixture("/parity-loop.json").path("file")).verdict().converged());
+    }
 
-            // read again over itself: rows in the same place keep the ids they had, in both
-            Seq.Parsed javaAgain = Seq.parse(text, om), appAgain = AppCode.readSequence(text);
-            Seq.keepIds(java.model(), javaAgain.model());
-            AppCode.keepFromBefore(app.model(), appAgain.model());
-            assertEquals(java.model().path("rows"), javaAgain.model().path("rows"), "Java keeps ids: " + text);
-            assertEquals(app.model().path("rows"), appAgain.model().path("rows"), "the app keeps ids: " + text);
+    @ParameterizedTest
+    @ValueSource(strings = { "/parity.json", "/parity-loop.json", "/parity-types.json" })
+    void organise(String name) throws Exception {
+        JsonNode f = fixture(name);
+        Layout.Result got = AppCode.organise(f.path("file"));
+        JsonNode exp = f.path("expected").path("layout");
+        assertEquals(exp.size(), got.positions().size(), name + " components placed");
+        for (var en : exp.properties()) {
+            Layout.Point p = got.positions().get(en.getKey());
+            assertEquals(en.getValue().path("x").asInt(), p.x(), name + " " + en.getKey() + " x");
+            assertEquals(en.getValue().path("y").asInt(), p.y(), name + " " + en.getKey() + " y");
         }
+        JsonNode fr = f.path("expected").path("frames");
+        assertEquals(fr.size(), got.frames().size(), name + " environments framed");
+        for (var en : fr.properties()) {
+            Layout.Frame g = got.frames().get(en.getKey());
+            assertNotNull(g, en.getKey());
+            assertEquals(en.getValue().path("x").asInt(), g.x(), en.getKey() + " x");
+            assertEquals(en.getValue().path("y").asInt(), g.y(), en.getKey() + " y");
+            assertEquals(en.getValue().path("w").asInt(), g.w(), en.getKey() + " width");
+            assertEquals(en.getValue().path("h").asInt(), g.h(), en.getKey() + " height");
+        }
+    }
+
+    /** A sequence as text: read, written back, and read again over itself with its rows keeping their ids. */
+    @Test
+    void sequenceText() throws Exception {
+        for (JsonNode c : fixture("/seq-text.json")) {
+            String text = c.path("text").asText();
+            Seq.Parsed p = AppCode.readSequence(text);
+            assertEquals(c.path("participants"), p.model().path("participants"), "lifelines of: " + text);
+            assertEquals(c.path("rows"), withoutIds(p.model().path("rows")), "rows of: " + text);
+            assertEquals(c.path("errors").size(), p.errors().size(), "problems in: " + text);
+            for (int i = 0; i < p.errors().size(); i++) {
+                assertEquals(c.path("errors").get(i).path("line").asInt(), p.errors().get(i).line());
+                assertEquals(c.path("errors").get(i).path("message").asText(), p.errors().get(i).message());
+            }
+            assertEquals(c.path("printed").asText(), AppCode.writeSequence(p.model()), "written: " + text);
+
+            Seq.Parsed again = AppCode.readSequence(text);
+            AppCode.keepFromBefore(p.model(), again.model());
+            assertEquals(p.model().path("rows"), again.model().path("rows"), "rows keep their ids: " + text);
+        }
+    }
+
+    /** A version 3 file (one target for the whole diagram, a Kafka with several topics) is brought up to date, and carries the load it did. */
+    @Test
+    void anOldFileIsBroughtUpToDate() throws Exception {
+        JsonNode f = fixture("/migrate-v3.json");
+        ObjectNode file = (ObjectNode) f.path("input").deepCopy();
+        Migrate.toCurrent(file);
+        JsonNode exp = f.path("expected");
+        assertEquals(4, file.path("version").asInt());
+        assertFalse(file.path("model").has("targetRps"));
+        assertEquals(exp.path("model").path("nodes"), file.path("model").path("nodes"), "nodes");
+        assertEquals(exp.path("model").path("edges"), file.path("model").path("edges"), "edges");
+        assertEquals(exp.path("layout").path("positions"), file.path("layout").path("positions"), "positions");
+        assertEquals(2000, AppCode.compute(f.path("input")).nodes().get("n3").load(), 1e-9);
     }
 
     static JsonNode withoutIds(JsonNode rows) {
         JsonNode copy = rows.deepCopy();
         copy.forEach(r -> ((ObjectNode) r).remove("id"));
         return copy;
-    }
-
-    static void same(double java, double app, String what) {
-        if (Double.isInfinite(java) || Double.isInfinite(app)) assertEquals(java, app, what); else assertEquals(java, app, 1e-6, what);
-    }
-    static void same(Map<String, Double> java, Map<String, Double> app, String what) {
-        assertEquals(java.keySet(), app.keySet(), what);
-        for (var en : java.entrySet()) same(en.getValue(), app.get(en.getKey()), what + " " + en.getKey());
     }
 }

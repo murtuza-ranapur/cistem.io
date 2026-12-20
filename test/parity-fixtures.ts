@@ -1,6 +1,7 @@
 /**
- * Generates the fixtures the Java tests compare against (backend/src/test/resources/parity*.json), so the
- * TypeScript engine/layout/migration and their Java mirrors can't drift apart. Run: npx tsx test/parity-fixtures.ts
+ * Writes the fixtures the server's tests are checked against (backend/src/test/resources/parity*.json): a
+ * diagram, and what the app works out for it. The server runs the app's own code (AppCode.java), and
+ * AppCodeTest holds it to these. Run: bun test/parity-fixtures.ts
  */
 import { parseCistem, printSeq } from '../src/domain/seq';
 import { writeFileSync } from 'node:fs';
@@ -8,7 +9,7 @@ import { makeNode, perPartition } from '../src/domain/model';
 import { exampleDoc } from './example';
 import { compute } from '../src/domain/engine';
 import { layeredLayout } from '../src/domain/layout';
-import { toFile, v3to4 } from '../src/domain/document';
+import { fromFile, toFile, v3to4 } from '../src/domain/document';
 
 const res = '/home/claude/cistem.io/backend/src/test/resources/'.replace('/home/claude/cistem.io/', new URL('..', import.meta.url).pathname);
 const expected = (doc: any) => {
@@ -22,7 +23,8 @@ const expected = (doc: any) => {
 };
 const write = (name: string, doc: any, title: string) => {
   const file = toFile(doc, { title, created: '2026-01-01T00:00:00Z' }); file.meta.updated = '2026-01-01T00:00:00Z';
-  const out = { file, expected: expected(doc) };
+  // what the app works out for the file as it reads it (an old topic's one max msg/s is split over its partitions)
+  const out = { file, expected: expected(fromFile(JSON.parse(JSON.stringify(file))).doc) };
   writeFileSync(res + name, JSON.stringify(out, null, 1));
   console.log(name, out.expected.verdict);
 };
