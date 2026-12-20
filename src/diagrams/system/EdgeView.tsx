@@ -27,7 +27,7 @@ export const EdgeLine = memo(function EdgeLine({ id, geo, selected, crit, cross,
   const marker = `url(#${crit ? 'arrowCrit' : style.color && st.colour ? 'arrow-' + style.color : selected ? 'arrowSel' : 'arrow'})`;
   const vars = { '--ew': st.w + 'px', '--ed': st.dash, ...(st.colour ? { '--ec': st.colour } : {}) } as React.CSSProperties;
   return (
-    <g className={cls} data-edge={id} style={vars}>
+    <g className={cls} data-edge={id} data-shape={id} style={vars}>
       <path className="hit" d={geo.d} />
       <path className="line" d={geo.d}
         markerEnd={style.arrows === 'none' ? undefined : marker}
@@ -84,7 +84,7 @@ export const EdgeLabel = memo(function EdgeLabel({ id, lines, x, y, selected, hi
   const top = y - (b.chipH ? b.chipH / 2 : 0);
   const notesTop = b.chipH ? top + b.chipH + 4 : y - b.notesH / 2;
   return (
-    <g className={'edge-label' + (selected ? ' sel' : '') + (hidden ? ' hidden' : '')} data-edge={id}
+    <g className={'edge-label' + (selected ? ' sel' : '') + (hidden ? ' hidden' : '')} data-edge={id}  data-shape={id}
       style={colour ? { '--ec': colour } as React.CSSProperties : undefined}>
       {b.chipH > 0 && <>
         <rect className={'lbl' + (colour ? ' tinted' : '')} x={x - b.chipW / 2} y={top} width={b.chipW} height={b.chipH} />

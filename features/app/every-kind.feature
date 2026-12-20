@@ -15,11 +15,11 @@ Feature: What every shape on every canvas can do
       | kind     |
       | freeform |
       | class    |
+      | system   |
 
     @todo
     Examples:
       | kind     |
-      | system   |
       | sequence |
 
   Scenario Outline: A drag moves it
@@ -32,12 +32,13 @@ Feature: What every shape on every canvas can do
       | kind     |
       | freeform |
       | class    |
+      | system   |
 
     # a sequence places its lifelines by their order: a drag will reorder them
+
     @todo
     Examples:
       | kind     |
-      | system   |
       | sequence |
 
   Scenario Outline: A selection box takes it together with plain shapes, and Delete removes them all
@@ -51,11 +52,11 @@ Feature: What every shape on every canvas can do
       | kind     |
       | freeform |
       | class    |
+      | system   |
 
     @todo
     Examples:
       | kind     |
-      | system   |
       | sequence |
 
   Scenario Outline: ⌘D makes another one
@@ -68,11 +69,11 @@ Feature: What every shape on every canvas can do
       | kind     |
       | freeform |
       | class    |
+      | system   |
 
     @todo
     Examples:
       | kind     |
-      | system   |
       | sequence |
 
   Scenario Outline: It can be grouped with a plain shape
@@ -87,11 +88,11 @@ Feature: What every shape on every canvas can do
       | kind     |
       | freeform |
       | class    |
+      | system   |
 
     @todo
     Examples:
       | kind     |
-      | system   |
       | sequence |
 
   Scenario Outline: A frame holds it, and takes it along
@@ -106,10 +107,6 @@ Feature: What every shape on every canvas can do
       | kind     |
       | freeform |
       | class    |
-
-    @todo
-    Examples:
-      | kind     |
       | system   |
 
   Scenario Outline: A double-click renames it
@@ -121,11 +118,11 @@ Feature: What every shape on every canvas can do
       | kind     |
       | freeform |
       | class    |
+      | system   |
 
     @todo
     Examples:
       | kind     |
-      | system   |
       | sequence |
 
   Scenario Outline: The end of a plain arrow dropped on it attaches there
@@ -136,9 +133,9 @@ Feature: What every shape on every canvas can do
     Examples:
       | kind     |
       | freeform |
+      | system   |
 
     @todo
     Examples:
       | kind     |
-      | system   |
       | sequence |

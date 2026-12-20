@@ -16,10 +16,11 @@ import { appFromLogo, logoOnto } from './logo';
 import { hint } from '../../store/ui';
 import { InlineEdit } from '../shared';
 import { setRenaming, useSysUi } from './gestureUi';
+import { useFreeUi } from '../freeform/ui';
 import { computeFrames, cachedEdgeGeometry, nodeW, overlapsNode, type EdgeGeometry } from './geometry';
 import { fkPaths } from './detail';
 import { addContainer, addNode } from './actions';
-import { edit, findNode, resultsOf, selectedNodeIds, useSysDoc } from './state';
+import { edit, findNode, resultsOf, selectedNodeIds, useSysDoc, primaryPart } from './state';
 import { FrameView } from './FrameView';
 import { NodeView, type EndpointCalls } from './NodeView';
 import { EdgeLabel, EdgeLine, labelBox, wrap, type LabelLines } from './EdgeView';
@@ -45,36 +46,45 @@ export function SysLayer() {
   const results = resultsOf(doc);
   const load = useLoadView(st => st.on);
   const overlay = useSysUi(s => s.overlay);
-  const k = useEditor(s => s.view.k);
-  const selectedEdgeId = selection?.type === 'edge' ? selection.ids[0] : null;
+  const picked = primaryPart(doc, selection);
+  const selectedEdgeId = picked?.part === 'edge' ? picked.id : null;
   const epCalls = useMemo(() => endpointCalls(doc, results, selectedEdgeId, load), [doc, results, selectedEdgeId, load]);
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; }, []);
-  const frames = useMemo(() => computeFrames(doc, overlay.dragging?.pinned), [doc, overlay.dragging]);
+  // while components are dragged, an environment is drawn round where they were: it does not chase one pulled out of it
+  const moving = useFreeUi(s => s.moving), dropInto = useFreeUi(s => s.dropInto);
+  const pinned = useMemo(() => {
+    if (!moving) return null;
+    // a component whose environment is being moved goes with it: only one moved on its own is held where it was
+    const alone = [...moving].filter(([id]) => { const n = findNode(doc, id); return n && !(n.container && moving.has(n.container)); });
+    return alone.length ? Object.fromEntries(alone.map(([id, b]) => [id, { x: b.x, y: b.y }])) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moving]);
+  const frames = useMemo(() => computeFrames(doc, pinned), [doc, pinned]);
   useDrops();
 
   // ---------- drawing ----------
   const ordered = useMemo(() => [...doc.containers].sort((a, b) => ancestry(doc, a.id).length - ancestry(doc, b.id).length), [doc]);
-  const primary = selection?.type === 'node' ? selection.ids[0] : null;
+  const primary = picked?.part === 'node' ? picked.id : null;
   // the primary selected node is drawn last, so it sits on top
   const nodes = primary ? [...doc.nodes.filter(n => n.id !== primary), ...doc.nodes.filter(n => n.id === primary)] : doc.nodes;
   const animate = mounted.current;
   const edges = useMemo(() => edgeItems(doc), [doc]);
-  const selectedEdge = selection?.type === 'edge' ? selection.ids[0] : null;
+  const selectedEdge = selectedEdgeId;
   const fks = useMemo(() => fkPaths(doc), [doc]);
   return (
     <g id="sysLayer">
       <g id="frames">
         {ordered.map(c => frames[c.id] && (
           <FrameView key={c.id} c={c} f={frames[c.id]} depth={ancestry(doc, c.id).length - 1}
-            selected={isSelected(selection, 'container', c.id)} target={overlay.targetFrame === c.id} />
+            selected={isSelected(selection, 'shape', c.id)} target={dropInto === c.id} />
         ))}
       </g>
       <EdgeLines doc={doc} items={edges} selected={selectedEdge} animate={animate} load={load} />
       <g id="nodes">
         {nodes.map(n => (
           <NodeView key={n.id + ':' + n.kind} n={n} expanded={doc.detail?.[n.id] === 'expanded'} r={results.nodes[n.id]} load={load}
-            selected={isSelected(selection, 'node', n.id)} dragging={!!overlay.dragging?.ids.has(n.id)}
+            selected={isSelected(selection, 'shape', n.id)} dragging={!!moving?.has(n.id)}
             target={overlay.connect?.target === n.id} animate={animate} calls={epCalls[n.id]} />
         ))}
       </g>
@@ -82,8 +92,6 @@ export function SysLayer() {
       <EdgeLabels doc={doc} items={edges} selected={selectedEdge} load={load} />
       <g id="overlay">
         {overlay.connect && <path d={overlay.connect.d} />}
-        {overlay.hold && !overlay.marquee && <circle className="hold-ring" cx={overlay.hold.x} cy={overlay.hold.y} r={10 / k} />}
-        {overlay.marquee && <rect className="marquee" x={overlay.marquee.x} y={overlay.marquee.y} width={overlay.marquee.w} height={overlay.marquee.h} />}
       </g>
     </g>
   );

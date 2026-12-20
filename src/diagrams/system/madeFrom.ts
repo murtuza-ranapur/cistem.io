@@ -12,7 +12,7 @@ import { findNode, sysDoc } from './state';
 /** Where a request path starts: the selected component, else the first client, else anything. */
 function pathStart(): Node | null {
   const doc = sysDoc(), s = editor().selection;
-  return (s?.type === 'node' ? findNode(doc, s.ids[0]) : undefined) ?? doc.nodes.find(isSource) ?? doc.nodes[0] ?? null;
+  return (s?.type === 'shape' ? findNode(doc, s.ids[0]) : undefined) ?? doc.nodes.find(isSource) ?? doc.nodes[0] ?? null;
 }
 
 function sequenceFrom(start: Node) {

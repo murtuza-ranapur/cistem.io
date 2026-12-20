@@ -5,6 +5,7 @@
  * The actions themselves are worked out in src/actions. What is here is only their pictures: one per style
  * type, so a new field of a known type needs nothing, and a new type needs one line.
  */
+import { kindDrawn } from './model';
 import { catalogueFor } from '../../kinds';
 import { useMemo, type ReactNode } from 'react';
 import { actionsFor, type Action } from '../../actions/action';
@@ -57,7 +58,9 @@ function Choices({ action, pick }: { action: Action; pick: (choice: unknown) => 
 export function useBar(): Bar {
   const d = useDoc('freeform');
   const selection = useEditor(s => s.selection);
-  const ids = selection?.type === 'shape' ? selection.ids : [];
+  // a shape its kind's layer draws is styled in that kind's panel, for now
+  const drawn = kindDrawn(d);
+  const ids = selection?.type === 'shape' ? selection.ids.filter(id => !drawn.has(id)) : [];
   const actions = useMemo(() => actionsFor(d, ids, catalogueFor(d)), [d, selection]);    // eslint-disable-line react-hooks/exhaustive-deps
   return {
     actions,

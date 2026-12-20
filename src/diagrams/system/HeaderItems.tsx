@@ -17,7 +17,7 @@ let nextClient = 0;
 export function goToClients() {
   const clients = sysDoc().nodes.filter(isSource);
   if (!clients.length) { hint('Add a Clients component — its peak rps is the load'); return; }
-  selectOne('node', clients[nextClient++ % clients.length].id);
+  selectOne('shape', clients[nextClient++ % clients.length].id);
   revealSelection();
   if (isNarrow()) setPanelMode('pinned');      // a narrow screen keeps the details away until asked
   focusInPanel('input[data-path="rps"]', 260);

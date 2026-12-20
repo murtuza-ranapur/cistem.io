@@ -123,7 +123,7 @@ export function EdgePanel({ e }: { e: Edge }) {
           </details>
         )}
       </div>
-      <NotesSection type="edge" id={e.id} value={e.notes ?? ''} />
+      <NotesSection type="shape" id={e.id} value={e.notes ?? ''} />
     </>
   );
 }

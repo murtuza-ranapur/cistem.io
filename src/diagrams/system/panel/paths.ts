@@ -6,16 +6,14 @@ import { detailOf, hasSchemaDetail, type Doc, type Node } from '../../../domain/
 import { parseAvro } from '../../../domain/fields';
 import type { RefResolver } from '../../../domain/dbml';
 import { editor } from '../../../store/editor';
-import { edit } from '../state';
+import { edit, primaryPart } from '../state';
 
 /** What the panel is showing: the selected node, edge or environment (null: nothing). */
 export function currentItem(doc: Doc): { type: 'node'; item: Node } | { type: 'edge'; item: Doc['edges'][number] } | { type: 'container'; item: Doc['containers'][number] } | null {
-  const s = editor().selection; if (!s) return null;
-  const id = s.ids[0];
-  if (s.type === 'node') { const item = doc.nodes.find(n => n.id === id); return item ? { type: 'node', item } : null; }
-  if (s.type === 'edge') { const item = doc.edges.find(e => e.id === id); return item ? { type: 'edge', item } : null; }
-  if (s.type === 'container') { const item = doc.containers.find(c => c.id === id); return item ? { type: 'container', item } : null; }
-  return null;
+  const p = primaryPart(doc, editor().selection); if (!p) return null;
+  if (p.part === 'node') { const item = doc.nodes.find(n => n.id === p.id); return item ? { type: 'node', item } : null; }
+  if (p.part === 'edge') { const item = doc.edges.find(e => e.id === p.id); return item ? { type: 'edge', item } : null; }
+  const item = doc.containers.find(c => c.id === p.id); return item ? { type: 'container', item } : null;
 }
 
 /** Change the selected item (and anything else in the document). */

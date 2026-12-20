@@ -37,8 +37,9 @@ Then('the system is drawn on the canvas screen', async function (this: AppWorld)
   assert.equal(await this.page.locator('#ffSvg [data-node]').count(), 3);
   assert.equal(await this.page.locator('#ffSvg #edges [data-edge]').count(), 1);
   assert.equal(await this.page.locator('#ffSvg [data-container]').count() > 0, true);
-  // nothing of the system is drawn a second time as a plain shape
-  assert.equal(await this.page.locator('#ffSvg [data-shape]').count(), 0);
+  // each part is on the canvas once, as the shape it is: the screen draws none of them a second time
+  assert.equal(await this.page.locator('#ffSvg .ff-body').count(), 0);
+  assert.equal(await this.page.locator('#ffSvg [data-node][data-shape]').count(), 3);
 });
 Then('the frame is drawn before the system', async function (this: AppWorld) {
   const order = await this.page.evaluate(() => { const all = [...document.querySelectorAll('#ffWorld > *')]; return { frame: all.findIndex(e => e.matches('[data-shape]')), layer: all.findIndex(e => e.id === 'sysLayer') }; });

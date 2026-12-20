@@ -7,7 +7,7 @@
 import type { Definitions, PropertyDefinition } from '../../core/model';
 import { catalogueOf, type Adapter, type CanvasKind } from '../../core/kind';
 import type { Catalogue } from '../../core/properties';
-import type { Behaviour } from '../../domain/model';
+import { WIDTH_MAX, WIDTH_MIN, type Behaviour } from '../../domain/model';
 import { capabilities } from '../../capabilities';
 import { styles } from '../../styles';
 import { plainShapes } from '../../shapes/plain';
@@ -49,13 +49,16 @@ export const system: CanvasKind<SystemBehaviour> = {
       // whether its card is drawn compact or expanded is a choice made on this canvas
       adds: [...loadFields(id, t, new Set(blueprints[id].properties.map(p => p.name))), property('detail', 'text', 'compact')],
       behaviour: { carries: t.behaviour },
+      // a card is as tall as what it shows; only its width is the user's
+      handling: { resize: 'width', width: { min: WIDTH_MIN, max: WIDTH_MAX } },
     })),
     {
       of: 'call',
       adds: [property('calls', 'number', 1), { name: 'endpoints', type: 'group', many: true, fields: [property('i', 'number'), property('calls', 'number')] }, property('showNotes', 'yes-no')],
       behaviour: { calls: true },
     },
-    { of: 'environment', behaviour: { bounds: true } },
+    // an environment is as big as what is inside it
+    { of: 'environment', behaviour: { bounds: true }, handling: { resize: 'none' } },
     { of: 'link', behaviour: { joins: true } },
   ],
 };

@@ -26,7 +26,7 @@ function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animat
   const util = r ? Math.min(1, Number.isFinite(r.util) ? r.util : 1) : 0;
   const cls = ['node', `k-${n.kind}`, `b-${t.behaviour}`, selected && 'sel', expanded && 'expanded', n.border === 'dashed' && 'dashed', paletteCss(n.color) && 'tinted', load && r?.status === 'crit' && 'crit', entering && 'enter', dragging && 'dragging', target && 'target'].filter(Boolean).join(' ');
   return (
-    <g className={cls} data-node={n.id} transform={`translate(${n.x} ${n.y})`}
+    <g className={cls} data-node={n.id} data-shape={n.id} transform={`translate(${n.x} ${n.y})`}
       style={{ '--kc': paletteCss(n.color) ?? kindColour(n.kind), '--nx': n.x + 'px', '--ny': n.y + 'px' } as React.CSSProperties}
       onAnimationEnd={e => { if (e.target === e.currentTarget) setEntering(false); }}>
       <title>{n.name}</title>
@@ -54,7 +54,6 @@ function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animat
         </g>
       )}
       {SIDES.map(s => { const p = localPort(w, h, s); return <circle key={s} className="handle" data-handle={s} cx={p.x} cy={p.y} r={5} />; })}
-      {selected && <rect className="resize" data-resize={n.id} x={w - 4} y={h / 2 - 16} width={8} height={32} rx={4}><title>Drag to resize · double-click to reset</title></rect>}
       <NoteBadge md={n.notes} x={w} y={0} />
     </g>
   );

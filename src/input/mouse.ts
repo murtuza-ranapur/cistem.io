@@ -3,7 +3,7 @@
  *
  *   - press an item: it is selected at once, and dragging moves it
  *   - press a handle and drag: that handle's drag
- *   - drag empty canvas: the view moves; with Shift, a selection box
+ *   - drag empty canvas: the view moves; with Shift, a selection box (also when the drag starts inside a frame)
  *   - press and hold still on empty canvas (or inside a frame), then drag: a selection box
  *   - click empty canvas: nothing is selected
  */
@@ -28,6 +28,8 @@ export function mouseRules<H extends Hit>(to: Intents<H>): Rules {
       onEmpty = null;
       if (hit.kind === 'handle') { on = new Gesture(to.drag(p, hit), p, SLOP, to); return; }
       if (hit.kind === 'item') {
+        // with Shift, a drag that starts inside a frame is a selection box, as on empty canvas; a click still picks the frame
+        if (hit.holds && p.shift && to.box) { onEmpty = hit; on = new Gesture(to.box(p, false), p, SLOP, to); return; }
         if (!to.pick(p, hit)) return;
         on = new Gesture(to.drag(p, hit), p, SLOP, to);
         if (hit.holds) hold(p);

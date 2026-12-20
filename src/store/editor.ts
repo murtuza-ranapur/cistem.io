@@ -8,7 +8,6 @@ import { create } from 'zustand';
 import { produceWithPatches, type Draft } from 'immer';
 import { emptyCanvas } from '../core/model';
 import { seqOf } from '../kinds/sequence/merge';
-import { sysOf } from '../kinds/system/merge';
 import type { SystemCanvas } from '../kinds/system/convert';
 import type { SequenceCanvas as SeqCanvas } from '../kinds/sequence/convert';
 import type { DiagramFile, DiagramKind } from '../domain/document';
@@ -26,8 +25,8 @@ export type OpenDoc =
   | { kind: 'freeform'; doc: FreeDoc };
 export type DocOf<K extends DiagramKind> = Extract<OpenDoc, { kind: K }>['doc'];
 
-/** What's selected. System: nodes, an edge or an environment. Sequence: rows or a lifeline. Class: classes or a relation. Free-form: shapes. Any kind: canvas notes. */
-export type SelectionType = 'node' | 'edge' | 'container' | 'row' | 'part' | 'shape' | 'note';
+/** What's selected. Shapes, on any canvas (a system's components, connections and environments are shapes). Sequence, for now: rows or a lifeline. Any kind: canvas notes. */
+export type SelectionType = 'row' | 'part' | 'shape' | 'note';
 /** `ids[0]` is the primary item (the one the panel shows); the rest are selected alongside it. */
 export interface Selection { type: SelectionType; ids: string[] }
 
@@ -108,14 +107,9 @@ function keepSelection(sel: Selection | null, doc: OpenDoc['doc']): Selection | 
 }
 function idsIn(doc: OpenDoc['doc'], type: SelectionType): Set<string> {
   const d = doc as { shapes?: { id: string }[]; kind?: string; notes?: { id: string }[] };
-  // a system diagram is a canvas too; its components, connections and environments are what its shapes amount to
-  const sys = d.kind === 'system' && d.shapes ? sysOf(doc as SystemCanvas) : undefined;
   // a sequence is a canvas; its rows and lifelines are what its shapes amount to
   const seq = d.kind === 'sequence' && d.shapes ? seqOf(doc as SeqCanvas) : undefined;
   switch (type) {
-    case 'node': return new Set(sys?.nodes.map(n => n.id));
-    case 'edge': return new Set(sys?.edges.map(e => e.id));
-    case 'container': return new Set(sys?.containers.map(c => c.id));
     case 'row': return new Set(seq?.rows.map(r => r.id));
     case 'part': return new Set(seq?.participants.map(p => p.id));
     case 'shape': return new Set(d.shapes?.map(s => s.id));

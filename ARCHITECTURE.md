@@ -179,7 +179,27 @@ behaviour added to the screen is then there on every canvas, which is the point 
 
 `features/app/every-kind.feature` holds this: each default, run once per kind. A kind that cannot do one yet is
 listed there under `@todo` (run those with `bun run test:todo`): that list is the work left, and it only gets
-shorter. System and sequence parts are still handled by their own views (below), so most of their rows are there.
+shorter. A system's parts pass every row. A sequence's lifelines and steps are still handled by its own view
+(below): its rows are the ones left.
+
+What a kind says about its shapes, so that the screen can handle them:
+
+- **A layer draws them** (`KindView.Layer`, `draws`) when one shape at a time will not do. Each part it draws
+  carries its shape's id (`data-shape`), which is how the screen knows what was pressed. Only the drawing is the
+  layer's.
+- **Where they are drawn** (`CanvasKind.arrange`): a system card is as big as what it shows, an environment as
+  what is inside it.
+- **How they may be handled** (`Adapter.handling`): `resize` both ways, `width` only (two handles, with the least
+  and most it may be), or `none`; `move` freely, or by `order` (the kind places it: a drag reorders).
+- **Which of its lines are connections** (`ShapeDefinition.connection`): a call, a relation, a message cannot have
+  a loose end, so Delete takes it with either of the shapes it joins.
+- **Its tools** (`KindView.hit`/`pick`/`drag` on the parts of its drawing that are its own, `doubleTap`, its
+  keys, its palette): additions. A system's are in `src/diagrams/system/view.tsx`: the dots on a card's sides
+  (connect), the arrow that opens its detail, rename in the card, double-click a handle to reset its width.
+
+Left for a system, each still the system's own in place of the default: its connect dots (not the screen's), copy
+and ⌘D (they take the connections between what is copied, which the screen's do not yet), rename in the card, and
+the style bar (off for its parts: the layer does not read those styles).
 
 
 A canvas names its kind (`kind: "freeform"`) the way a shape names its kind of shape. A kind of canvas
@@ -340,21 +360,15 @@ and plain lines beside it (a frame is drawn behind the sequence). The sequence m
 free-form module and replaces the palette, panel, timings, keys, and copy and paste as sequence text; for a plain
 shape that is selected, the free-form ones answer.
 
-### The system screen is the canvas screen too, with the system's view in front
+### The system screen is the canvas screen too
 
-A system is drawn the same way. Its components, connections and environments are not arranged (they stay where
-they are stored), so a view can also say which shapes its layer draws (`draws`; for a system, every shape that is
-part of the system, `ofTheSystem` in `src/kinds/system/merge.ts`). What the layer draws, arranged or not, is
-`kindDrawn(doc)` in `freeform/model.ts`, and the screen leaves all of it to the layer: it does not draw those
-shapes, attach plain lines to them, drop shapes into them or take them in its selection box.
+A system is drawn by a layer (`src/diagrams/system/Canvas.tsx`, `SysLayer`): environments, connections, cards with
+their load, labels. Its components, connections and environments are shapes like any other, and the screen handles
+them: one selection (`{ type: 'shape' }`), the screen's move (into and out of environments, as with any frame),
+its resize handles, its selection box, its Delete. `src/diagrams/system/state.ts` says what a selected shape is to
+the system (`partOf`: a component, a connection, an environment), which is how the system's panel is chosen.
 
-- `src/diagrams/system/Canvas.tsx` is the layer (`SysLayer`): environments, connections, cards with their load,
-  labels, and what a gesture shows while it lasts (`gestureUi.ts`). It also takes components dragged in from the
-  palette, and pictures dropped or pasted (`takesPictures`: a picture is a component's logo, not an image shape).
-- `src/diagrams/system/view.tsx` says what a press means: drag a card (into or out of an environment), drag a dot
-  to connect, drag an environment with what is in it, drag a card's edge to widen it, double-click to rename or
-  (on empty canvas) to add. Its selection box (`box`) takes components.
-- The system module (`index.ts`) spreads the free-form module, as the sequence's does, and keeps its palette (with
-  the canvas's frames, text and plain lines after it), panel, load, keys, organise, and copy and paste.
-
-A finger now works a system as it works any canvas: a drag on a card that is not selected moves the view.
+The screen, the load engine and the layout still read the canvas as components and connections
+(`src/kinds/system/merge.ts`): `sysOf(canvas)` gives that, with a part that did not change being the same object
+as before; `edit(recipe)` writes back, changing only what the system holds, so a shape keeps what only the canvas
+knows about it (its group, the plain frame it is in, its place in the drawing order).

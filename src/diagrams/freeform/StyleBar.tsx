@@ -4,6 +4,7 @@
  * open small pop-overs; "More" has the separate border and text colours and a reset. A change goes to every
  * selected shape that takes it, as one undo step.
  */
+import type { Shape } from '../../core/model';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isLine } from '../../core/model';
 import { styleFields } from '../../core/style';
@@ -12,7 +13,7 @@ import { route, size } from '../../styles/types';
 import { useEditor } from '../../store/editor';
 import { useDoc } from '../shared';
 import { styleShapes } from './actions';
-import { boxesOf, definitionOf, findShape, styleOf } from './model';
+import { boxesOf, definitionOf, findShape, styleOf, kindDrawn } from './model';
 import { drawnLine } from './routes';
 import { useFreeUi } from './ui';
 import { AlignGlyph, Choices, DashGlyph, FillGlyph, HatchGlyph, LookGlyph, MarkGlyph, MARKS, PlaceGlyph, Popover, RouteGlyph, Swatches, swatchCss, WidthGlyph, words } from './stylePieces';
@@ -25,7 +26,9 @@ export function StyleBar() {
   const view = useEditor(s => s.view);
   const { editing, drawing, busy, marquee } = useFreeUi();
   const ids = selection?.type === 'shape' ? selection.ids : [];
-  const shapes = ids.map(id => findShape(d, id)).filter(s => !!s);
+  // a shape its kind's layer draws is styled in that kind's panel, for now: the layer does not read these styles yet
+  const drawn = kindDrawn(d);
+  const shapes = ids.map(id => findShape(d, id)).filter((s): s is Shape => !!s && !drawn.has(s.id));
   // kept clear of the details panel and the window's edges: measured once drawn, then nudged sideways
   const bar = useRef<HTMLDivElement>(null);
   const [nudge, setNudge] = useState(0);

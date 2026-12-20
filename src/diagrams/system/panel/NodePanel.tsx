@@ -37,7 +37,7 @@ export function NodePanel({ n }: { n: Node }) {
         {dk && <button type="button" data-tab="schema" className={tab === 'schema' ? 'on' : ''} onClick={() => setPanelUi({ tab: 'schema' })}>{SCHEMA_LABEL[dk] ?? 'Detail'}</button>}
         <button type="button" data-tab="notes" className={tab === 'notes' ? 'on' : ''} onClick={() => setPanelUi({ tab: 'notes' })}><NotesLabel value={n.notes ?? ''} /></button>
       </div>
-      {tab === 'notes' ? <ItemNotes type="node" id={n.id} value={n.notes ?? ''} />
+      {tab === 'notes' ? <ItemNotes type="shape" id={n.id} value={n.notes ?? ''} />
         : tab === 'schema' && dk ? <SchemaTab n={n} /> : <CapacityTab n={n} />}
       <AppearsIn nodeId={n.id} />
     </>

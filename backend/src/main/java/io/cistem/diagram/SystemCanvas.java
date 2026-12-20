@@ -48,9 +48,28 @@ public final class SystemCanvas {
         return PLAIN.contains(def) ? "other" : "node";
     }
 
+    /**
+     * The environment a shape is in: the nearest thing round it that is one. A plain frame round it is not, so a
+     * component in a frame in an environment is in that environment.
+     */
+    private static String environmentOf(Map<String, JsonNode> byId, JsonNode shape) {
+        JsonNode up = present(shape.path("parent")) ? byId.get(shape.path("parent").asText()) : null;
+        for (int n = 0; up != null && n < 64; n++) {
+            if (roleOf(up).equals("container")) return up.path("id").asText();
+            up = present(up.path("parent")) ? byId.get(up.path("parent").asText()) : null;
+        }
+        return null;
+    }
+    private static Map<String, JsonNode> byId(JsonNode shapes) {
+        Map<String, JsonNode> out = new java.util.HashMap<>();
+        for (JsonNode s : shapes) out.put(s.path("id").asText(), s);
+        return out;
+    }
+
     /** Read a stored canvas as the model the tools work on, in place: `file` comes out as it was before canvases. */
     public static void toView(ObjectNode file) {
         JsonNode canvas = file.path("model");
+        Map<String, JsonNode> byId = byId(canvas.path("shapes"));
         ObjectNode model = F.objectNode(), layout = F.objectNode();
         ArrayNode nodes = model.putArray("nodes"), edges = model.putArray("edges"), containers = model.putArray("containers"), links = model.putArray("links");
         ObjectNode positions = layout.putObject("positions"), frames = layout.putObject("frames"), detail = F.objectNode();
@@ -61,7 +80,9 @@ public final class SystemCanvas {
                 case "node" -> {
                     ObjectNode n = nodes.addObject();
                     n.put("id", id).put("kind", definition(s));
-                    copy(n, "name", s.path("label")); copy(n, "container", s.path("parent")); copy(n, "notes", s.path("notes")); copy(n, "logo", s.path("logo"));
+                    copy(n, "name", s.path("label")); copy(n, "notes", s.path("notes")); copy(n, "logo", s.path("logo"));
+                    String around = environmentOf(byId, s);
+                    if (around != null) n.put("container", around);
                     copy(n, "border", style.path("lineDash")); copy(n, "color", style.path("fillColor"));
                     if (s.path("size").path("width").asDouble(0) > 0) n.set("width", s.path("size").get("width"));
                     for (Map.Entry<String, JsonNode> e : p.properties()) {
@@ -74,7 +95,8 @@ public final class SystemCanvas {
                     ObjectNode c = containers.addObject();
                     c.put("id", id);
                     copy(c, "kind", p.path("kind")); copy(c, "name", s.path("label"));
-                    if (present(s.path("parent"))) c.set("parent", s.get("parent")); else c.putNull("parent");
+                    String around = environmentOf(byId, s);
+                    if (around != null) c.put("parent", around); else c.putNull("parent");
                     copy(c, "provider", p.path("provider")); copy(c, "owner", p.path("owner")); copy(c, "note", p.path("note")); copy(c, "notes", s.path("notes"));
                     copy(c, "color", style.path("fillColor")); copy(c, "fill", style.path("fillMode")); copy(c, "border", style.path("lineDash"));
                     JsonNode size = s.path("size"), at = s.path("location");
@@ -171,6 +193,7 @@ public final class SystemCanvas {
             if (!props.isEmpty()) s.set("properties", props);
         }
         otherLines.forEach(shapes::add);
+        if (had) keep(shapes, previous.path("shapes"));
         canvas.set("shapes", shapes);
         file.set("model", canvas);
         // where a sticky note is stays in the layout; where everything else is, is on its shape now
@@ -178,6 +201,42 @@ public final class SystemCanvas {
         copy(kept, "notes", layout.path("notes"));
         file.set("layout", kept);
         return file;
+    }
+
+    /** The style fields the system itself reads and writes; any other a shape has is the canvas's and is kept. */
+    private static final Set<String> OWN_STYLE = Set.of("fillColor", "fillMode", "lineDash", "lineColor", "lineWidth", "startMarker", "endMarker");
+
+    /**
+     * What the canvas knew about a shape and the tools do not is kept: its group, the plain frame it is in (while it
+     * is still in the same environment), its other styles. And a plain shape that was in, or attached to, a part
+     * that is gone is let go of it.
+     */
+    private static void keep(ArrayNode shapes, JsonNode before) {
+        Map<String, JsonNode> was = byId(before), now = byId(shapes);
+        for (JsonNode shape : shapes) {
+            ObjectNode s = (ObjectNode) shape;
+            JsonNode old = was.get(s.path("id").asText());
+            if (roleOf(s).equals("other")) {
+                if (present(s.path("parent")) && !now.containsKey(s.path("parent").asText())) s.remove("parent");
+                for (String end : List.of("start", "end")) {
+                    JsonNode to = s.path(end).path("shape");
+                    if (!present(to) || now.containsKey(to.asText())) continue;
+                    JsonNode gone = was.get(to.asText());
+                    s.remove(end);
+                    s.set(end + "Location", gone != null && gone.has("location") ? gone.get("location").deepCopy() : F.objectNode().put("x", 0).put("y", 0));
+                }
+                continue;
+            }
+            if (old == null) continue;
+            copy(s, "groupId", old.path("groupId"));
+            JsonNode frame = present(old.path("parent")) ? was.get(old.path("parent").asText()) : null;
+            String inNow = present(s.path("parent")) ? s.path("parent").asText() : null;
+            if (frame != null && roleOf(frame).equals("other") && now.containsKey(frame.path("id").asText()) && java.util.Objects.equals(environmentOf(was, old), inNow)) s.put("parent", frame.path("id").asText());
+            ObjectNode style = s.has("style") ? (ObjectNode) s.get("style") : F.objectNode();
+            for (Map.Entry<String, JsonNode> e : old.path("style").properties()) if (!OWN_STYLE.contains(e.getKey())) style.set(e.getKey(), e.getValue());
+            if (!style.isEmpty()) s.set("style", style);
+            if (!isLine(s) && s.path("size").path("height").asDouble(0) == 0 && old.path("size").path("height").asDouble(0) > 0) ((ObjectNode) s.get("size")).set("height", old.path("size").get("height"));
+        }
     }
 
     private static void environment(JsonNode c, JsonNode all, JsonNode frames, Set<String> listed, ArrayNode shapes, int depth) {

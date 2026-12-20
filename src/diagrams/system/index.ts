@@ -14,45 +14,45 @@ import { Panel as ShapePanel } from '../freeform/Panel';
 import { createElement } from 'react';
 import { SystemTools, LoadButton, loadLens } from './HeaderItems';
 import { loadOn, toggleLoadView } from '../../store/loadView';
-import { addContainer, addNode, duplicateSelection, nudge, organise, removeSelection, selectAll, toggleAllDetail, toggleDetail } from './actions';
+import { addContainer, addNode, duplicateSelection, organise, toggleAllDetail, toggleDetail } from './actions';
 import { copy, paste } from './clipboard';
 import { madeFrom } from './madeFrom';
 import { bounds } from '../../store/viewport';
-import { computeFrames, diagramBounds, nodeBox } from './geometry';
-import { resultsOf, selectedNodeIds } from './state';
+import { diagramBounds } from './geometry';
+import { partOf, primaryPart, resultsOf, selectedNodeIds, sysDoc } from './state';
 import { fmtMs } from '../../lib/format';
-import { editor, useEditor } from '../../store/editor';
+import { useEditor } from '../../store/editor';
+import type { SystemCanvas } from '../../kinds/system/convert';
 
 const VERDICT = { ok: 'Handles it', warn: 'Near limit', crit: 'Breaks' } as const;
 const ms = (v: number) => v >= 1e4 ? fmtMs(v) : v.toFixed(0) + ' ms';
 
+const shapes = freeform as unknown as DiagramModule<'system'>;
+/** The one selected shape, when it is a component. */
+const oneComponent = () => { const p = primaryPart(sysDoc()); return p?.part === 'node' ? p.id : null; };
+
+/** The keys a system adds. Everything else (arrows to nudge, ⌘G, Escape) is the canvas screen's, for any shape. */
 function keydown(ev: KeyboardEvent): boolean {
   const mod = hasMod(ev), key = ev.key.toLowerCase();
-  if (mod || ev.altKey) return false;
-  const sel = editor().selection;
-  if (key === 'o') { organise(); return true; }
-  if (key === 'l') { toggleLoadView(); return true; }
-  if (key === 'e') { addContainer(); return true; }
-  if (ev.key === ' ') { if (ev.shiftKey) toggleAllDetail(); else if (sel?.type === 'node') toggleDetail(sel.ids[0]); return true; }
-  if (ev.key === 'Enter' && sel?.type === 'node') { requestRename(sel.ids[0]); return true; }
-  const step = ev.shiftKey ? 32 : 8;
-  const arrows: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
-  if (arrows[ev.key]) { if (selectedNodeIds().length) nudge(...arrows[ev.key]); return true; }
-  // quick-add: 1–9 in rail order
-  if (/^[1-9]$/.test(ev.key)) { const k = RAIL_ORDER()[+ev.key - 1]; if (k) addNode(k); return true; }
-  return false;
+  if (!mod && !ev.altKey) {
+    if (key === 'o') { organise(); return true; }
+    if (key === 'l') { toggleLoadView(); return true; }
+    if (key === 'e') { addContainer(); return true; }
+    const component = oneComponent();
+    if (ev.key === ' ') { if (ev.shiftKey) toggleAllDetail(); else if (component) toggleDetail(component); return true; }
+    // a component is renamed in its card
+    if (ev.key === 'Enter' && component) { requestRename(component); return true; }
+    // quick-add: 1–9 in rail order
+    if (/^[1-9]$/.test(ev.key)) { const k = RAIL_ORDER()[+ev.key - 1]; if (k) addNode(k); return true; }
+  }
+  return !!shapes.keydown?.(ev);
 }
 
-/** The canvas's own shapes (a frame, text) are selected as shapes; the system's as components, connections, environments. */
-const onShapes = () => editor().selection?.type === 'shape';
-/** The same, as a hook: the panel follows the selection. */
-const onShapesNow = () => useEditor(s => s.selection?.type === 'shape');
-const shapes = freeform as unknown as DiagramModule<'system'>;
-
 /**
- * The system screen is the canvas screen (src/diagrams/freeform) on a canvas of the system kind, with the system's
- * view in front of it (view.tsx). What is here is what a system adds: its palette, panel, load, keys, organise, and
- * copy and paste of components.
+ * The system screen is the canvas screen (src/diagrams/freeform) on a canvas of the system kind. A component, a
+ * connection and an environment are shapes: the screen selects, moves, resizes and deletes them as it does any
+ * shape. What is here is what a system adds: its palette, panels, load, keys, organise, and its own copy and paste
+ * (which take the connections between the components copied).
  */
 export const system: DiagramModule<'system'> = {
   ...shapes,
@@ -61,13 +61,13 @@ export const system: DiagramModule<'system'> = {
   toFile: (canvas, meta) => sysToFile(canvas, meta),
 
   usePalette, quickAdd: true,
-  // a plain shape (a frame, text) is edited in the canvas screen's panel; the system's own in the system's
-  Panel: () => createElement(onShapesNow() ? ShapePanel : SystemPanel),
+  // a component, connection or environment is edited in the system's panel; a plain shape (a frame, text) in the canvas screen's
+  Panel: () => createElement(useEditor(e => e.selection?.type === 'shape' && !primaryPart(sysOf(e.open.doc as SystemCanvas), e.selection)) ? ShapePanel : SystemPanel),
   barTools: ['service', 'db', 'queue', 'cache'],
   HeaderInfo: LoadButton,
   Tools: SystemTools,
   lens: loadLens,
-  panelFor: sel => sel?.type === 'node' || sel?.type === 'edge' || sel?.type === 'container' || sel?.type === 'shape',
+  panelFor: sel => sel?.type === 'shape',
   verdict(canvas) {
     if (!loadOn()) return null;
     const doc = sysOf(canvas);
@@ -88,27 +88,16 @@ export const system: DiagramModule<'system'> = {
     return { x, y, w: Math.max(own.x + own.w, f.x + f.w) - x, h: Math.max(own.y + own.h, f.y + f.h) - y };
   },
   selectionBox(canvas, sel) {
-    if (sel.type === 'shape') return shapes.selectionBox?.(canvas, sel) ?? null;
-    const doc = sysOf(canvas);
-    if (sel.type === 'node') { const n = doc.nodes.find(x => x.id === sel.ids[0]); return n ? nodeBox(doc, n) : null; }
-    if (sel.type === 'container') { const f = computeFrames(doc)[sel.ids[0]]; return f ? { x: f.x, y: f.y, w: Math.min(f.w, 360), h: Math.min(f.h, 60) } : null; }
-    return null;
-  },
-  selectionAt(target) {
-    const node = target.closest<SVGElement>('[data-node]')?.dataset.node;
-    if (node) return { type: 'node', ids: [node] };
-    const edge = target.closest<SVGElement>('[data-edge]')?.dataset.edge;
-    if (edge) return { type: 'edge', ids: [edge] };
-    const c = target.closest<SVGElement>('[data-container]')?.dataset.container;
-    return c ? { type: 'container', ids: [c] } : shapes.selectionAt(target);
+    const box = shapes.selectionBox?.(canvas, sel) ?? null;
+    // an environment can be very big: what is brought into view is its title bar
+    return box && sel.type === 'shape' && partOf(sysOf(canvas), sel.ids[0]) === 'container' ? { ...box, w: Math.min(box.w, 360), h: Math.min(box.h, 60) } : box;
   },
 
-  keydown: ev => (onShapes() ? !!shapes.keydown?.(ev) : keydown(ev)),
-  remove: () => (onShapes() ? shapes.remove() : removeSelection()),
-  duplicate: () => (onShapes() ? shapes.duplicate?.() : duplicateSelection()),
-  selectAll,
+  keydown,
+  // ⌘D and copy take the connections between the components chosen, which the canvas screen's do not yet
+  duplicate: () => (selectedNodeIds().length ? duplicateSelection() : shapes.duplicate?.()),
   organise,
   madeFrom,
-  copy: () => (onShapes() ? shapes.copy?.() ?? null : copy()),
+  copy: () => (primaryPart(sysDoc()) ? copy() : shapes.copy?.() ?? null),
   paste: (text, at, repeat) => paste(text, at, repeat) || shapes.paste(text, at, repeat),
 };

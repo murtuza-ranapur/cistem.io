@@ -24,7 +24,7 @@ export function linkTargets(): LinkTarget[] {
   }
 }
 
-const KINDS: Record<string, SelectionType> = { node: 'node', container: 'container', part: 'part', class: 'shape', edge: 'edge', rel: 'shape', shape: 'shape' };
+const KINDS: Record<string, SelectionType> = { node: 'shape', container: 'shape', part: 'part', class: 'shape', edge: 'shape', rel: 'shape', shape: 'shape' };
 
 /** Clicking a `@` link selects what it points at (and brings it into view), when it's in this diagram. */
 export function openItem(kind: string, id: string) {

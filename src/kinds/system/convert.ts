@@ -56,27 +56,45 @@ export function toCanvas(doc: Doc, id: string): SystemCanvas {
   return { id, formatVersion: FORMAT_VERSION, kind: system.id, shapes, ...(doc.notes && { notes: doc.notes }) };
 }
 
+/** What one shape was read as, kept while the shape is the same object and is inside the same environment: so a part that did not change is the very same object in the system read from the next version of the canvas. */
+const read = new WeakMap<Shape, { inside: string | undefined; made: unknown }>();
+const once = <T>(s: Shape, inside: string | undefined, make: () => T): T => {
+  const known = read.get(s);
+  if (known && known.inside === inside) return known.made as T;
+  const made = make();
+  read.set(s, { inside, made });
+  return made;
+};
+
 export function toDoc(canvas: SystemCanvas): Doc {
   const what = (s: Shape) => adapterFor(system, s.definition)?.behaviour, is = (s: Shape, w: string) => { const b = what(s); return !!b && w in b; };
   const frames: Record<string, Frame> = {}, detail: Record<string, Detail> = {};
   const containers: Container[] = [], nodes: Node[] = [], edges: Edge[] = [], links: Link[] = [];
+  // the environment a shape is in: the nearest thing round it that is one (a plain frame round it is not)
+  const byId = new Map(canvas.shapes.map(s => [s.id, s]));
+  const environmentOf = (s: Shape): string | undefined => {
+    for (let up = s.parent ? byId.get(s.parent) : undefined, n = 0; up && n < 64; up = up.parent ? byId.get(up.parent) : undefined, n++) if (is(up, 'bounds')) return up.id;
+    return undefined;
+  };
   for (const s of canvas.shapes) {
     const p = s.properties ?? {}, style = s.style ?? {};
     if (isLine(s)) {
       if (!s.start || !s.end) continue;
-      if (is(s, 'calls')) edges.push(kept({
-        id: s.id, from: s.start.shape, to: s.end.shape, calls: p.calls, notes: s.notes, endpoints: p.endpoints, label: s.label, showNotes: p.showNotes,
+      if (is(s, 'calls')) edges.push(once(s, undefined, () => kept({
+        id: s.id, from: s.start!.shape, to: s.end!.shape, calls: p.calls, notes: s.notes, endpoints: p.endpoints, label: s.label, showNotes: p.showNotes,
         line: style.lineDash, color: style.lineColor, width: style.lineWidth, arrows: style.startMarker === 'arrow' ? 'both' : style.endMarker === 'none' ? 'none' : undefined,
-      }) as unknown as Edge);
-      else if (is(s, 'joins')) links.push({ id: s.id, from: s.start.shape, to: s.end.shape, type: p.type, latencyMs: p.latencyMs } as Link);
+      }) as unknown as Edge));
+      else if (is(s, 'joins')) links.push(once(s, undefined, () => ({ id: s.id, from: s.start!.shape, to: s.end!.shape, type: p.type, latencyMs: p.latencyMs } as Link)));
     } else if (is(s, 'bounds')) {
       // an environment that has not been laid out yet has no size here, and no frame there
       if (s.size.width || s.size.height) frames[s.id] = { x: s.location.x, y: s.location.y, w: s.size.width, h: s.size.height };
-      containers.push({ ...kept({ id: s.id, kind: p.kind, name: s.label, provider: p.provider, owner: p.owner, note: p.note, notes: s.notes, color: style.fillColor, fill: style.fillMode, border: style.lineDash }), parent: s.parent ?? null } as Container);
+      const around = environmentOf(s);
+      containers.push(once(s, around, () => ({ ...kept({ id: s.id, kind: p.kind, name: s.label, provider: p.provider, owner: p.owner, note: p.note, notes: s.notes, color: style.fillColor, fill: style.fillMode, border: style.lineDash }), parent: around ?? null } as Container)));
     } else if (is(s, 'carries')) {
       const { detail: d, ...rest } = p;
       if (d) detail[s.id] = d as Detail;
-      nodes.push(kept({ id: s.id, kind: s.definition, x: s.location.x, y: s.location.y, name: s.label, container: s.parent, notes: s.notes, logo: s.logo, border: style.lineDash, color: style.fillColor, width: s.size.width || undefined, ...rest }) as unknown as Node);
+      const around = environmentOf(s);
+      nodes.push(once(s, around, () => kept({ id: s.id, kind: s.definition, x: s.location.x, y: s.location.y, name: s.label, container: around, notes: s.notes, logo: s.logo, border: style.lineDash, color: style.fillColor, width: s.size.width || undefined, ...rest }) as unknown as Node));
     }
   }
   return { nodes, edges, containers, links, frames, detail, ...(canvas.notes && { notes: canvas.notes }) };

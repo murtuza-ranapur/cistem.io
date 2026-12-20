@@ -7,7 +7,7 @@ import type { Container, Doc, Edge, Frame, Link, Node } from '../../domain/model
 import { editor, select } from '../../store/editor';
 import { pointerWorld, type Point } from '../../store/viewport';
 import { snap } from './geometry';
-import { edit, freshId, selectedNodeIds, sysDoc } from './state';
+import { edit, freshId, selectedNodeIds, sysDoc, partOf } from './state';
 import { sysOf } from '../../kinds/system/merge';
 
 const MARK = 'cistem-clipboard';
@@ -17,7 +17,7 @@ interface Clip { nodes: Node[]; edges: Edge[]; containers: Container[]; links: L
 export function copy(): string | null {
   const d = sysDoc(), s = editor().selection;
   // a selected environment brings everything inside it (nested environments included)
-  const cids = new Set<string>(s?.type === 'container' ? [s.ids[0]] : []);
+  const cids = new Set<string>(s?.type === 'shape' ? s.ids.filter(id => partOf(d, id) === 'container') : []);
   for (let grew = true; grew;) { grew = false; for (const c of d.containers) if (c.parent && cids.has(c.parent) && !cids.has(c.id)) { cids.add(c.id); grew = true; } }
   const nids = new Set([...selectedNodeIds(), ...d.nodes.filter(n => n.container && cids.has(n.container)).map(n => n.id)]);
   if (!nids.size && !cids.size) return null;
@@ -81,6 +81,6 @@ export function paste(text: string, at: Point | null, repeat: number): boolean {
     for (const l of clip.links) if (cmap[l.from] && cmap[l.to]) d.links.push({ ...l, id: freshId(d as Doc, 'l'), from: cmap[l.from], to: cmap[l.to] });
   });
   const nodes = Object.values(nmap);
-  select(nodes.length ? { type: 'node', ids: nodes } : { type: 'container', ids: [Object.values(cmap)[0]] });
+  select({ type: 'shape', ids: nodes.length ? nodes : [Object.values(cmap)[0]] });
   return true;
 }

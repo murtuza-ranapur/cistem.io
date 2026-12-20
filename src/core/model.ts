@@ -108,6 +108,11 @@ export interface ShapeDefinition {
   /** Shapes of this kind are lines: drawn from their ends and bends, not from an outline. */
   line?: boolean;
   /**
+   * A line of this kind is a connection between two shapes (a call, a relation, a message): it cannot have a loose
+   * end, so it goes when either of the shapes it joins does. A plain arrow is not one: it keeps its place.
+   */
+  connection?: boolean;
+  /**
    * What it is like, by name ("delivers-asynchronously"). A converter that builds one diagram from another may
    * read these; it may never ask which blueprint a shape has.
    */

@@ -192,7 +192,11 @@ export function restack(to: Layer) {
 
 // ---------- removing, selecting ----------
 export function remove() {
-  const ids = selectedShapes(); if (!ids.length) return;
+  const chosen = selectedShapes(); if (!chosen.length) return;
+  // a connection (a call, a relation) cannot have a loose end: it goes with either of the shapes it joins
+  const going = new Set(chosen), definitions = catalogueFor(doc()).definitions;
+  const joined = doc().shapes.filter(s => isLine(s) && definitions[s.definition]?.connection && ((s.start && going.has(s.start.shape)) || (s.end && going.has(s.end.shape)))).map(s => s.id);
+  const ids = [...joined.filter(id => !going.has(id)), ...chosen];
   // a line can go with the shape it was attached to, so only delete what is still there
   history.transaction(() => { for (const id of ids) if (findShape(doc(), id)) apply(removeEdit(id)); });
   select(null);
