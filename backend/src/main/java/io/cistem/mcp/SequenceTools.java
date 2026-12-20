@@ -1,6 +1,5 @@
 package io.cistem.mcp;
 
-import io.cistem.diagram.SequenceCanvas;
 import io.cistem.diagram.Diagram;
 import io.cistem.diagram.DiagramFiles;
 import io.cistem.diagram.Notes;
@@ -60,7 +59,7 @@ public class SequenceTools {
         }
         ObjectNode file = DiagramFiles.create(om, "sequence", title);
         // stored as a canvas: lifelines and steps are shapes, in order
-        file.set("model", SequenceCanvas.build(p.model(), null));
+        file.set("model", AppCode.sequenceCanvas(p.model(), null));
         return diagrams.savedResult(diagrams.insert(file, projectId)).put("text", AppCode.writeSequence(p.model()));
     }
 
@@ -70,7 +69,7 @@ public class SequenceTools {
         ObjectNode file = diagrams.read(diagramId, "sequence");
         ObjectNode out = diagrams.savedResult(d).put("title", d.title());
         // the file is a canvas (DiagramFiles.normalise sees to that); the text format speaks in participants and rows
-        ObjectNode seq = SequenceCanvas.rowsOf(file.path("model"));
+        ObjectNode seq = AppCode.sequenceOf(file.path("model"));
         out.put("text", AppCode.writeSequence(seq));
         out.set("participants", seq.path("participants").deepCopy());
         if (seq.has("uses")) out.set("uses", seq.get("uses").deepCopy());
@@ -82,12 +81,12 @@ public class SequenceTools {
                                   @McpToolParam(description = "The whole sequence, in the text format") String text) {
         Seq.Parsed p = parseOrThrow(text);
         var saved = diagrams.edit(diagramId, "sequence", file -> {
-            ObjectNode before = SequenceCanvas.rowsOf(file.path("model"));
+            ObjectNode before = AppCode.sequenceOf(file.path("model"));
             AppCode.keepFromBefore(before, p.model());
             JsonNode uses = before.path("uses");
             if (uses.isObject() && !p.model().has("uses")) p.model().set("uses", uses);
             Notes.carryOver(before, p.model(), "participants", "id");
-            file.set("model", SequenceCanvas.build(p.model(), file.path("model")));
+            file.set("model", AppCode.sequenceCanvas(p.model(), file.path("model")));
         });
         return diagrams.savedResult(saved.diagram()).put("text", AppCode.writeSequence(p.model()));
     }

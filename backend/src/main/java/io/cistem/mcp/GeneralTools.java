@@ -1,8 +1,8 @@
 package io.cistem.mcp;
 
-import io.cistem.diagram.ClassCanvas;
 import io.cistem.diagram.Diagram;
 import io.cistem.diagram.DiagramFiles;
+import io.cistem.engine.AppCode;
 import org.springframework.ai.mcp.annotation.McpResource;
 import org.springframework.core.io.ClassPathResource;
 import java.io.IOException;
@@ -39,8 +39,8 @@ public class GeneralTools {
         for (JsonNode n : doc.path("model").path("nodes"))
             if (n instanceof ObjectNode o && o.has("logo")) o.put("logo", "(image)");
         // a class diagram is stored as a canvas of shapes; its classes and relations, as set_class_diagram takes them, go beside it
-        if ("class".equals(DiagramFiles.kind(doc)) && doc instanceof ObjectNode file && ClassCanvas.isCanvas(doc.path("model")))
-            file.setAll(ClassCanvas.classesOf(doc.path("model")));
+        if ("class".equals(DiagramFiles.kind(doc)) && doc instanceof ObjectNode file && DiagramFiles.isCanvas(doc.path("model")))
+            file.setAll(AppCode.classesOf(doc.path("model")));
         return doc;
     }
 

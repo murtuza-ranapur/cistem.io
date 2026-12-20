@@ -210,7 +210,7 @@ class McpOAuthFlowTest {
         assertNotNull(org);
         String doc = unwrap(mcp(access, session, """
                 {"jsonrpc":"2.0","id":19,"method":"tools/call","params":{"name":"get_diagram","arguments":{"diagramId":"%s"}}}""".formatted(diagramId)));
-        assertEquals(Integer.valueOf(io.cistem.engine.Migrate.VERSION), JsonPath.read(doc, "$.version"));
+        assertEquals(Integer.valueOf(io.cistem.diagram.DiagramFiles.VERSION), JsonPath.read(doc, "$.version"));
         assertNotNull(JsonPath.read(doc, "$.layout.frames." + aws + ".w"));
         // a connection can call several of its target's endpoints, each with its own calls per request
         mcp(access, session, """
@@ -264,7 +264,9 @@ class McpOAuthFlowTest {
         assertEquals("class", JsonPath.read(cdDoc, "$.model.kind"));
         assertEquals("class-box", JsonPath.read(cdDoc, "$.model.shapes[0].definition"));
         assertEquals("Order", JsonPath.read(cdDoc, "$.model.shapes[0].label"));
-        assertEquals(Boolean.TRUE, JsonPath.read(cdDoc, "$.model.shapes[0].properties.unplaced"), "a new class has no place yet");
+        // the server runs the app's own layout, so a new class is given its place as it is made
+        assertEquals(Integer.valueOf(40), JsonPath.read(cdDoc, "$.model.shapes[0].location.x"), "a new class has a place");
+        assertEquals(0, ((List<?>) JsonPath.read(cdDoc, "$.model.shapes[?(@.properties.unplaced)]")).size(), "none is left without one");
         assertEquals("relation", JsonPath.read(cdDoc, "$.model.shapes[3].definition"));
         assertEquals("Order", JsonPath.read(cdDoc, "$.model.shapes[3].start.shape"));
         assertEquals("+", JsonPath.read(cdDoc, "$.classes[0].methods[0].vis"), "methods default to public");

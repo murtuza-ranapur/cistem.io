@@ -79,6 +79,30 @@ public final class AppCode {
         after.setAll((ObjectNode) kept);
     }
 
+    /** A stored diagram as the tools read it (see `read` in src/server/index.ts), in place. */
+    public static void read(ObjectNode file) {
+        JsonNode read = om.readTree(call("read", file.toString()));
+        file.removeAll();
+        file.setAll((ObjectNode) read);
+    }
+
+    /** A system as it is stored, a canvas: the file as the tools leave it, and the model stored now (or null). */
+    public static ObjectNode storeSystem(JsonNode view, JsonNode previous) {
+        return (ObjectNode) om.readTree(call("storeSystem", view.toString(), text(previous)));
+    }
+
+    /** The sequence a canvas holds: {participants, rows, uses?, notes?}. */
+    public static ObjectNode sequenceOf(JsonNode model) { return (ObjectNode) om.readTree(call("sequenceOf", model.toString())); }
+    /** A canvas holding a sequence; what else was on the canvas it replaces (or null) stays. */
+    public static ObjectNode sequenceCanvas(JsonNode sequence, JsonNode previous) { return (ObjectNode) om.readTree(call("sequenceCanvas", sequence.toString(), text(previous))); }
+
+    /** The classes and relations a canvas holds: {classes, relations}. */
+    public static ObjectNode classesOf(JsonNode model) { return (ObjectNode) om.readTree(call("classesOf", model.toString())); }
+    /** A canvas holding classes and relations; a class that keeps its name keeps its shape on the canvas it replaces (or null). */
+    public static ObjectNode classCanvas(JsonNode classes, JsonNode previous) { return (ObjectNode) om.readTree(call("classCanvas", classes.toString(), text(previous))); }
+
+    private static String text(JsonNode node) { return node == null || node.isMissingNode() ? "null" : node.toString(); }
+
     /** Load the script now, so that the first call does not wait for it. */
     public static void warmUp() { app(); }
 
@@ -90,7 +114,9 @@ public final class AppCode {
     }
 
     private static synchronized String call(String function, String... json) {
-        return app().invokeMember(function, (Object[]) json).asString();
+        try { return app().invokeMember(function, (Object[]) json).asString(); }
+        // what the app's code refuses (a malformed diagram, say) is the caller's to hear about, in the app's words
+        catch (org.graalvm.polyglot.PolyglotException e) { if (e.isGuestException()) throw new IllegalArgumentException(e.getMessage(), e); throw e; }
     }
 
     private static synchronized Value app() {
