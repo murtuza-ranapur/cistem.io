@@ -55,8 +55,8 @@ export function toDoc(canvas: SequenceCanvas): SeqDoc {
     if (!['message', 'row-note', 'block', 'branch'].includes(s.definition)) continue;
     closeDownTo(blocksOf(s));
     if (isLine(s)) { if (s.start && s.end) rows.push(kept({ t: 'msg', id: s.id, from: s.start.shape, to: s.end.shape, label: s.label ?? '', style: p.kind, color: style.lineColor, bold: style.bold }) as Row); }
-    else if (s.definition === 'row-note') rows.push(kept({ t: 'note', id: s.id, over: p.over, text: p.text, pos: p.pos }) as Row);
-    else if (s.definition === 'block') { rows.push(kept({ t: 'open', id: s.id, kind: p.kind, guard: p.guard, color: style.lineColor }) as Row); open.push(s.id); }
+    else if (s.definition === 'row-note') rows.push(kept({ t: 'note', id: s.id, over: p.over, text: p.text ?? '', pos: p.pos }) as Row);
+    else if (s.definition === 'block') { rows.push(kept({ t: 'open', id: s.id, kind: p.kind, guard: p.guard ?? '', color: style.lineColor }) as Row); open.push(s.id); }
     else rows.push({ t: 'else', id: s.id, guard: String(p.guard ?? '') });
   }
   closeDownTo([]);
