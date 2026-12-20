@@ -4,3 +4,4 @@ backend/build
 backend/.gradle
 .claude/worktrees/
 bench/results/
+backend/src/main/resources/app-code/

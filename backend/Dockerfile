@@ -12,6 +12,8 @@ COPY schema schema
 COPY shared shared
 COPY public public
 RUN bun run build
+# the app's code the server runs itself (src/server), as one script: see engine/AppCode.java
+RUN bun run build:server
 
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /src
@@ -23,6 +25,7 @@ COPY backend/src src
 # component types shared with the browser (build.gradle.kts adds ../shared as a resource folder)
 COPY shared /shared
 COPY --from=web /web/dist src/main/resources/static
+COPY --from=web /web/backend/src/main/resources/app-code src/main/resources/app-code
 RUN ./gradlew --no-daemon bootJar -x test
 
 FROM eclipse-temurin:25-jre
