@@ -9,6 +9,7 @@
  */
 import { fromFile } from '../domain/document';
 import { compute } from '../domain/engine';
+import { layeredLayout } from '../domain/layout';
 
 /** A number as JSON can carry it: no capacity limit, or a load with nothing to divide by, is null. */
 const finite = (n: number) => (Number.isFinite(n) ? n : null);
@@ -24,6 +25,11 @@ const api = {
       crossings: r.crossings,
       verdict: { ...r.verdict, node: r.verdict.node?.id ?? null },
     });
+  },
+
+  /** Where Organise puts a system diagram: a diagram file in, a place for every component and a frame for every environment out. */
+  organise(file: string): string {
+    return JSON.stringify(layeredLayout(fromFile(JSON.parse(file)).doc));
   },
 };
 export type AppCode = typeof api;
