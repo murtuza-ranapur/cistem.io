@@ -97,6 +97,29 @@ Feature: Kinds of canvas
       Then "postgres" takes part in "system"
       And "sticky" is decoration in "system"
 
+  Rule: A kind says which line is drawn out of a shape; without that, the first line it offers
+
+    Scenario: The first line the kind offers
+      Given a kind of canvas "system" that lists "Data: postgres" and "Lines: arrow"
+      Then on a "system" canvas a line drawn out of "postgres" is an "arrow"
+
+    Scenario: The line its overlay names
+      Given a kind of shape "call" that is a line
+      And a kind of canvas "system" that lists "Data: postgres, sticky" and "Lines: arrow, call"
+      And on a "system" canvas "postgres" is joined with "call"
+      Then on a "system" canvas a line drawn out of "postgres" is a "call"
+      And on a "system" canvas a line drawn out of "sticky" is an "arrow"
+
+    Scenario: Joined with something the kind does not list
+      Given a kind of canvas "system" that lists "Data: postgres" and "Lines: arrow"
+      And on a "system" canvas "postgres" is joined with "call"
+      Then the kind is refused because "the system kind joins \"postgres\" with \"call\", which is not a line it lists"
+
+    Scenario: Joined with a shape that is not a line
+      Given a kind of canvas "system" that lists "Data: postgres" and "Notes: sticky"
+      And on a "system" canvas "postgres" is joined with "sticky"
+      Then the kind is refused because "the system kind joins \"postgres\" with \"sticky\", which is not a line it lists"
+
   Rule: Free-form is the kind that adds nothing
 
     Scenario: Its palette, in order

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openEditor } from '../../src/core/editor';
 import { Refused, setEndLabel, setNotes } from '../../src/core/edits';
 import { emptyCanvas, type ConnectorShape, type PropertyDefinition, type Shape } from '../../src/core/model';
-import { adapterFor, catalogueOf, categoryOf, offered, takesPart, type Adapter, type CanvasKind } from '../../src/core/kind';
+import { adapterFor, catalogueOf, categoryOf, lineFrom, offered, takesPart, type Adapter, type CanvasKind } from '../../src/core/kind';
 import { propertyValue } from '../../src/core/properties';
 import { capabilities } from '../../src/capabilities';
 import { plainShapes } from '../../src/shapes/plain';
@@ -35,6 +35,7 @@ const refusal = (w: CoreWorld): string | null => { try { catalogue(w, only(w).id
 Given('a kind of shape {string} with the properties {string}', function (this: CoreWorld, id: string, list: string) {
   this.definitions = { ...this.definitions, [id]: shapeKind(id, { properties: properties(list) }) };
 });
+Given('a kind of shape {string} that is a line', function (this: CoreWorld, id: string) { this.definitions = { ...this.definitions, [id]: { ...this.definitions.arrow, id } }; });
 Given('a kind of canvas {string} that lists {string} and {string}', function (this: CoreWorld, id: string, a: string, b: string) {
   this.kinds[id] = { id, name: id, categories: [category(a), category(b)], adapters: [] };
 });
@@ -46,6 +47,11 @@ const starts = function (this: CoreWorld, id: string, name: string, of: string, 
 Given('on a {string} canvas the {string} of {string} starts as {string}', starts);
 Given('on a {string} canvas {string} can contain other shapes', function (this: CoreWorld, id: string, of: string) { adapter(this, id, of).overrides = { canContain: true }; });
 Given('on a {string} canvas {string} carries load as a {string}', function (this: CoreWorld, id: string, of: string, how: string) { adapter(this, id, of).behaviour = { carries: how }; });
+
+Given('on a {string} canvas {string} is joined with {string}', function (this: CoreWorld, id: string, of: string, line: string) { adapter(this, id, of).joinsWith = line; });
+Then('on a {string} canvas a line drawn out of {string} is a(n) {string}', function (this: CoreWorld, id: string, of: string, line: string) {
+  assert.equal(lineFrom(kindOf(this, id), catalogue(this, id).definitions, of), line);
+});
 
 Then('there are {int} shapes on the canvas', function (this: CoreWorld, n: number) { assert.equal(this.editor.current.shapes.length, n); });
 Then('{string} is listed under {string}', function (this: CoreWorld, definition: string, heading: string) { assert.equal(categoryOf(only(this), definition), heading); });

@@ -33,6 +33,12 @@ export interface Adapter<Behaviour = unknown> {
    */
   behaviour?: Behaviour;
   /**
+   * The line that is drawn out of this shape: the id of a line this kind lists. On a system canvas a component is
+   * joined with a call, not with the plain arrow the canvas also has. Without it: the first line the kind offers.
+   * It says which line is made, never where its ends sit; that is each end's own (its shape and side).
+   */
+  joinsWith?: string;
+  /**
    * How a shape is drawn on this kind of canvas, worked out from the shape: a relation's ends from its type.
    * It sits under the shape's own style, so what the user sets on one shape still wins.
    */
@@ -113,6 +119,7 @@ export function catalogueOf(kind: CanvasKind, base: Definitions, capabilities: C
     definitions[id] = overlaid(kind, definition, kind.adapters.find(a => a.of === id), capabilities);
   }
   for (const a of kind.adapters) if (!definitions[a.of]) throw new Refused(`the ${kind.name} kind has an adapter for "${a.of}", which it does not list`);
+  for (const a of kind.adapters) if (a.joinsWith !== undefined && !definitions[a.joinsWith]?.line) throw new Refused(`the ${kind.name} kind joins "${a.of}" with "${a.joinsWith}", which is not a line it lists`);
   return { definitions, capabilities, ...(styles && { styles }), ...(kind.rules && { rules: kind.rules }) };
 }
 
@@ -136,6 +143,14 @@ export const takesPart = (kind: CanvasKind, definition: string): boolean => adap
 
 /** What the kind's palette offers: its headings and the definitions under each, in order. Hidden categories are left out. */
 export const offered = (kind: CanvasKind): Category[] => kind.categories.filter(c => !c.hidden);
+
+/**
+ * The line drawn out of a shape of `definition` on this kind of canvas: what its adapter says, else the first line
+ * the kind offers (an arrow on free-form, a relation on a class canvas). None when the kind has no line.
+ */
+export const lineFrom = (kind: CanvasKind, definitions: Definitions, definition?: string): string | undefined =>
+  (definition !== undefined ? adapterFor(kind, definition)?.joinsWith : undefined)
+  ?? offered(kind).flatMap(c => c.definitions).find(id => definitions[id]?.line);
 
 /** Under which heading of the kind's palette a definition is listed. */
 export const categoryOf = (kind: CanvasKind, definition: string): string | undefined => kind.categories.find(c => c.definitions.includes(definition))?.name;

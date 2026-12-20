@@ -197,6 +197,9 @@ What a kind says about its shapes, so that the screen can handle them:
   with it, and a note stops being over a lifeline that is gone.
 - **Which of its lines are connections** (`ShapeDefinition.connection`): a call, a relation, a message cannot have
   a loose end, so Delete takes it with either of the shapes it joins.
+- **Which line is drawn out of a shape** (`Adapter.joinsWith`): a component is joined with a call, not with the
+  plain arrow a system canvas also has. Without it, the first line the kind offers. A line that is a `connection`
+  is not left with a loose end: let go on empty canvas, nothing is drawn.
 - **What a paste changes** (`CanvasKind.onPaste`, on the copies before they are put in): a copy of a class gets
   a name no other class has (`OrderCopy`); a copy of a lifeline gets an id the sequence's text can call it by
   (`api2`), and a copied note is over the copies of its lifelines.

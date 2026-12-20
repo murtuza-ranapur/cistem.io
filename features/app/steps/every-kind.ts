@@ -131,6 +131,22 @@ When('I drag from the dot on the {word} of {string} to the shape {string}', asyn
   await this.page.mouse.up();
   await this.settle();
 });
+const own = async (w: AppWorld, kind: string) => (await shapes(w)).filter(s => s.definition === LINE[kind]).length;
+When('I drag from the dot on the {word} of {string} to empty canvas', async function (this: AppWorld, side: string, from: string) {
+  this.joinsBefore = await own(this, (await this.stored()).kind);
+  const dot = this.page.locator(`[data-port="${ID[from]}:${side}"]`);
+  await dot.waitFor({ state: 'visible', timeout: 2000 });
+  const d = (await dot.boundingBox())!, x = d.x + d.width / 2, y = d.y + d.height / 2;
+  await this.page.mouse.move(x, y);
+  await this.page.mouse.down();
+  await this.page.mouse.move(x + 15, y + 45, { steps: 4 });
+  await this.page.mouse.move(x + 30, y + 90, { steps: 4 });
+  await this.page.mouse.up();
+  await this.settle();
+});
+Then('the saved {word} canvas has no more lines of its own than before', async function (this: AppWorld, kind: string) {
+  assert.equal(await own(this, kind), this.joinsBefore);
+});
 Then('the saved {word} canvas has one more line of its own, from {string} to {string}', async function (this: AppWorld, kind: string, from: string, to: string) {
   assert.equal(await joins(this, kind, from, to), this.joinsBefore + 1, `one more ${LINE[kind]} from ${from} to ${to}`);
 });

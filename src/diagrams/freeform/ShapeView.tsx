@@ -84,11 +84,14 @@ const SIDES: [Surface, number, number][] = [['top', 0.5, 0], ['right', 1, 0.5], 
  * The dots a line is drawn from: the middle of each side, on the shape under the pointer and the selected one.
  * Drawn above everything, so a line already attached to a side never hides its dot.
  */
+/** A finger is wider than a pointer: under one, the dots are bigger and further from the shape's resize handles. */
+const FINGER = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const DOT = FINGER ? { out: 24, r: 7 } : { out: 14, r: 5 };
 export function Ports({ id, box, k }: { id: string; box: Box; k: number }) {
   // a little outside each side, so they never sit on a resize handle; the line still starts on the side itself
-  const out = 14 / k;
+  const out = DOT.out / k;
   return <g className="ff-ports">{SIDES.map(([side, fx, fy]) => <circle key={side} className="ff-port" data-port={`${id}:${side}`}
-    cx={box.x + box.width * fx + (fx === 0 ? -out : fx === 1 ? out : 0)} cy={box.y + box.height * fy + (fy === 0 ? -out : fy === 1 ? out : 0)} r={5 / k} />)}</g>;
+    cx={box.x + box.width * fx + (fx === 0 ? -out : fx === 1 ? out : 0)} cy={box.y + box.height * fy + (fy === 0 ? -out : fy === 1 ? out : 0)} r={DOT.r / k} />)}</g>;
 }
 
 /** The eight handles a selected shape is resized by. Their names are compass points: nw is the top-left corner. */

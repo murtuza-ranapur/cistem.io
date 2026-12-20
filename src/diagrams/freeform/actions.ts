@@ -10,7 +10,7 @@ import { styleFields } from '../../core/style';
 import { childrenOf, insideOf, isLine, movesWith, newSize, type Box, type Point as CorePoint, type Shape } from '../../core/model';
 import type { FreeDoc } from '../../domain/freeform';
 import { catalogueFor, kindOf } from '../../kinds';
-import { handlingOf, offered } from '../../core/kind';
+import { handlingOf, lineFrom } from '../../core/kind';
 import { CLIP, copied, copies, type Clip } from '../../core/clipboard';
 import { styles as allStyles } from '../../styles';
 import { change, editor, select, selectedIds, selectOne } from '../../store/editor';
@@ -107,16 +107,22 @@ export function addShape(kind: string, at?: Point) {
 }
 
 // ---------- lines ----------
-/** The kind of line this canvas draws: the first its kind offers (an arrow on free-form, a relation on a class canvas). */
-const lineKind = (): string => {
-  const definitions = catalogueFor(doc()).definitions;
-  return offered(kindOf(doc())).flatMap(c => c.definitions).find(id => definitions[id]?.line) ?? 'arrow';
+/**
+ * The line drawn out of the shape `from` on this canvas: what its kind says that shape is joined with (a call out
+ * of a component), else the first line the kind offers (an arrow on free-form, a relation on a class canvas).
+ */
+export const lineKind = (from?: string): string => {
+  const d = doc(), shape = from === undefined ? undefined : findShape(d, from);
+  return lineFrom(kindOf(d), catalogueFor(d).definitions, shape?.definition) ?? 'arrow';
 };
+/** A line that joins two shapes and is nothing without them (a call, a relation, a message): it has no loose end. */
+export const isConnection = (definition: string): boolean => !!catalogueFor(doc()).definitions[definition]?.connection;
 /** Draw a line from a shape to another shape, or to a free point. An attached end floats: it sits on whichever side faces the rest of the line. */
 export function drawLine(from: string, to: { shape: string } | CorePoint): string | null {
-  const id = newId();
+  const id = newId(), kind = lineKind(from);
+  if (!('shape' in to) && isConnection(kind)) return null;
   const end = 'shape' in to ? { shape: to.shape } : { x: snap(to.x), y: snap(to.y) };
-  if (!apply(connect(id, lineKind(), { shape: from }, end))) return null;
+  if (!apply(connect(id, kind, { shape: from }, end))) return null;
   selectOne('shape', id);
   return id;
 }
