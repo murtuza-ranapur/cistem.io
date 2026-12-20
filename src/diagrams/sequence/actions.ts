@@ -160,15 +160,6 @@ export const removeRow = (id: string) => changeSeq(d => { d.rows = d.rows.filter
 
 // ---------- commands (Delete, ⌘D, ⌘A) ----------
 
-/** ⌘D: a copy of the selected message or note right below it. */
-export function duplicateSelection() {
-  const id = selectedRows()[0]; if (!id) return;
-  const rows = seq().rows, i = rows.findIndex(r => r.id === id), r = rows[i];
-  if (r?.t !== 'msg' && r?.t !== 'note') return;
-  const copy = { ...structuredClone(r), id: rowId() } as Row;
-  changeSeq(d => { d.rows.splice(i + 1, 0, copy); });
-  selectOne('shape', copy.id);
-}
 // ---------- the rail's tools ----------
 
 export const TOOL_NAMES = ['participant', 'sync', 'async', 'reply', 'note', ...BLOCK_KINDS] as const;

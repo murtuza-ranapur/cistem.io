@@ -1,4 +1,6 @@
 /** The class diagram's details panel: a class's members, a relation, or the diagram (generators, tips); and the Code tab. */
+import { copyAsText } from '../../store/clipboard';
+import { remove } from '../freeform/actions';
 import { useState } from 'react';
 import {
   CLASS_KINDS, REL_LABEL, REL_TYPES, parseClsAny, printCls, typeRefs,
@@ -10,7 +12,7 @@ import { CodeEditor } from '../../editor/CodeEditor';
 import { Icon } from '../../ui/Icon';
 import { useDoc } from '../shared';
 import { Panel as ShapePanel } from '../freeform/Panel';
-import { addMember, importDoc, remove, removeMember, selectClass, sources, tryRename, updateMember } from './actions';
+import { addMember, importDoc, removeMember, selectClass, sources, tryRename, updateMember } from './actions';
 import { changeDoc, classDoc, picked, shapeOfClass, useClassDoc } from './lens';
 import { KIND_LABEL, findClass, hasClass } from './model';
 import { NotesSection } from '../../notes/ItemNotes';
@@ -37,7 +39,7 @@ export function Panel() {
         <span className="k">{c ? itemName : r ? 'Relation' : 'Classes'}</span>
         <strong>{c ? c.name : r ? `${r.from} ${REL_LABEL[r.type]} ${r.to}` : title}</strong>
         <span className="spacer" />
-        {(c || r) && <button type="button" className="icon danger" data-cl="delete" title="Delete" aria-label="Delete" onClick={() => { remove(); }}><Icon name="ic-trash" /></button>}
+        {(c || r) && <button type="button" className="icon danger" data-cl="delete" title="Delete" aria-label="Delete" onClick={() => remove()}><Icon name="ic-trash" /></button>}
       </div>
       <div className="tabs">
         <button type="button" data-cltab="item" className={tab === 'item' ? 'on' : ''} onClick={() => setTab('item')}>{c ? 'Members' : itemName}</button>
@@ -241,6 +243,7 @@ function CodeTab() {
       <p className="sq-status">{draft !== null
         ? <><span className="bad">●</span> {problems} problem{problems === 1 ? '' : 's'} — the drawing keeps the last valid version</>
         : <><span className="good">●</span> {d.classes.length} classes · {d.relations.length} relations</>}</p>
+      <p className="sq-copy"><button type="button" className="small" data-cl="copy-text" title="Copy as text (T)" onClick={() => copyAsText(printCls(classDoc()))}>Copy as text</button></p>
       <p className="sq-help">Code and drawing are the same thing. <code>class A {'{ - id: UUID }'}</code>, <code>interface</code>, <code>enum A {'{ X, Y }'}</code>, <code>record</code>; relations <code>A *-- B</code> owns, <code>o--</code> has, <code>--&gt;</code> uses, <code>--|&gt;</code> extends, <code>..|&gt;</code> implements, <code>..&gt;</code> depends. Paste Java, Kotlin or Mermaid to read it in.</p>
     </div>
   );

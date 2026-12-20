@@ -14,9 +14,7 @@ import { usePalette } from './Rail';
 import { SeqPanel } from './Panel';
 import { seqBounds } from './geometry';
 import { linkedSystem, nodeOf } from './linked';
-import { duplicateSelection } from './actions';
-import { primaryOf, selectedRows } from './selection';
-import { copySequence, pasteSequence } from './clipboard';
+import { pasteSequence } from './clipboard';
 import { seqKeydown } from './keys';
 import { seqDoc } from './lens';
 
@@ -53,7 +51,8 @@ const shapes = freeform as unknown as DiagramModule<'sequence'>;
  * The sequence screen is the canvas screen (src/diagrams/freeform) on a canvas of the sequence kind. A lifeline, a
  * message, a note and a block are shapes: the screen selects them, boxes them, deletes them and groups them as it
  * does any shape. What is here is what a sequence adds: its palette, panel, timings, its keys (the arrows change
- * the order), ⌘D on a message or a note (a copy right below it), and copy and paste as sequence text.
+ * the order), and reading sequence text that is pasted (its own, Mermaid or PlantUML). Copy and ⌘D are the canvas
+ * screen's: a copy lands right after what is selected, in the order.
  */
 export const sequence: DiagramModule<'sequence'> = {
   ...shapes,
@@ -75,9 +74,6 @@ export const sequence: DiagramModule<'sequence'> = {
   fit,
   // its keys first (Enter edits where it is drawn, the arrows change the order, a letter picks a tool), then the canvas screen's
   keydown: ev => seqKeydown(ev) || !!shapes.keydown?.(ev),
-  // a message or a note is copied right below itself, in the order; anything else the canvas screen's way
-  duplicate: () => (selectedRows().length ? duplicateSelection() : shapes.duplicate?.()),
-  copy: () => (primaryOf() ? copySequence() : shapes.copy?.() ?? null),
   // shapes copied from a canvas are not sequence text: try them first
   paste: (text, at, repeat) => shapes.paste(text, at, repeat) || pasteSequence(text),
 };

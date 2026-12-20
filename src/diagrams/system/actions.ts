@@ -6,13 +6,13 @@ import {
 import { layeredLayout } from '../../domain/layout';
 import { create } from 'zustand';
 import { animate } from '../../lib/browser';
-import { select, selectOne } from '../../store/editor';
+import { selectOne } from '../../store/editor';
 import * as history from '../../store/history';
 import { centre } from '../../store/viewport';
 import { fitView } from '../../store/commands';
 import { hint } from '../../store/ui';
 import { computeFrames, containerAt, nodeBox, nodeH, nodeW, snap } from './geometry';
-import { edit, freshId, selectedNodeIds, sysDoc } from './state';
+import { edit, freshId, sysDoc } from './state';
 
 // ---------- adding ----------
 
@@ -85,20 +85,6 @@ export function deleteContainer(id: string) {
 }
 // ---------- duplicate, move, select ----------
 
-/** Copy the selected components (and the connections between them) 32px down-right. */
-export function duplicateSelection() {
-  const ids = selectedNodeIds(); if (!ids.length) return;
-  const doc = sysDoc(), map: Record<string, string> = {};
-  edit(d => {
-    for (const id of ids) {
-      const src = doc.nodes.find(n => n.id === id)!;
-      const copy = { ...structuredClone(src), id: freshId(d, 'n'), x: src.x + 32, y: src.y + 32 };
-      map[id] = copy.id; d.nodes.push(copy);
-    }
-    for (const e of doc.edges) if (map[e.from] && map[e.to]) d.edges.push({ ...e, id: freshId(d, 'e'), from: map[e.from], to: map[e.to] });
-  });
-  select({ type: 'shape', ids: Object.values(map) });
-}
 // ---------- detail (expanded schemas) and making room ----------
 
 const ROOM_GAP = 40;

@@ -4,7 +4,7 @@ import {
   boxSize, layoutCls, mergeCls, parseMember, isMethod, renameClass, fromTables, fromAvro,
   type ClassBox, type ClassDoc, type ClassKind, type Member, type Vis,
 } from '../../domain/cls';
-import { editor, select, selectOne } from '../../store/editor';
+import { editor, selectOne } from '../../store/editor';
 import * as history from '../../store/history';
 import { centre } from '../../store/viewport';
 import { fitView } from '../../store/commands';
@@ -12,7 +12,7 @@ import { startLabel } from '../freeform/actions';
 import { hint } from '../../store/ui';
 import { peek, systemTabs } from '../../store/tabs';
 import { animate } from '../../lib/browser';
-import { remove as removeShapes, relabel } from '../freeform/actions';
+import { relabel } from '../freeform/actions';
 import { changeDoc, classDoc, classOfShape, picked, shapeOfClass } from './lens';
 import { findClass, freeName, hasClass, isName, rectOf, snap } from './model';
 
@@ -102,23 +102,6 @@ export function removeMember(name: string, kind: 'f' | 'm', i: number) {
 }
 
 // ---------- selection commands (the shell's Delete / ⌘A / arrows): classes and relations are shapes ----------
-/** Delete what is selected. A class takes its relations with it: a relation with one end is not a relation. */
-export function remove() {
-  const sel = editor().selection, names = new Set(picked(sel).classes);
-  if (!names.size) return removeShapes();
-  // one undo step, whatever was selected together
-  history.transaction(() => {
-    changeDoc(d => {
-      d.classes = d.classes.filter(c => !names.has(c.name));
-      d.relations = d.relations.filter(r => !names.has(r.from) && !names.has(r.to));
-      for (const n of names) delete d.pos[n];
-    });
-    // whatever else was selected with them (a frame, a line) goes the usual way
-    const left = sel!.ids.filter(id => classDoc() && editor().open.kind === 'class' && (editor().open.doc as { shapes: { id: string }[] }).shapes.some(s => s.id === id));
-    if (left.length) { select({ type: 'shape', ids: left }); removeShapes(); }
-  });
-  select(null);
-}
 // typing on a class's box renames the class, wherever it is used
 relabel.class = (id, text) => { const name = classOfShape(id); return name === undefined ? undefined : tryRename(name, text); };
 

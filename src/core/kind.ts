@@ -84,6 +84,13 @@ export interface CanvasKind<Behaviour = unknown> {
    * canvas (what is inside it moves up; a connection goes with either shape it joins) is not said here.
    */
   onDelete?(canvas: Canvas, ids: string[]): Edit[];
+  /**
+   * Copies about to be pasted onto a canvas of this kind, changed to suit it: on a class canvas a copy of a class
+   * is given a name no other class has. What pasting does on every canvas (new ids, where the copies go) is not
+   * said here. `ids` has the id each copied shape's copy was given, for a kind whose shapes name each other in
+   * their properties (a sequence's note is over lifelines).
+   */
+  onPaste?(canvas: Canvas, shapes: Shape[], ids: ReadonlyMap<string, string>): Shape[];
 }
 
 /** Where a kind draws the shapes it places: a box for each shape, and the points each line passes through. */

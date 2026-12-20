@@ -4,32 +4,15 @@
  */
 import { readAny } from '../../domain/document';
 import type { Container, Doc, Edge, Frame, Link, Node } from '../../domain/model';
-import { editor, select } from '../../store/editor';
+import { select } from '../../store/editor';
 import { pointerWorld, type Point } from '../../store/viewport';
 import { snap } from './geometry';
-import { edit, freshId, selectedNodeIds, sysDoc, partOf } from './state';
+import { edit, freshId } from './state';
 import { sysOf } from '../../kinds/system/merge';
 
 const MARK = 'cistem-clipboard';
 interface Clip { nodes: Node[]; edges: Edge[]; containers: Container[]; links: Link[]; frames: Record<string, Frame> }
 
-/** The selection as clipboard text (null: nothing copyable selected). */
-export function copy(): string | null {
-  const d = sysDoc(), s = editor().selection;
-  // a selected environment brings everything inside it (nested environments included)
-  const cids = new Set<string>(s?.type === 'shape' ? s.ids.filter(id => partOf(d, id) === 'container') : []);
-  for (let grew = true; grew;) { grew = false; for (const c of d.containers) if (c.parent && cids.has(c.parent) && !cids.has(c.id)) { cids.add(c.id); grew = true; } }
-  const nids = new Set([...selectedNodeIds(), ...d.nodes.filter(n => n.container && cids.has(n.container)).map(n => n.id)]);
-  if (!nids.size && !cids.size) return null;
-  return JSON.stringify({
-    [MARK]: 1, kind: 'system',
-    nodes: d.nodes.filter(n => nids.has(n.id)),
-    edges: d.edges.filter(e => nids.has(e.from) && nids.has(e.to)),
-    containers: d.containers.filter(c => cids.has(c.id)),
-    links: d.links.filter(l => cids.has(l.from) && cids.has(l.to)),
-    frames: Object.fromEntries([...cids].filter(id => d.frames[id]).map(id => [id, d.frames[id]])),
-  }, null, 2);
-}
 
 /** Read clipboard text: a selection copied here (or edited by hand), or a whole system file. Sanitised by the file reader. */
 function readClip(text: string): { clip: Clip; homes: Record<string, string> } | null {

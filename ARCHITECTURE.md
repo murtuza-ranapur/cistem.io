@@ -197,6 +197,9 @@ What a kind says about its shapes, so that the screen can handle them:
   with it, and a note stops being over a lifeline that is gone.
 - **Which of its lines are connections** (`ShapeDefinition.connection`): a call, a relation, a message cannot have
   a loose end, so Delete takes it with either of the shapes it joins.
+- **What a paste changes** (`CanvasKind.onPaste`, on the copies before they are put in): a copy of a class gets
+  a name no other class has (`OrderCopy`); a copy of a lifeline gets an id the sequence's text can call it by
+  (`api2`), and a copied note is over the copies of its lifelines.
 - **Its tools** (`KindView.hit`/`pick`/`drag` on the parts of its drawing that are its own, `doubleTap`, its
   keys, its palette): additions. A system's are in `src/diagrams/system/view.tsx`: the dots on a card's sides
   (connect), the arrow that opens its detail, rename in the card, double-click a handle to reset its width.
@@ -205,11 +208,18 @@ A sequence's tools are in `src/diagrams/sequence/view.tsx`: drag from a lifeline
 over a selected head, a note's edges (drag to span lifelines), editing a label where it is drawn; and its keys
 (the arrows change the order).
 
+**Copy and paste are the screen's** (`src/core/clipboard.ts`, `paste` in `src/diagrams/freeform/actions.ts`,
+`features/core/copying.feature`). What is copied is a piece of the canvas as it is saved: the shapes selected,
+whole, what is inside a selected container, and the lines between them. Pasting gives each copy a new id, points
+the copies at each other, leaves out what this kind of canvas does not have, and puts them in as one edit
+(`insert`): at the pointer when it is over the canvas, else a little down and right; where the kind keeps an
+order, after what is selected. ⌘D is a copy pasted beside the original. A kind adds only `onPaste`, and tools: a
+sequence and a class canvas copy their text with T (and from the Code tab), and still take pasted sequence text,
+code or Mermaid, and a system a pasted system file, when what is pasted is not shapes.
+
 **Left to do.** Each of these is still a kind's own in place of the default, because the default cannot do it
 yet. The way out is to make the default able, then drop the kind's:
 
-- *Copy, paste and ⌘D.* The screen's copy leaves out lines, so a system's take the connections between what is
-  copied, and a sequence's copy a message or note as sequence text.
 - *The connect dots on a system card* are the system's, not the screen's. On a selected card the screen's side
   handles sit over the left and right dots (connect from the top or bottom dot, or from a card that is not
   selected).
@@ -284,7 +294,7 @@ A class diagram is a canvas of the class kind, drawn by the same screen as free-
 `src/diagrams/class` holds only what a class diagram adds:
 
 - `index.ts`: the module. It spreads the free-form module and replaces the palette, the panel, Organise, the keys
-  1 to 5, and copy, paste, duplicate and delete.
+  1 to 5, T (copy as class text), and what a paste that is not shapes means (class text, code, Mermaid).
 - `classBox.tsx`: the renderer for a class (bar, stereotype, name, fields, methods), and how big that is.
 - `lens.ts`: the canvas read as classes and relations (`ClassDoc`), for the code that thinks in them: the panel,
   the Code tab, the importers, Organise. `changeDoc(recipe)` edits through that view and writes the result back into

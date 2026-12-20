@@ -7,8 +7,8 @@
  */
 import { remove, setProperty } from '../../core/edits';
 import type { Edit } from '../../core/commands/command';
-import { HEAD_MAX, HEAD_MIN } from '../../domain/seq';
-import type { Definitions, PropertyDefinition, ShapeDefinition } from '../../core/model';
+import { HEAD_MAX, HEAD_MIN, slugId } from '../../domain/seq';
+import { isLine, type Definitions, type PropertyDefinition, type Shape, type ShapeDefinition } from '../../core/model';
 import { catalogueOf, type CanvasKind } from '../../core/kind';
 import type { Catalogue } from '../../core/properties';
 import { capabilities } from '../../capabilities';
@@ -79,6 +79,27 @@ export const sequence: CanvasKind<SequenceBehaviour> = {
       if (over?.some(o => going.has(o))) { const left = over.filter(o => !going.has(o)); edits.push(left.length ? setProperty(s.id, 'over', left) : remove(s.id)); }
     }
     return edits;
+  },
+  onPaste(canvas, shapes, ids) {
+    // a lifeline's id is what the text of the sequence calls it: a copy of "api" is "api2", not a made-up id
+    const taken = new Set(canvas.shapes.map(s => s.id)), named = new Map<string, string>();
+    for (const s of shapes) taken.add(s.id);
+    for (const s of shapes) if (s.definition === 'participant') { const id = slugId(s.label ?? 'p', taken); taken.add(id); named.set(s.id, id); }
+    const now = (id: string) => named.get(id) ?? id;
+    const here = new Set([...canvas.shapes.map(s => s.id), ...shapes.map(s => now(s.id))]);
+    const out: Shape[] = [];
+    for (const s of shapes) {
+      const copy: Shape = { ...s, id: now(s.id), ...(s.parent !== undefined && { parent: now(s.parent) }) };
+      if (isLine(copy)) for (const which of ['start', 'end'] as const) { const end = copy[which]; if (end) copy[which] = { ...end, shape: now(end.shape) }; }
+      // a note is over the copies of the lifelines it was over, else over those lifelines if they are here
+      if (copy.definition === 'row-note' && Array.isArray(copy.properties?.over)) {
+        const over = (copy.properties.over as string[]).map(o => now(ids.get(o) ?? o)).filter(o => here.has(o));
+        if (!over.length) continue;
+        copy.properties = { ...copy.properties, over };
+      }
+      out.push(copy);
+    }
+    return out;
   },
 };
 export const sequenceCatalogue: Catalogue = catalogueOf(sequence, sequenceBlueprints, capabilities, styles);

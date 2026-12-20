@@ -14,12 +14,12 @@ import { Panel as ShapePanel } from '../freeform/Panel';
 import { createElement } from 'react';
 import { SystemTools, LoadButton, loadLens } from './HeaderItems';
 import { loadOn, toggleLoadView } from '../../store/loadView';
-import { addContainer, addNode, duplicateSelection, organise, toggleAllDetail, toggleDetail } from './actions';
-import { copy, paste } from './clipboard';
+import { addContainer, addNode, organise, toggleAllDetail, toggleDetail } from './actions';
+import { paste } from './clipboard';
 import { madeFrom } from './madeFrom';
 import { bounds } from '../../store/viewport';
 import { diagramBounds } from './geometry';
-import { partOf, primaryPart, resultsOf, selectedNodeIds, sysDoc } from './state';
+import { partOf, primaryPart, resultsOf, sysDoc } from './state';
 import { fmtMs } from '../../lib/format';
 import { useEditor } from '../../store/editor';
 import type { SystemCanvas } from '../../kinds/system/convert';
@@ -51,8 +51,7 @@ function keydown(ev: KeyboardEvent): boolean {
 /**
  * The system screen is the canvas screen (src/diagrams/freeform) on a canvas of the system kind. A component, a
  * connection and an environment are shapes: the screen selects, moves, resizes and deletes them as it does any
- * shape. What is here is what a system adds: its palette, panels, load, keys, organise, and its own copy and paste
- * (which take the connections between the components copied).
+ * shape, copy and ⌘D included. What is here is what a system adds: its palette, panels, load, keys and organise.
  */
 export const system: DiagramModule<'system'> = {
   ...shapes,
@@ -94,10 +93,8 @@ export const system: DiagramModule<'system'> = {
   },
 
   keydown,
-  // ⌘D and copy take the connections between the components chosen, which the canvas screen's do not yet
-  duplicate: () => (selectedNodeIds().length ? duplicateSelection() : shapes.duplicate?.()),
   organise,
   madeFrom,
-  copy: () => (primaryPart(sysDoc()) ? copy() : shapes.copy?.() ?? null),
-  paste: (text, at, repeat) => paste(text, at, repeat) || shapes.paste(text, at, repeat),
+  // copy and ⌘D are the canvas screen's (they take the connections between what is copied); a system file, or a selection copied before, is still read in
+  paste: (text, at, repeat) => shapes.paste(text, at, repeat) || paste(text, at, repeat),
 };
