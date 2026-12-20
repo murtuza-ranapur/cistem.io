@@ -42,6 +42,18 @@ class AppCodeTest {
         assertEquals(java.verdict().converged(), app.verdict().converged(), "converged");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = { "/parity.json", "/parity-absurd.json", "/parity-async.json", "/parity-loop.json", "/parity-partitions.json", "/parity-types.json", "/parity-unreached.json" })
+    void theAppsLayoutGivesWhatTheJavaLayoutGives(String fixture) throws Exception {
+        JsonNode file = ParityTest.fixture(fixture).path("file");
+        ObjectNode read = (ObjectNode) file.deepCopy();
+        Migrate.toCurrent(read);
+        Layout.Result java = Layout.layered(read.path("model"), read.path("layout").path("detail")), app = AppCode.organise(file);
+        assertFalse(java.positions().isEmpty(), fixture + " has components");
+        assertEquals(java.positions(), app.positions(), fixture + " places");
+        assertEquals(java.frames(), app.frames(), fixture + " frames");
+    }
+
     static void same(double java, double app, String what) {
         if (Double.isInfinite(java) || Double.isInfinite(app)) assertEquals(java, app, what); else assertEquals(java, app, 1e-6, what);
     }

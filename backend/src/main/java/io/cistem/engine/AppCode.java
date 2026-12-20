@@ -48,6 +48,16 @@ public final class AppCode {
                 v.path("lat").asDouble(), v.path("asyncLat").asDouble(), v.path("converged").asBoolean()));
     }
 
+    /** Where Organise puts a system diagram: the app's layout, on a diagram file of any version. */
+    public static Layout.Result organise(JsonNode file) {
+        JsonNode r = om.readTree(call("organise", file.toString()));
+        Map<String, Layout.Point> positions = new LinkedHashMap<>();
+        for (var en : r.path("positions").properties()) positions.put(en.getKey(), new Layout.Point(en.getValue().path("x").asInt(), en.getValue().path("y").asInt()));
+        Map<String, Layout.Frame> frames = new LinkedHashMap<>();
+        for (var en : r.path("frames").properties()) { JsonNode f = en.getValue(); frames.put(en.getKey(), new Layout.Frame(f.path("x").asInt(), f.path("y").asInt(), f.path("w").asInt(), f.path("h").asInt())); }
+        return new Layout.Result(positions, frames);
+    }
+
     /** Load the script now, so that the first call does not wait for it. */
     public static void warmUp() { app(); }
 
