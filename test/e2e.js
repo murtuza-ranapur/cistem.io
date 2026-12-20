@@ -1751,15 +1751,15 @@ abstract class Entity { protected long version; }`;
     assert(lines.join('').endsWith('/history'), 'nothing lost: ' + lines.join(''));
     // resize by its handle, then double-click to reset (palette shut, so the card has room beside the panel)
     await t.page.click('#palClose'); await t.page.click('#zfit'); await t.page.waitForTimeout(400);
-    const h = await t.page.$(`[data-node="${svc.id}"] rect.resize`); assert(h, 'handle on the selected card');
+    const h = await t.page.$('.ff-resize .h-e'); assert(h, 'handle on the selected card');
     const b = await h.boundingBox();
     await t.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await t.page.mouse.down();
     await t.page.mouse.move(b.x + 160, b.y + b.height / 2, { steps: 6 }); await t.page.mouse.up(); await t.page.waitForTimeout(200);
     const wide = (await t.node(svc.id)).width; assert(wide > 300 && wide % 8 === 0, 'wider, on the grid: ' + wide);
     const lines2 = await t.page.$$eval(`[data-node="${svc.id}"] .eprow:last-of-type text.path`, e => e.length);
     eq(lines2, 1, 'one line once wide enough');
-    const h2 = await (await t.page.$(`[data-node="${svc.id}"] rect.resize`)).boundingBox();
-    await t.page.mouse.click(h2.x + h2.width / 2, h2.y + h2.height / 2); await t.page.mouse.click(h2.x + h2.width / 2, h2.y + h2.height / 2);
+    const h2 = await (await t.page.$('.ff-resize .h-e')).boundingBox();
+    await t.page.mouse.dblclick(h2.x + h2.width / 2, h2.y + h2.height / 2);
     await t.page.waitForTimeout(200);
     eq((await t.node(svc.id)).width, undefined, 'double-click resets');
   });

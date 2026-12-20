@@ -22,7 +22,7 @@ export const participant: ShapeDefinition = {
 };
 /** One participant telling another something: a call, a reply, or a message it doesn't wait for. */
 export const message: ShapeDefinition = {
-  ...arrow, id: 'message', version: 1, name: 'Message', about: 'A call, a reply or an async message between two participants', aliases: ['call', 'reply', 'arrow'],
+  ...arrow, id: 'message', version: 1, connection: true, name: 'Message', about: 'A call, a reply or an async message between two participants', aliases: ['call', 'reply', 'arrow'],
   properties: [property('kind', 'text', 'sync')], style: { ...common, ...ends, ...run },
 };
 /** alt, opt, loop or par: a box round the messages it holds. */
@@ -58,11 +58,12 @@ export const sequence: CanvasKind<SequenceBehaviour> = {
     { name: 'Notes', definitions: ['sticky'], hidden: true },
   ],
   adapters: [
-    { of: 'participant', behaviour: { column: true } },
-    { of: 'message', behaviour: { step: true } },
-    { of: 'row-note', behaviour: { step: true } },
-    { of: 'block', behaviour: { holds: true } },
-    { of: 'branch', behaviour: { holds: true } },
+    // a sequence keeps an order, not positions: where each of these is drawn follows from it
+    { of: 'participant', behaviour: { column: true }, handling: { move: 'order', resize: 'width' } },
+    { of: 'message', behaviour: { step: true }, handling: { move: 'order' } },
+    { of: 'row-note', behaviour: { step: true }, handling: { move: 'order', resize: 'none' } },
+    { of: 'block', behaviour: { holds: true }, handling: { move: 'order', resize: 'none' } },
+    { of: 'branch', behaviour: { holds: true }, handling: { move: 'order', resize: 'none' } },
   ],
 };
 export const sequenceCatalogue: Catalogue = catalogueOf(sequence, sequenceBlueprints, capabilities, styles);

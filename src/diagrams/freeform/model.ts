@@ -7,7 +7,7 @@ import { isLine, shapeIndex, type Box as DrawnBox, type ConnectorShape, type Poi
 import { linePoints } from '../../core/geometry';
 import type { FreeDoc } from '../../domain/freeform';
 import { catalogueFor, kindOf } from '../../kinds';
-import { adapterFor, type Arranged } from '../../core/kind';
+import { adapterFor, handlingOf, type Arranged } from '../../core/kind';
 import { styles as allStyles } from '../../styles';
 import { docOf } from '../shared';
 import { renderers } from './renderers';
@@ -118,8 +118,8 @@ export const isArranged = (doc: FreeDoc, id: string): boolean => { const a = arr
 const ownByDoc = new WeakMap<FreeDoc, Set<string>>();
 /**
  * The shapes the kind's own layer draws (src/diagrams/freeform/kindView.ts): what it arranges, and what its view says
- * it draws. The screen leaves these to the layer: it does not draw them, attach plain lines to them, drop shapes into
- * them or take them in its selection box.
+ * it draws. Only the drawing is the layer's: the screen selects, moves, resizes, boxes and deletes them as it does
+ * any shape (see `kindHandled` for what is still left out).
  */
 export function kindDrawn(doc: FreeDoc): ReadonlySet<string> {
   let own = ownByDoc.get(doc);
@@ -130,6 +130,22 @@ export function kindDrawn(doc: FreeDoc): ReadonlySet<string> {
   ownByDoc.set(doc, own);
   return own;
 }
+const handledByDoc = new WeakMap<FreeDoc, Set<string>>();
+/**
+ * The shapes a press on which is still the kind's own view's to deal with: those its kind places by their order (a
+ * sequence's lifelines and steps), where a drag reorders. The screen does not move them, attach plain lines to
+ * them, drop shapes into them or take them in its selection box. This list is to become empty.
+ */
+export function kindHandled(doc: FreeDoc): ReadonlySet<string> {
+  let own = handledByDoc.get(doc);
+  if (own) return own;
+  const kind = kindOf(doc), drawn = kindDrawn(doc);
+  own = new Set(doc.shapes.filter(s => drawn.has(s.id) && handlingOf(kind, s.definition).move === 'order').map(s => s.id));
+  handledByDoc.set(doc, own);
+  return own;
+}
+/** How the open canvas's kind lets a shape be moved and resized. */
+export const handlingFor = (doc: FreeDoc, shape: Shape) => handlingOf(kindOf(doc), shape.definition);
 export const definitionOf = (shape: Shape) => catalogueNow().definitions[shape.definition];
 export const findShape = (doc: FreeDoc, id: string) => shapeIndex(doc).byId.get(id);
 
@@ -145,8 +161,8 @@ export function freeBounds(doc: FreeDoc): Box | null {
 
 /** The topmost shape under a point that a line can be attached to (not a line, and its kind allows it). */
 export function connectableAt(doc: FreeDoc, p: Point, boxes = boxesOf(doc)): Shape | undefined {
-  // a shape its kind draws (a lifeline's head, a component) is not one to draw a plain line from
-  const own = kindDrawn(doc);
+  // a shape its kind places by order (a lifeline's head) is not one to attach a plain line to, yet
+  const own = kindHandled(doc);
   for (let i = doc.shapes.length - 1; i >= 0; i--) {
     const s = doc.shapes[i], b = boxes.get(s.id);
     if (isLine(s) || !b || !definitionOf(s)?.connectable || own.has(s.id)) continue;
@@ -183,7 +199,7 @@ export function midpoint(points: Point[]): Point {
  * drag began (a frame grows to follow what is dragged inside it); `moving` can't be dropped into themselves.
  */
 export const frameAt = (doc: FreeDoc, p: Point, before = boxesOf(doc), moving: ReadonlySet<string> = new Set()) => {
-  // what its kind draws (a sequence's block, an environment) holds what the kind says, not what is dropped on it
-  const own = kindDrawn(doc);
+  // what its kind places by order (a sequence's block) holds what the kind says, not what is dropped on it
+  const own = kindHandled(doc);
   return containerAt(doc, catalogueFor(doc), before, p, own.size ? new Set([...moving, ...own]) : moving);
 };

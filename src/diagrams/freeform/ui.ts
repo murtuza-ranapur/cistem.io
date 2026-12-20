@@ -16,9 +16,14 @@ interface FreeUi {
   hold: Point | null;
   /** Something is being dragged (a shape, a handle, the view): the style toolbar steps out of the way. */
   busy: boolean;
+  /**
+   * The shapes being moved by a drag, and where each was drawn when it began. What is as big as its contents (an
+   * environment) is drawn round where they were until they are let go, so it does not chase a shape pulled out of it.
+   */
+  moving: ReadonlyMap<string, Box> | null;
 }
 
-export const useFreeUi = create<FreeUi>(() => ({ editing: null, drawing: null, hover: null, dropInto: null, marquee: null, hold: null, busy: false }));
+export const useFreeUi = create<FreeUi>(() => ({ editing: null, drawing: null, hover: null, dropInto: null, marquee: null, hold: null, busy: false, moving: null }));
 
 /** Where the pointer last was on the canvas, in canvas units: where a pasted picture goes. Not state: nothing redraws for it. */
 export const pointer: { at: Point | null } = { at: null };

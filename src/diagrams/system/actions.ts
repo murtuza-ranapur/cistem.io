@@ -6,7 +6,7 @@ import {
 import { layeredLayout } from '../../domain/layout';
 import { create } from 'zustand';
 import { animate } from '../../lib/browser';
-import { editor, select, selectOne } from '../../store/editor';
+import { select, selectOne } from '../../store/editor';
 import * as history from '../../store/history';
 import { centre } from '../../store/viewport';
 import { fitView } from '../../store/commands';
@@ -35,7 +35,7 @@ export function addNode(kind: Kind, x?: number, y?: number): Node {
   const n = { ...made, id: freshId(doc, 'n', made.id) };
   n.container = containerAt(doc, computeFrames(doc), n.x + nodeWidth(n) / 2, n.y + NODE_H / 2);
   edit(d => { d.nodes.push(n); });
-  selectOne('node', n.id);
+  selectOne('shape', n.id);
   return n;
 }
 
@@ -48,7 +48,7 @@ export function addContainer(kind: ContainerKind = 'cloud', x?: number, y?: numb
   c.parent = containerAt(doc, computeFrames(doc), x + 130, y + 70);
   const frame = { x: snap(x), y: snap(y), w: 260, h: 140 };
   edit(d => { d.containers.push(c); d.frames[c.id] = frame; });
-  selectOne('container', c.id);
+  selectOne('shape', c.id);
   return c;
 }
 
@@ -58,7 +58,7 @@ export function connect(from: string, to: string) {
   if (doc.edges.some(e => e.from === from && e.to === to)) { hint('Already connected', 1200); return; }
   const id = freshId(doc, 'e');
   edit(d => { d.edges.push({ id, from, to, calls: 1 }); });
-  selectOne('edge', id);
+  selectOne('shape', id);
 }
 
 // ---------- removing ----------
@@ -83,15 +83,6 @@ export function deleteContainer(id: string) {
     d.containers = d.containers.filter(x => x.id !== id);
   });
 }
-export function removeSelection() {
-  const s = editor().selection; if (!s) return;
-  if (s.type === 'container') deleteContainer(s.ids[0]);
-  else if (s.type === 'edge') deleteEdge(s.ids[0]);
-  else if (s.type === 'node') { const ids = selectedNodeIds(); if (!ids.length) return; deleteNodes(ids); }
-  else return;
-  select(null);
-}
-
 // ---------- duplicate, move, select ----------
 
 /** Copy the selected components (and the connections between them) 32px down-right. */
@@ -106,17 +97,8 @@ export function duplicateSelection() {
     }
     for (const e of doc.edges) if (map[e.from] && map[e.to]) d.edges.push({ ...e, id: freshId(d, 'e'), from: map[e.from], to: map[e.to] });
   });
-  select({ type: 'node', ids: Object.values(map) });
+  select({ type: 'shape', ids: Object.values(map) });
 }
-export function nudge(dx: number, dy: number) {
-  const ids = new Set(selectedNodeIds()); if (!ids.size) return;
-  edit(d => { for (const n of d.nodes) if (ids.has(n.id)) { n.x += dx; n.y += dy; } });
-}
-export function selectAll() {
-  const doc = sysDoc();
-  select(doc.nodes.length ? { type: 'node', ids: doc.nodes.map(n => n.id) } : null);
-}
-
 // ---------- detail (expanded schemas) and making room ----------
 
 const ROOM_GAP = 40;

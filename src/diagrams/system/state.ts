@@ -2,7 +2,7 @@
 import { compute, type Results } from '../../domain/engine';
 import { nextId, type Doc, type Node } from '../../domain/model';
 import { produce } from 'immer';
-import { change, editor, useEditor } from '../../store/editor';
+import { change, editor, useEditor, type Selection } from '../../store/editor';
 import { remember, sysOf, withSystem } from '../../kinds/system/merge';
 import type { SystemCanvas } from '../../kinds/system/convert';
 
@@ -43,7 +43,9 @@ export function resultsOf(doc: Doc): Results {
   return r;
 }
 function onlyMoved(a: Doc, b: Doc): boolean {
-  if (a.edges !== b.edges || a.containers !== b.containers || a.links !== b.links || a.nodes.length !== b.nodes.length) return false;
+  // the lists are made afresh each time the canvas is read; what is in them is the same object when it did not change
+  const same = <T>(x: T[], y: T[]) => x === y || (x.length === y.length && x.every((v, i) => v === y[i]));
+  if (!same(a.edges, b.edges) || !same(a.containers, b.containers) || !same(a.links, b.links) || a.nodes.length !== b.nodes.length) return false;
   return a.nodes.every((n, i) => {
     const m = b.nodes[i];
     if (n === m) return true;
@@ -55,12 +57,25 @@ function onlyMoved(a: Doc, b: Doc): boolean {
 }
 export const useResults = () => resultsOf(useSysDoc());
 
-/** The selected nodes (primary first). */
+/** What a shape on a system canvas is to the system: a component, a connection or an environment. A plain shape (text, a frame) is none of them. */
+export type Part = 'node' | 'edge' | 'container';
+const parts = new WeakMap<Doc, Map<string, Part>>();
+export function partOf(doc: Doc, id: string | null | undefined): Part | null {
+  let m = parts.get(doc);
+  if (!m) { m = new Map<string, Part>([...doc.nodes.map(n => [n.id, 'node'] as const), ...doc.edges.map(e => [e.id, 'edge'] as const), ...doc.containers.map(c => [c.id, 'container'] as const)]); parts.set(doc, m); }
+  return (id && m.get(id)) || null;
+}
+/** The first selected shape (the one the panel shows), when it is part of the system. */
+export function primaryPart(doc: Doc, s: Selection | null = editor().selection): { part: Part; id: string } | null {
+  const id = s?.type === 'shape' ? s.ids[0] : undefined, part = partOf(doc, id);
+  return id && part ? { part, id } : null;
+}
+/** The selected components (primary first). */
 export function selectedNodeIds(): string[] {
   const s = editor().selection;
-  if (s?.type !== 'node') return [];
+  if (s?.type !== 'shape') return [];
   const doc = sysDoc();
-  return s.ids.filter(id => doc.nodes.some(n => n.id === id));
+  return s.ids.filter(id => partOf(doc, id) === 'node');
 }
 const maps = new WeakMap<Doc, Map<string, Node>>();
 /** Nodes by id (built once per document version). */

@@ -48,7 +48,7 @@ export const environment: ShapeDefinition = {
   properties: [property('kind', 'text'), property('provider', 'text'), property('owner', 'text'), property('note', 'text')],
 };
 const lineOf = (id: string, name: string, about: string, properties: PropertyDefinition[]): ShapeDefinition =>
-  ({ ...arrow, id, version: 1, name, about, aliases: [], properties, style: { ...common, ...ends, ...run } });
+  ({ ...arrow, id, version: 1, connection: true, name, about, aliases: [], properties, style: { ...common, ...ends, ...run } });
 /** One component calling another. */
 export const call = lineOf('call', 'Call', 'One component calling another', []);
 /** How two environments reach each other: a peering, a VPN, the public internet. */

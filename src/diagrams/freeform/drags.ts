@@ -10,12 +10,12 @@
 import { isLine, type Box, type Point, type Surface } from '../../core/model';
 import { attachPoint, type LineEnd } from '../../core/geometry';
 import type { Drag, Press } from '../../input/intents';
-import { select } from '../../store/editor';
+import { editor, select } from '../../store/editor';
 import * as history from '../../store/history';
-import { hint } from '../../store/ui';
+import { hint, holdPanel, releasePanel } from '../../store/ui';
 import { docOf } from '../shared';
 import { apply, attachEnd, drawLine, freeEnd, groupOf, moves, movingWith, reparent, resizeTo, selectedShapes, setBends } from './actions';
-import { boxesOf, connectableAt, definitionOf, findShape, frameAt, snap, kindDrawn } from './model';
+import { boxesOf, connectableAt, definitionOf, findShape, frameAt, handlingFor, snap, kindHandled } from './model';
 import type { Handle } from './ShapeView';
 import { useFreeUi } from './ui';
 
@@ -33,8 +33,15 @@ export function moveShapes(from: Press, id: string, pickOut: boolean): Drag | nu
   // where everything was drawn when the drag began (frames are judged by it), and everything that moves along
   const before = boxesOf(doc), moving = movingWith(ids);
   let done = { x: 0, y: 0 };
+  /** What is selected, as the panel knows it: it stays shut after a drag, so it does not open over what was moved. */
+  const key = () => { const s = editor().selection; return s ? s.type + ':' + s.ids[0] : ''; };
+  // from the press: the panel waits to see whether this is a click (it opens) or a drag (it stays shut)
+  holdPanel();
   return {
-    start: () => history.begin(),                                 // the whole drag is one undo step
+    start() {
+      history.begin();                                            // the whole drag is one undo step
+      useFreeUi.setState({ moving: new Map([...moving].flatMap(m => { const b = before.get(m); return b ? [[m, b] as const] : []; })) });
+    },
     move(to) {
       // the frame it would land in, judged by where frames were before the drag
       const into = frameAt(docOf('freeform'), to.at, before, moving)?.id ?? null;
@@ -49,19 +56,27 @@ export function moveShapes(from: Press, id: string, pickOut: boolean): Drag | nu
       const top = [...moving].filter(m => { const s = findShape(now, m); return s && !isLine(s) && !(s.parent && moving.has(s.parent)); });
       const edits = reparent(top, into);
       if (edits.length) apply(...edits);
-      useFreeUi.setState({ dropInto: null });
+      useFreeUi.setState({ dropInto: null, moving: null });
       history.end();
+      releasePanel(false, key());
     },
-    click: pickOut ? () => select({ type: 'shape', ids: [id] }) : undefined,
+    click() { releasePanel(true, key()); if (pickOut) select({ type: 'shape', ids: [id] }); },
   };
 }
 
 /** Resize the shape `id` by one of its handles. With Shift, a corner keeps the shape's proportions. */
 export function resizeShape(from: Press, id: string, handle: Handle): Drag | null {
-  const start = boxesOf(docOf('freeform')).get(id); if (!start) return null;
+  const doc = docOf('freeform'), start = boxesOf(doc).get(id), shape = findShape(doc, id); if (!start || !shape) return null;
+  // what its kind says about its size: only as wide as that allows
+  const { width: limits } = handlingFor(doc, shape);
+  const within = (b: Box): Box => {
+    if (!limits) return b;
+    const width = Math.min(limits.max, Math.max(limits.min, b.width));
+    return { ...b, width, x: handle.includes('w') ? b.x + b.width - width : b.x };
+  };
   return {
     start: () => history.begin(),
-    move: to => resizeTo(id, resized(start, handle, to.at.x - from.at.x, to.at.y - from.at.y, to.shift)),
+    move: to => resizeTo(id, within(resized(start, handle, to.at.x - from.at.x, to.at.y - from.at.y, to.shift))),
     end: () => history.end(),
   };
 }
@@ -155,7 +170,7 @@ function resized(b: Box, h: Handle, dx: number, dy: number, keep: boolean): Box 
  * a box inside a frame shouldn't take the frame). A grouped shape brings its whole group.
  */
 function inBox(box: Box): string[] {
-  const doc = docOf('freeform'), boxes = boxesOf(doc), own = kindDrawn(doc), hits: string[] = [];
+  const doc = docOf('freeform'), boxes = boxesOf(doc), own = kindHandled(doc), hits: string[] = [];
   for (const s of doc.shapes) {
     const b = boxes.get(s.id); if (!b || own.has(s.id)) continue;
     const touches = b.x <= box.x + box.width && b.x + b.width >= box.x && b.y <= box.y + box.height && b.y + b.height >= box.y;

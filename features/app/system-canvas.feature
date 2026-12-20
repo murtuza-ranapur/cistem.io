@@ -51,9 +51,9 @@ Feature: A system diagram drawn on the canvas screen
       Given I add a frame from the palette
       Then the frame is drawn before the system
 
-    Scenario: A box drawn across the system takes its components, not the frame
+    Scenario: A box drawn across the system takes its components and the frame beside them
       Given I add a frame from the palette
       When I draw a box across the whole system with Shift held
       And I press Delete
       Then the saved system has the components ""
-      And the saved canvas has 1 "frame"
+      And the saved canvas has 0 "frame"

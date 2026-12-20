@@ -84,7 +84,7 @@ export function ContainerPanel({ c }: { c: Container }) {
           {!links.length && <p className="empty">No links. Calls out of here cost {CROSSING_DEFAULT_MS.siblings} ms to a sibling and {CROSSING_DEFAULT_MS.differentRoots} ms to another cloud unless a link says otherwise.</p>}
         </section>
       </div>
-      <NotesSection type="container" id={c.id} value={c.notes ?? ''} />
+      <NotesSection type="shape" id={c.id} value={c.notes ?? ''} />
     </>
   );
 }

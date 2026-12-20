@@ -24,7 +24,7 @@ export const FrameView = memo(function FrameView({ c, f, depth, selected, target
   if (owner && metaW(owner) + 16 > f.w - (32 + tw + 8 + (kind ? kw + 12 : 0))) owner = '';
   const cls = `frame k-${c.kind} fill-${c.fill ?? 'tint'} border-${c.border ?? 'dashed'}${selected ? ' sel' : ''}${target ? ' target' : ''}`;
   return (
-    <g className={cls} data-container={c.id} style={{ '--h': col.h, '--s': col.s + '%', '--depth': depth } as React.CSSProperties}>
+    <g className={cls} data-container={c.id} data-shape={c.id} style={{ '--h': col.h, '--s': col.s + '%', '--depth': depth } as React.CSSProperties}>
       <rect className="fbody" rx={12} x={f.x} y={f.y} width={f.w} height={f.h} />
       <rect className="fhead" height={FRAME_HEAD} x={f.x} y={f.y} width={f.w} rx={12} />
       <use href="#ic-container" className="ficon" width={14} height={14} x={f.x + 12} y={f.y + 8} />

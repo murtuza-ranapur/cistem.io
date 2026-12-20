@@ -94,11 +94,12 @@ export function Ports({ id, box, k }: { id: string; box: Box; k: number }) {
 /** The eight handles a selected shape is resized by. Their names are compass points: nw is the top-left corner. */
 export const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const;
 export type Handle = typeof HANDLES[number];
-export function ResizeHandles({ box, k }: { box: Box; k: number }) {
+/** `only` "width": the two on its sides, for a shape whose height is not the user's to set. */
+export function ResizeHandles({ box, k, only = 'both' }: { box: Box; k: number; only?: 'both' | 'width' }) {
   const size = 8 / k;
   return (
     <g className="ff-resize">
-      {HANDLES.map(h => {
+      {HANDLES.filter(h => only === 'both' || h === 'e' || h === 'w').map(h => {
         const x = box.x + box.width * (h.includes('w') ? 0 : h.includes('e') ? 1 : 0.5), y = box.y + box.height * (h.includes('n') ? 0 : h.includes('s') ? 1 : 0.5);
         return <rect key={h} data-resize={h} className={'h-' + h} x={x - size / 2} y={y - size / 2} width={size} height={size} />;
       })}

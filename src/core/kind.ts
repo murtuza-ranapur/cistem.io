@@ -36,7 +36,20 @@ export interface Adapter<Behaviour = unknown> {
    * It sits under the shape's own style, so what the user sets on one shape still wins.
    */
   look?(shape: Shape): Record<string, unknown>;
+  /**
+   * How a shape may be changed by hand on this kind of canvas. Without it: moved freely and resized both ways.
+   *   move "order": the kind places it by its order, so a drag changes the order, not a position.
+   *   resize "width": its height follows what it holds. "none": its size follows what is inside it.
+   * `width` are the least and most it can be made wide.
+   */
+  handling?: Handling;
 }
+export interface Handling { move?: 'free' | 'order'; resize?: 'both' | 'width' | 'none'; width?: { min: number; max: number } }
+/** How a shape of `definition` may be handled on a canvas of `kind`. */
+export const handlingOf = (kind: CanvasKind, definition: string): Required<Pick<Handling, 'move' | 'resize'>> & Pick<Handling, 'width'> => {
+  const h = adapterFor(kind, definition)?.handling;
+  return { move: h?.move ?? 'free', resize: h?.resize ?? 'both', width: h?.width };
+};
 
 /** Shapes a kind accepts, under one heading of its palette. */
 export interface Category {

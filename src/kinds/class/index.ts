@@ -21,7 +21,7 @@ export const classBox: ShapeDefinition = {
 };
 /** extends, implements, has, uses, depends on: the `type` says which, and the kind draws its ends to match. */
 export const relation: ShapeDefinition = {
-  ...arrow, id: 'relation', version: 1, name: 'Relation', about: 'How two classes relate: extends, implements, has, uses, depends on', aliases: ['extends', 'implements', 'has', 'uses', 'inherit', 'composition'],
+  ...arrow, id: 'relation', version: 1, connection: true, name: 'Relation', about: 'How two classes relate: extends, implements, has, uses, depends on', aliases: ['extends', 'implements', 'has', 'uses', 'inherit', 'composition'],
   properties: [property('type', 'text', 'assoc')], style: { ...common, ...ends, ...run },
 };
 
