@@ -14,7 +14,7 @@ import { editor, select } from '../../store/editor';
 import * as history from '../../store/history';
 import { hint, holdPanel, releasePanel } from '../../store/ui';
 import { docOf } from '../shared';
-import { apply, attachEnd, drawLine, freeEnd, groupOf, moves, movingWith, reparent, resizeTo, selectedShapes, setBends } from './actions';
+import { apply, attachEnd, drawLine, freeEnd, groupOf, isConnection, lineKind, moves, movingWith, reparent, resizeTo, selectedShapes, setBends } from './actions';
 import { boxesOf, connectableAt, definitionOf, findShape, frameAt, handlingFor, snap } from './model';
 import type { Handle } from './ShapeView';
 import { drawnLine } from './routes';
@@ -88,11 +88,13 @@ export function resizeShape(from: Press, id: string, handle: Handle): Drag | nul
 export function drawFrom(from: string, side: Surface): Drag | null {
   const box = boxesOf(docOf('freeform')).get(from); if (!box) return null;
   const start = attachPoint(box, side);
+  // a line that is nothing without its two shapes (a call, a relation, a message) is not left with a loose end
+  const joins = isConnection(lineKind(from));
   return {
     move(to) {
       const over = shapeUnder(to.at, from)?.id ?? null;
       useFreeUi.setState({ drawing: { from: start, to: to.at, over } });
-      hint(over ? 'Release to join them' : 'Release on a shape to join it, or here for a loose end');
+      hint(over ? 'Release to join them' : joins ? 'Release on a shape to join them' : 'Release on a shape to join it, or here for a loose end');
     },
     end(p) {
       useFreeUi.setState({ drawing: null });

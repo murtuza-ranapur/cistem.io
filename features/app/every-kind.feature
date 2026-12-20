@@ -111,6 +111,22 @@ Feature: What every shape on every canvas can do
       | system   |
       | sequence |
 
+  Scenario Outline: A line of the kind's own is not left with a loose end
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I click the shape "Alpha" on the canvas
+    And I drag from the dot on the right of "Alpha" to empty canvas
+    Then the saved <kind> canvas has no more lines of its own than before
+
+    Examples:
+      | kind     |
+      | class    |
+
+    @todo
+    Examples: still the kind's own dots, or none
+      | kind     |
+      | system   |
+      | sequence |
+
   Scenario Outline: It can be grouped with a plain shape
     Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
     When I click the shape "Alpha" on the canvas
