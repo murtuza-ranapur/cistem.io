@@ -1,8 +1,10 @@
 package io.cistem.engine;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.util.Map;
@@ -52,6 +54,33 @@ class AppCodeTest {
         assertFalse(java.positions().isEmpty(), fixture + " has components");
         assertEquals(java.positions(), app.positions(), fixture + " places");
         assertEquals(java.frames(), app.frames(), fixture + " frames");
+    }
+
+    /** Reading, writing and re-reading a sequence as text: the app's code against the Java reader, on every case it is pinned by. */
+    @Test
+    void theAppReadsAndWritesSequencesAsTheJavaReaderDoes() throws Exception {
+        ObjectMapper om = new ObjectMapper();
+        for (JsonNode c : ParityTest.fixture("/seq-text.json")) {
+            String text = c.path("text").asText();
+            Seq.Parsed java = Seq.parse(text, om), app = AppCode.readSequence(text);
+            assertEquals(java.model().path("participants"), app.model().path("participants"), "lifelines of: " + text);
+            assertEquals(withoutIds(java.model().path("rows")), withoutIds(app.model().path("rows")), "rows of: " + text);
+            assertEquals(java.errors(), app.errors(), "problems in: " + text);
+            assertEquals(Seq.print(java.model()), AppCode.writeSequence(app.model()), "written: " + text);
+
+            // read again over itself: rows in the same place keep the ids they had, in both
+            Seq.Parsed javaAgain = Seq.parse(text, om), appAgain = AppCode.readSequence(text);
+            Seq.keepIds(java.model(), javaAgain.model());
+            AppCode.keepFromBefore(app.model(), appAgain.model());
+            assertEquals(java.model().path("rows"), javaAgain.model().path("rows"), "Java keeps ids: " + text);
+            assertEquals(app.model().path("rows"), appAgain.model().path("rows"), "the app keeps ids: " + text);
+        }
+    }
+
+    static JsonNode withoutIds(JsonNode rows) {
+        JsonNode copy = rows.deepCopy();
+        copy.forEach(r -> ((ObjectNode) r).remove("id"));
+        return copy;
     }
 
     static void same(double java, double app, String what) {

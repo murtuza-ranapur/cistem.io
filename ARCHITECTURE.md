@@ -289,9 +289,10 @@ to one copy:
   caller at a time; a call takes a few milliseconds. The script takes a second or two to load, once, in the
   background as the server starts (`AppCodeWarmUp`).
 
-So far `evaluate` (`AppCode.compute`) and `auto_organise` (`AppCode.organise`) go this way. The Java engine and
-layout are still there and `AppCodeTest` checks each pair against the other on every engine fixture; the Java
-sequence reader and canvas converters are still what the server uses. To move one over: add a function to `src/server/index.ts`, call it from `AppCode`, check it
+So far `evaluate` (`AppCode.compute`), `auto_organise` (`AppCode.organise`) and the sequence tools' text
+(`AppCode.readSequence`, `writeSequence`, `keepFromBefore`) go this way. The Java engine, layout and sequence reader
+are still there and `AppCodeTest` checks each pair against the other on every fixture; the Java canvas converters
+are still what the server uses. To move one over: add a function to `src/server/index.ts`, call it from `AppCode`, check it
 against the Java one in a test, then delete the Java one.
 
 ### Arrange: a kind can say where its shapes are drawn
