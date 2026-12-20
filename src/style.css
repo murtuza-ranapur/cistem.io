@@ -93,7 +93,6 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 .zoom{position:absolute;right:14px;bottom:14px;display:flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:2px;box-shadow:var(--shadow)}
 .zoom button{width:28px;height:28px;padding:0;border:none;background:transparent;font-size:15px}
 .zoom span{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:40px;text-align:center}
-#renameBox{position:absolute;padding:3px 6px;border:1px solid var(--sel);border-radius:5px;background:var(--panel);font-weight:600;font-size:13px;box-shadow:var(--shadow);z-index:3}
 
 /* ---- canvas elements ---- */
 .node{cursor:grab;transition:opacity var(--t) var(--ease)}

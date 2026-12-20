@@ -1,10 +1,11 @@
 /** The free-form canvas: every shape drawn from the core model, lines and their handles, the empty state, typing a label in place. */
-import { useEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { isLine, type Shape } from '../../core/model';
 import { useEditor, isSelected } from '../../store/editor';
 import { Surface } from '../../ui/Surface';
 import { docOf, InlineEdit, useDoc } from '../shared';
-import { addPictures, addShape, label, stopLabel } from './actions';
+import { addPictures, addShape, setText, stopLabel } from './actions';
+import { placeOn, textMark, type TextMark, type TextPlace } from './textMarks';
 import { picturesIn } from './pictures';
 import { pointer } from './ui';
 import { toWorld } from '../../store/viewport';
@@ -102,19 +103,34 @@ export function Canvas() {
   );
 }
 
-/** The text box over a shape, or over the middle of a line, while its label is typed. */
+/**
+ * The text box, while one of a shape's texts is typed: on the text where it is drawn (the element marked
+ * `data-text`, measured), else over the middle of the shape, or of a line.
+ */
 function LabelEditor() {
-  const id = useFreeUi(s => s.editing);
+  const id = useFreeUi(s => s.editing), text = useFreeUi(s => s.editingText);
   const d = useDoc('freeform');
   const view = useEditor(s => s.view);
   const shape = id ? findShape(d, id) : undefined;
-  if (!shape) return null;
-  let at;
-  if (isLine(shape)) { const l = drawnLine(d, shape), m = routeMiddle(l.points, l.run); at = { x: m.x, y: m.y, w: 140 }; }
-  else { const b = boxesOf(d).get(shape.id); if (!b) return null; at = { x: b.x + b.width / 2, y: b.y + b.height / 2, w: Math.max(140, (b.width - 16) * view.k) }; }
-  return <InlineEdit key={shape.id} id="ffEdit" value={shape.label ?? ''} allowEmpty multiline ariaLabel="Label"
-    style={{ left: at.x * view.k + view.x - at.w / 2, top: at.y * view.k + view.y - 14, width: at.w, textAlign: 'center' }}
-    onCommit={v => { stopLabel(); label(shape.id, v); }} onCancel={stopLabel} />;
+  const [at, setAt] = useState<{ place: TextPlace; mark?: TextMark } | null>(null);
+  // measured once the drawing is on the page, and again when it moves under the box (zoom, pan, an edit)
+  useLayoutEffect(() => {
+    if (!shape) { setAt(null); return; }
+    const mark = textMark(shape.id, text), stage = document.getElementById('ffSvg')?.parentElement?.getBoundingClientRect();
+    const on = mark && stage ? placeOn(mark, stage) : null;
+    if (on) { setAt({ place: on, mark }); return; }
+    let m;
+    if (isLine(shape)) { const l = drawnLine(d, shape), p = routeMiddle(l.points, l.run); m = { x: p.x, y: p.y, w: 140 }; }
+    else { const b = boxesOf(d).get(shape.id); if (!b) { setAt(null); return; } m = { x: b.x + b.width / 2, y: b.y + b.height / 2, w: Math.max(140, (b.width - 16) * view.k) }; }
+    setAt({ place: { left: m.x * view.k + view.x - m.w / 2, top: m.y * view.k + view.y - 14, width: m.w, align: 'center' }, mark });
+  }, [shape, text, d, view.k, view.x, view.y]);
+  if (!shape || !at) return null;
+  const value = text === 'label' ? shape.label ?? '' : String(shape.properties?.[text] ?? '');
+  // a shape with no marked text is a plain one: its label may be cleared, and may run over several lines
+  const { place, mark } = at;
+  return <InlineEdit key={shape.id + ':' + text} id="ffEdit" value={value} allowEmpty={!mark?.required} multiline={mark ? mark.lines : true} list={mark?.list} ariaLabel="Label"
+    style={{ left: place.left, top: place.top, width: place.width, textAlign: place.align, ...(place.fontSize && { fontSize: place.fontSize, lineHeight: 1.3, fontWeight: place.fontWeight }) }}
+    onCommit={v => { stopLabel(); setText(shape.id, text, v); }} onCancel={stopLabel} />;
 }
 
 /**

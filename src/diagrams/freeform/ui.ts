@@ -5,6 +5,8 @@ import type { Box, Point } from '../../core/model';
 interface FreeUi {
   /** The shape (or line) whose label is being typed. */
   editing: string | null;
+  /** Which of that shape's texts: "label", or the name of one of its properties. */
+  editingText: string;
   /** A line being dragged out of a shape's dot: where it starts, where the pointer is, and the shape it would join. */
   drawing: { from: Point; to: Point; over: string | null } | null;
   /** The shape under the pointer, whose dots are shown. */
@@ -23,7 +25,7 @@ interface FreeUi {
   moving: ReadonlyMap<string, Box> | null;
 }
 
-export const useFreeUi = create<FreeUi>(() => ({ editing: null, drawing: null, hover: null, dropInto: null, marquee: null, hold: null, busy: false, moving: null }));
+export const useFreeUi = create<FreeUi>(() => ({ editing: null, editingText: 'label', drawing: null, hover: null, dropInto: null, marquee: null, hold: null, busy: false, moving: null }));
 
 /** Where the pointer last was on the canvas, in canvas units: where a pasted picture goes. Not state: nothing redraws for it. */
 export const pointer: { at: Point | null } = { at: null };

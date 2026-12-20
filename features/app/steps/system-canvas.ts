@@ -23,7 +23,7 @@ When('I drag from the right dot of {string} to {string}', async function (this: 
 When('I double-click the component {string} and type {string}', async function (this: AppWorld, name: string, text: string) {
   const b = await card(this, name);
   await this.page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2);
-  await this.page.waitForSelector('#renameBox'); await this.page.fill('#renameBox', text); await this.page.keyboard.press('Enter'); await this.settle();
+  await this.page.waitForSelector('#ffEdit'); await this.page.fill('#ffEdit', text); await this.page.keyboard.press('Enter'); await this.settle();
 });
 When('I draw a box across the whole system with Shift held', async function (this: AppWorld) {
   const b = (await this.page.locator('#sysLayer #nodes').boundingBox())!;

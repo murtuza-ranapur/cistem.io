@@ -42,7 +42,8 @@ function draw(shape: Shape, box: Box) {
       {/* the bar follows the box's round top corners (radius 8), one pixel inside its border */}
       <path className="cl-bar" d={`M${x + 1} ${y + 5}a6 6 0 0 1 6 -5h${w - 14}a6 6 0 0 1 6 5z`} />
       {stereo && <text className="cl-stereo" x={x + w / 2} y={y + 19} textAnchor="middle">{stereo}</text>}
-      <text className={'cl-name' + (c.kind === 'abstract' ? ' abstract' : '')} x={x + w / 2} y={nameY} textAnchor="middle">{c.name}</text>
+      {/* marked: the canvas screen's text box opens on the name, where it is drawn */}
+      <text className={'cl-name' + (c.kind === 'abstract' ? ' abstract' : '')} data-text="label" data-text-required x={x + w / 2} y={nameY} textAnchor="middle">{c.name}</text>
       <line className="cl-div" x1={x} x2={x + w} y1={fieldsY} y2={fieldsY} />
       {c.fields.map((f, i) => <MemberRow key={'f' + i} m={f} constant={c.kind === 'enum'} x={x + 10} y={fieldsY + 15 + i * CLS.row} owner={c.name} />)}
       {showMethods && <>

@@ -5,7 +5,6 @@ import { sysToFile, systemCanvas } from '../../domain/document';
 import { sysOf } from '../../kinds/system/merge';
 import { hasMod } from '../../lib/browser';
 import type { DiagramModule } from '../types';
-import { requestRename } from './Canvas';
 import { freeform } from '../freeform';
 import './view';
 import { usePalette, RAIL_ORDER } from './Rail';
@@ -40,8 +39,6 @@ function keydown(ev: KeyboardEvent): boolean {
     if (key === 'e') { addContainer(); return true; }
     const component = oneComponent();
     if (ev.key === ' ') { if (ev.shiftKey) toggleAllDetail(); else if (component) toggleDetail(component); return true; }
-    // a component is renamed in its card
-    if (ev.key === 'Enter' && component) { requestRename(component); return true; }
     // quick-add: 1–9 in rail order
     if (/^[1-9]$/.test(ev.key)) { const k = RAIL_ORDER()[+ev.key - 1]; if (k) addNode(k); return true; }
   }

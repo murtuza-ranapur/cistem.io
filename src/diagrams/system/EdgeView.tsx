@@ -88,7 +88,11 @@ export const EdgeLabel = memo(function EdgeLabel({ id, lines, x, y, selected, hi
       style={colour ? { '--ec': colour } as React.CSSProperties : undefined}>
       {b.chipH > 0 && <>
         <rect className={'lbl' + (colour ? ' tinted' : '')} x={x - b.chipW / 2} y={top} width={b.chipW} height={b.chipH} />
-        {rows.map(([cls, text, k], i) => <text key={k ?? cls} className={cls} textAnchor="middle" x={x} y={top + 13 + i * ROW}>{text}</text>)}
+        {/* the label's own rows are marked together: the canvas screen's text box opens on them */}
+        <g data-text="label" data-text-lines textAnchor="middle">
+          {rows.map(([cls, text, k], i) => cls === 't-label' ? <text key={k} className={cls} textAnchor="middle" x={x} y={top + 13 + i * ROW}>{text}</text> : null)}
+        </g>
+        {rows.map(([cls, text, k], i) => cls === 't-label' ? null : <text key={k ?? cls} className={cls} textAnchor="middle" x={x} y={top + 13 + i * ROW}>{text}</text>)}
       </>}
       {b.notesH > 0 && <g className="enote">
         <rect x={x - b.notesW / 2} y={notesTop} width={b.notesW} height={b.notesH} rx={5} />

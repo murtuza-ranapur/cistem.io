@@ -28,7 +28,7 @@ export const FrameView = memo(function FrameView({ c, f, depth, selected, target
       <rect className="fbody" rx={12} x={f.x} y={f.y} width={f.w} height={f.h} />
       <rect className="fhead" height={FRAME_HEAD} x={f.x} y={f.y} width={f.w} rx={12} />
       <use href="#ic-container" className="ficon" width={14} height={14} x={f.x + 12} y={f.y + 8} />
-      <text className="ftitle" x={f.x + 32} y={f.y + 20}>{title}</text>
+      <text className="ftitle" data-text="label" x={f.x + 32} y={f.y + 20}>{title}</text>
       <text className="fkind" x={f.x + 32 + tw + 8} y={f.y + 20}>{kind}</text>
       <text className="fmeta" textAnchor="end" x={f.x + f.w - 12} y={f.y + 20}>{owner}</text>
     </g>
