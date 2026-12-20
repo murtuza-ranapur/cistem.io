@@ -20,6 +20,7 @@ export class AppWorld extends World {
   /** Where a shape was before the last drag, so "has moved by" has something to compare with. */
   was: { x: number; y: number } | null = null;
   widths: Record<string, number> = {};
+  idsBefore: string[] = [];
 
   shape(label: string): Locator { return this.page.locator('[data-shape]').filter({ has: this.page.getByText(label, { exact: true }) }); }
   async box(label: string) { const b = await this.shape(label).locator('.ff-body').boundingBox(); assert.ok(b, `no shape labelled "${label}"`); return b; }

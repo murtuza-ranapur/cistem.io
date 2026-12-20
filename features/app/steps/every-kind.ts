@@ -32,6 +32,21 @@ const CANVAS: Record<string, () => any> = {
   },
 };
 
+/** The same canvases with a line of the kind's own from Alpha to Beta (in a sequence there is one already: the message). */
+const line = (definition: string, more: object = {}) => ({ id: 'l', definition, location: { x: 0, y: 0 }, size: { width: 0, height: 0 }, start: { shape: 'a' }, end: { shape: 'b' }, bends: [], ...more });
+const JOINED: Record<string, () => any> = {
+  freeform: () => { const c = CANVAS.freeform(); return { ...c, shapes: [...c.shapes, line('arrow')] }; },
+  class: () => { const c = CANVAS.class(); return { ...c, shapes: [...c.shapes, line('relation', { properties: { type: 'assoc' } })] }; },
+  system: () => {
+    const a = { ...makeNode('service', 0, 0, { name: 'Alpha' }), id: 'a' }, b = { ...makeNode('service', 320, 0, { name: 'Beta' }), id: 'b' };
+    const made = systemCanvas({ nodes: [a, b], edges: [{ id: 'l', from: 'a', to: 'b', calls: 1 }], containers: [], links: [], frames: {}, detail: {} } as any, 'c');
+    return { ...made, shapes: [...made.shapes, text] };
+  },
+  sequence: () => CANVAS.sequence(),
+};
+/** The definition of the line each kind joins its own shapes with. */
+const LINE: Record<string, string> = { freeform: 'arrow', class: 'relation', system: 'call', sequence: 'message' };
+
 const el = (w: AppWorld, label: string) => w.page.locator(`[data-shape="${ID[label]}"]`).first();
 async function boxOf(w: AppWorld, label: string) { const b = await el(w, label).boundingBox(); assert.ok(b, `"${label}" is not on the canvas as a shape`); return b; }
 const middle = async (w: AppWorld, label: string) => { const b = await boxOf(w, label); return { x: b.x + b.width / 2, y: b.y + Math.min(b.height / 2, 24) }; };
@@ -60,6 +75,46 @@ When('I drag the shape {string} on the canvas by {int}, {int}', async function (
   const b = await boxOf(this, label), m = await middle(this, label); this.was = { x: b.x, y: b.y };
   await drag(this, m, { x: m.x + dx, y: m.y + dy });
 });
+async function open(w: AppWorld, kind: string, model: any) {
+  await w.page.goto(w.base + '/app'); await w.page.waitForSelector('#app');
+  const file = { version: 4, kind, meta: { title: 'Every kind' }, layout: {}, model };
+  await w.openIo(); await w.page.fill('#json', JSON.stringify(file)); await w.page.click('#loadJson');
+  await w.page.waitForSelector('#ffSvg');
+  await w.fit(); await w.settle();
+  w.widths = {};
+}
+Given('a {word} canvas where {string} and {string} are joined by a line', async function (this: AppWorld, kind: string, _a: string, _b: string) { await open(this, kind, JOINED[kind]()); });
+
+/** ⌘C then ⌘V, as the browser's own copy and paste events (a test browser has no clipboard to ask). */
+When('I copy and paste', async function (this: AppWorld) {
+  await this.page.mouse.move(2, 2);   // off the canvas: the copies land beside the originals
+  const text = await this.page.evaluate(() => {
+    const out = new DataTransfer();
+    document.dispatchEvent(new ClipboardEvent('copy', { clipboardData: out, bubbles: true, cancelable: true }));
+    const text = out.getData('text/plain'), back = new DataTransfer();
+    back.setData('text/plain', text);
+    document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: back, bubbles: true, cancelable: true }));
+    return text;
+  });
+  assert.ok(text.includes('cistem/shapes'), 'what is copied is the shapes, in the same form on every canvas: ' + text.slice(0, 120));
+  await this.settle();
+});
+Then('one undo takes the copy away', async function (this: AppWorld) {
+  const before = (await shapes(this)).length;
+  await this.page.keyboard.press('ControlOrMeta+z'); await this.settle();
+  assert.ok((await shapes(this)).length < before, 'the paste is one step');
+  assert.deepEqual((await shapes(this)).map(s => s.id).sort(), this.idsBefore, 'the canvas has what it had');
+});
+When('I note what is on the canvas', async function (this: AppWorld) { this.idsBefore = (await shapes(this)).map(s => s.id).sort(); });
+Then('the saved {word} canvas has a second line, joining the copies', async function (this: AppWorld, kind: string) {
+  const all = await shapes(this), lines = all.filter(s => s.definition === LINE[kind]);
+  assert.equal(lines.length, 2, `two ${LINE[kind]} lines (${all.map(s => s.definition + ':' + s.id).join(', ')})`);
+  const copy = lines.find(l => l.id !== (kind === 'sequence' ? 'r1' : 'l'));
+  assert.ok(copy.start?.shape && copy.end?.shape, 'attached at both ends');
+  assert.ok(!['a', 'b'].includes(copy.start.shape) && !['a', 'b'].includes(copy.end.shape), `joins the copies, not the originals (${copy.start.shape} → ${copy.end.shape})`);
+  assert.notEqual(copy.start.shape, copy.end.shape);
+});
+
 When('I draw a selection box round everything on the canvas', async function (this: AppWorld) {
   const all = await Promise.all(Object.keys(ID).map(l => boxOf(this, l)));
   // from empty canvas above and left of everything (a sequence's heads sit near the top: stay on the canvas)

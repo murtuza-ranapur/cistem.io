@@ -20,6 +20,11 @@ export class CoreWorld extends World {
   /** Kinds of canvas a scenario made up, by id. A canvas of one of them is checked against that kind's catalogue. */
   kinds: Record<string, CanvasKind> = {};
 
+  /** Copying: what was copied, the kinds this canvas does not take, and how many copies the last paste left out. */
+  clip: Shape[] = [];
+  untaken = new Set<string>();
+  left = 0;
+
   get catalogue(): Catalogue {
     const kind = this.kinds[this.editor.current.kind];
     const definitions = kind ? catalogueOf(kind, this.definitions, capabilities).definitions : this.definitions;

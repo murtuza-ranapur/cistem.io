@@ -7,7 +7,7 @@
  * don't fit its command's schema is refused before anything happens.
  */
 import * as z from 'zod';
-import type { Canvas, Connection, Point, Size } from './model';
+import type { Canvas, Connection, Point, Shape, Size } from './model';
 import type { LineEnd } from './geometry';
 import { commands } from './commands';
 import { Refused, type Edit, type LineEndValue } from './commands/command';
@@ -31,6 +31,8 @@ export function commandSchemas(): Record<string, { does: string; about: string; 
 
 // The edits, as plain records. The UI and tests build edits with these instead of spelling the records out.
 export const add = (shapeId: string, definition: string, location: Point, more: { size?: Size; label?: string; parent?: string; properties?: Record<string, unknown> } = {}): Edit => ({ command: 'add', shapeId, values: { definition, location, ...more } });
+/** Put copied shapes on the canvas, whole: on top, or after the shape `after` (and what is inside it) in the list. */
+export const insert = (shapes: Shape[], after?: string): Edit => ({ command: 'insert', values: { shapes, ...(after !== undefined && { after }) } });
 /** Move a shape, with its group and what is inside it; `alone` leaves the rest of its group where it is. */
 export const move = (shapeId: string, dx: number, dy: number, alone = false): Edit => ({ command: 'move', shapeId, values: alone ? { dx, dy, alone } : { dx, dy } });
 export const resize = (shapeId: string, width: number, height: number, at?: Point): Edit => ({ command: 'resize', shapeId, values: { width, height, ...(at && { x: at.x, y: at.y }) } });

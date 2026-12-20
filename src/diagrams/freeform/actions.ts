@@ -4,17 +4,18 @@
  * refuses changes nothing and tells the user why.
  */
 import { changeAll, openEditor } from '../../core/editor';
-import { add, attach, bend, connect, free, setCanvasStyle, setStyle, group as groupEdit, move, putInside, remove as removeEdit, reorder, resize, setLabel, takeOut, ungroup as ungroupEdit, Refused, type Edit, type Layer } from '../../core/edits';
+import { add, attach, bend, insert, connect, free, setCanvasStyle, setStyle, group as groupEdit, move, putInside, remove as removeEdit, reorder, resize, setLabel, takeOut, ungroup as ungroupEdit, Refused, type Edit, type Layer } from '../../core/edits';
 import type { LineEnd } from '../../core/geometry';
 import { styleFields } from '../../core/style';
 import { childrenOf, insideOf, isLine, movesWith, newSize, type Box, type Point as CorePoint, type Shape } from '../../core/model';
 import type { FreeDoc } from '../../domain/freeform';
 import { catalogueFor, kindOf } from '../../kinds';
-import { offered } from '../../core/kind';
+import { handlingOf, offered } from '../../core/kind';
+import { CLIP, copied, copies, type Clip } from '../../core/clipboard';
 import { styles as allStyles } from '../../styles';
 import { change, editor, select, selectedIds, selectOne } from '../../store/editor';
 import * as history from '../../store/history';
-import { centre, type Point } from '../../store/viewport';
+import { centre, pointerWorld, type Point } from '../../store/viewport';
 import { hint } from '../../store/ui';
 import { docOf } from '../shared';
 import { boxesOf, definitionOf, findShape, frameAt, snap } from './model';
@@ -212,27 +213,55 @@ export function selectAll() {
 }
 
 // ---------- copying ----------
-const CLIP = 'cistem/shapes';
-type Copied = Pick<Shape, 'definition' | 'location' | 'size' | 'label' | 'properties'>;
-/** The selected shapes as text. Lines and what a shape is inside are left out for now. */
+/**
+ * The selected shapes as text: a piece of this canvas, in the form it is saved in. What is inside a chosen
+ * container comes with it, and so does every line between two of the shapes copied (src/core/clipboard.ts).
+ */
 export function copy(): string | null {
-  const shapes = doc().shapes.filter(s => selectedShapes().includes(s.id) && !isLine(s));
+  const shapes = copied(doc(), selectedShapes());
   if (!shapes.length) return null;
-  return JSON.stringify({ [CLIP]: shapes.map(({ definition, location, size, label, properties }): Copied => ({ definition, location, size, ...(label !== undefined && { label }), ...(properties && { properties }) })) });
+  const clip: Clip = { [CLIP]: 2, kind: doc().kind, shapes };
+  return JSON.stringify(clip);
 }
-/** Paste copied shapes: at `at` (their top-left corner), or a little down and right of where they were. */
-export function paste(text: string, at: Point | null, repeat: number): boolean {
-  let copied: Copied[];
-  try { copied = JSON.parse(text)?.[CLIP]; } catch { return false; }
-  if (!Array.isArray(copied) || !copied.length) return false;
-  const left = Math.min(...copied.map(s => s.location.x)), top = Math.min(...copied.map(s => s.location.y));
-  const dx = at ? snap(at.x) - left : 24 * repeat, dy = at ? snap(at.y) - top : 24 * repeat;
-  const ids = copied.map(newId);
-  const ok = apply(...copied.map((s, i) => add(ids[i], s.definition, { x: s.location.x + dx, y: s.location.y + dy }, { size: s.size, ...(s.label !== undefined && { label: s.label }), ...(s.properties && { properties: s.properties }) })));
-  if (ok) select({ type: 'shape', ids });
-  return ok;
+/** The shapes in copied text, or null when the text is not shapes copied from a canvas. */
+function shapesIn(text: string): Shape[] | null {
+  let read: unknown;
+  try { read = JSON.parse(text); } catch { return null; }
+  const clip = read as { [CLIP]?: unknown; shapes?: unknown } | null;
+  // as copied before lines and contents came along: a list of shapes without ids
+  if (Array.isArray(clip?.[CLIP])) return (clip[CLIP] as Omit<Shape, 'id'>[]).map((s, i) => ({ ...s, id: 'copied-' + i }) as Shape);
+  return clip?.[CLIP] === 2 && Array.isArray(clip.shapes) ? clip.shapes as Shape[] : null;
 }
-export function duplicate() { const text = copy(); if (text) paste(text, null, 1); }
+/**
+ * Paste copied shapes: at `at` (their top-left corner), else at the pointer when it is over the canvas, else a
+ * little down and right of where they were (`beside`: always that). At a point they go inside the frame there.
+ * On a canvas whose kind keeps an order (a sequence), where they go in that order: after what is selected,
+ * inside what it is inside.
+ */
+export function paste(text: string, at: Point | null, repeat: number, beside = false): boolean {
+  const from = shapesIn(text);
+  if (!from?.length) return false;
+  if (!beside) at ??= pointerWorld();
+  const canvas = doc(), kind = kindOf(canvas), placed = from.filter(s => !isLine(s));
+  const left = Math.min(...placed.map(s => s.location.x)), top = Math.min(...placed.map(s => s.location.y));
+  const by = !placed.length ? { x: 0, y: 0 } : at ? { x: snap(at.x) - left, y: snap(at.y) - top } : { x: 24 * repeat, y: 24 * repeat };
+  // where in an order they land: after the first selected shape the kind places by its order
+  const after = selectedShapes().map(id => findShape(canvas, id)).find(s => s && handlingOf(kind, s.definition).move === 'order');
+  const ordered = from.some(s => handlingOf(kind, s.definition).move === 'order');
+  const inside = ordered ? { inside: after?.parent ?? null } : at && placed.length ? { inside: frameAt(canvas, at)?.id ?? null } : {};
+  const made = copies(canvas, from, { newId, by, definitions: catalogueFor(canvas).definitions, ...inside });
+  if (made.left) hint(made.shapes.length ? `${made.left} of them cannot go on this kind of diagram` : 'These cannot go on this kind of diagram', 2600);
+  if (!made.shapes.length) return true;
+  const shapes = kind.onPaste?.(canvas, made.shapes, made.ids) ?? made.shapes;
+  if (!shapes.length) return true;
+  const ok = apply(insert(shapes, ordered ? after?.id : undefined));
+  // the copies end up selected: the shapes (and, in an order, its lines too: a message is a step in it)
+  const picked = shapes.filter(s => !isLine(s) || handlingOf(kind, s.definition).move === 'order');
+  if (ok) select({ type: 'shape', ids: (picked.length ? picked : shapes).map(s => s.id) });
+  return true;
+}
+/** ⌘D: a copy of what is selected, beside it (in an order: right after it). */
+export function duplicate() { const text = copy(); if (text) paste(text, null, 1, true); }
 
 // ---------- style ----------
 /**

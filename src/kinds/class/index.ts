@@ -69,5 +69,16 @@ export const classes: CanvasKind<ClassBehaviour> = {
     { of: 'relation', behaviour: { relates: true }, look: shape => LOOK[String(shape.properties?.type ?? 'assoc')] ?? LOOK.assoc },
   ],
   rules: [names],
+  onPaste(canvas, shapes) {
+    const taken = new Set(canvas.shapes.filter(s => s.definition === 'class-box').map(s => s.label ?? ''));
+    return shapes.map(s => {
+      if (s.definition !== 'class-box' || !taken.has(s.label ?? '')) { if (s.definition === 'class-box') taken.add(s.label ?? ''); return s; }
+      // OrderCopy, OrderCopy2…
+      let name = s.label + 'Copy';
+      for (let i = 2; taken.has(name); i++) name = s.label + 'Copy' + i;
+      taken.add(name);
+      return { ...s, label: name };
+    });
+  },
 };
 export const classCatalogue: Catalogue = catalogueOf(classes, classBlueprints, capabilities, styles);

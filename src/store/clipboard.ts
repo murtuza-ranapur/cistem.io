@@ -1,8 +1,8 @@
 /**
  * Copy, cut and paste for every kind of diagram (⌘C / ⌘X / ⌘V and the right-click menu).
  *
- * The open diagram turns its selection into readable text (JSON for systems, the text format for sequence
- * and class diagrams). That goes to the system clipboard and is also kept here (localStorage), so the
+ * The open diagram turns its selection into readable text: the selected shapes as JSON, the same on every kind
+ * (a sequence and classes can also be copied as their text, with T). That goes to the system clipboard and is also kept here (localStorage), so the
  * right-click Paste works without clipboard permission and across tabs and windows.
  */
 import { isTyping, storage } from '../lib/browser';
@@ -11,6 +11,7 @@ import { copySelection, pasteInto, removeSelection } from './commands';
 import { isNotesClip } from '../notes/actions';
 import * as history from './history';
 import { hint } from './ui';
+import { CLIP } from '../core/clipboard';
 import type { Point } from './viewport';
 import type { DiagramKind } from '../domain/document';
 
@@ -32,6 +33,11 @@ export function copy(): string | null {
   navigator.clipboard?.writeText(text).catch(() => {});
   return text;
 }
+/** Put text on the clipboard as it is: what a kind offers as "copy as text" (a sequence or classes as code). */
+export function copyAsText(text: string) {
+  navigator.clipboard?.writeText(text).catch(() => {});
+  hint('Copied as text', 1400);
+}
 export function cut(): boolean {
   const text = copy(); if (!text) return false;
   repeat = -1;   // the first paste lands where it was cut from
@@ -45,8 +51,8 @@ export function paste(text = kept()?.text ?? '', at: Point | null = null): boole
   repeat++;
   return history.transaction(() => pasteInto(text, at, repeat));
 }
-/** Notes paste into any kind of diagram; other copies only into the kind they came from. */
-export const canPaste = () => { const k = kept(); return !!k && (k.kind === editor().open.kind || isNotesClip(k.text)); };
+/** Shapes and notes paste into any kind of diagram (a kind takes the shapes it has); a kind's own text only into that kind. */
+export const canPaste = () => { const k = kept(); return !!k && (k.kind === editor().open.kind || isNotesClip(k.text) || k.text.includes(`"${CLIP}"`)); };
 export const canCopy = () => copySelection() !== null;
 
 /** The browser's own copy / cut / paste events (fired by the shortcuts). */

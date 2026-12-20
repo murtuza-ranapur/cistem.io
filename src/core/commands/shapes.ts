@@ -74,6 +74,29 @@ export const setParent = command({
   },
 });
 
+/**
+ * Put whole shapes on the canvas: copies being pasted. They are given complete (see `copies` in ../clipboard.ts),
+ * so nothing here decides what a copy is like. `after`: where in the list they go, when the list is an order
+ * that means something (a sequence's steps); without it, on top.
+ */
+export const insert = command({
+  name: 'insert', about: 'nothing', does: 'put copied shapes on the canvas',
+  values: z.object({ shapes: z.array(z.looseObject({ id: z.string(), definition: z.string() })), after: z.string().optional() }),
+  apply(canvas, { shapes, after }) {
+    const taken = new Set(canvas.shapes.map(s => s.id));
+    for (const s of shapes) { if (taken.has(s.id)) throw new Refused(`there is already a shape called "${s.id}"`); taken.add(s.id); }
+    const made = shapes.map(s => structuredClone(s) as unknown as Shape);
+    if (after === undefined) { canvas.shapes.push(...made); return; }
+    // after `after` and everything inside it
+    const at = canvas.shapes.findIndex(s => s.id === after);
+    if (at < 0) throw new Refused(`there is no shape called "${after}"`);
+    const inside = new Set(insideOf(canvas, after).map(s => s.id));
+    let last = at;
+    canvas.shapes.forEach((s, i) => { if (inside.has(s.id)) last = Math.max(last, i); });
+    canvas.shapes.splice(last + 1, 0, ...made);
+  },
+});
+
 export const layers = ['front', 'back', 'forward', 'backward'] as const;
 export type Layer = typeof layers[number];
 

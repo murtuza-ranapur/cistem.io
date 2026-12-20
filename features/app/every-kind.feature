@@ -65,6 +65,35 @@ Feature: What every shape on every canvas can do
       | system   |
       | sequence |
 
+  Scenario Outline: Copied and pasted, there is another one
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    And I note what is on the canvas
+    When I click the shape "Alpha" on the canvas
+    And I copy and paste
+    Then the saved canvas has one more shape like "Alpha"
+    And one undo takes the copy away
+
+    Examples:
+      | kind     |
+      | freeform |
+      | class    |
+      | system   |
+      | sequence |
+
+  Scenario Outline: Two joined shapes are copied with the line between them
+    Given a <kind> canvas where "Alpha" and "Beta" are joined by a line
+    When I draw a selection box round everything on the canvas
+    And I copy and paste
+    Then the saved <kind> canvas has a second line, joining the copies
+
+    Examples:
+      | kind     |
+      | freeform |
+      | class    |
+      | system   |
+      | sequence |
+
+
   Scenario Outline: It can be grouped with a plain shape
     Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
     When I click the shape "Alpha" on the canvas

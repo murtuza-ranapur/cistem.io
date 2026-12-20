@@ -1,4 +1,5 @@
 /** The sequence's details panel: the selected message, note, block or lifeline (or the diagram), and the Code tab. */
+import { copyAsText } from '../../store/clipboard';
 import { BLOCK_KINDS, balanced, blockEnd, keepIds, parseSeq, printSeq, timing, type BlockKind, type MsgStyle, type Participant, type Row, type SeqDoc } from '../../domain/seq';
 import { TYPES, typeDef } from '../../domain/model';
 import { fmtMs } from '../../lib/format';
@@ -333,6 +334,7 @@ function CodeTab({ d }: { d: SeqDoc }) {
           ? <><span className="bad">●</span> {errors} problem{errors === 1 ? '' : 's'} — the drawing keeps the last valid version</>
           : <><span className="good">●</span> {d.participants.length} lifeline{d.participants.length === 1 ? '' : 's'} · {d.rows.filter(r => r.t === 'msg').length} messages</>}
       </p>
+      <p className="sq-copy"><button type="button" className="small" data-sq="copy-text" title="Copy as text (T)" onClick={() => copyAsText(printSeq(seqDoc()))}>Copy as text</button></p>
       <p className="sq-help">Code and drawing are the same thing: edit either. <code>-&gt;</code> call, <code>--&gt;</code> reply, <code>-&gt;&gt;</code> async, <code>note over a: …</code>, <code>alt</code> / <code>else</code> / <code>end</code> (also <code>opt</code>, <code>loop</code>, <code>par</code>). Paste Mermaid or PlantUML to convert it.</p>
     </div>
   );

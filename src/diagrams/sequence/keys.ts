@@ -1,11 +1,16 @@
-/** Sequence keys: Enter edits, ↑/↓ move rows, ←/→ move lifelines, P C A R N L pick tools. */
+/** Sequence keys: Enter edits, ↑/↓ move rows, ←/→ move lifelines, P C A R N L pick tools, T copies as text. */
 import { hasMod } from '../../lib/browser';
 import { moveParticipant, moveRows, seqTool, spanOf } from './actions';
 import { startEdit, startEditPart } from './edit';
 import { seqDoc } from './lens';
+import { copySequence } from './clipboard';
+import { copyAsText } from '../../store/clipboard';
+import { printSeq } from '../../domain/seq';
 import { primaryOf } from './selection';
 
 const TOOL_KEYS: Record<string, string> = { p: 'participant', c: 'sync', a: 'async', r: 'reply', n: 'note', l: 'loop' };
+/** T: what is selected (or the whole sequence) as sequence text, to paste into a document or another tool. */
+const asText = () => copyAsText(copySequence() ?? printSeq(seqDoc()));
 
 export function seqKeydown(ev: KeyboardEvent): boolean {
   const d = seqDoc(), s = primaryOf(d), mod = hasMod(ev);
@@ -23,6 +28,7 @@ export function seqKeydown(ev: KeyboardEvent): boolean {
     moveParticipant(s.id, i + (ev.key === 'ArrowLeft' ? -1 : 1));
     return true;
   }
+  if (!mod && !ev.altKey && ev.key.toLowerCase() === 't') { asText(); return true; }
   const tool = !mod && !ev.altKey ? TOOL_KEYS[ev.key.toLowerCase()] : undefined;
   if (tool) { seqTool(tool); return true; }
   return false;
