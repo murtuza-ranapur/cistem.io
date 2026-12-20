@@ -106,14 +106,17 @@ export function removeMember(name: string, kind: 'f' | 'm', i: number) {
 export function remove() {
   const sel = editor().selection, names = new Set(picked(sel).classes);
   if (!names.size) return removeShapes();
-  changeDoc(d => {
-    d.classes = d.classes.filter(c => !names.has(c.name));
-    d.relations = d.relations.filter(r => !names.has(r.from) && !names.has(r.to));
-    for (const n of names) delete d.pos[n];
+  // one undo step, whatever was selected together
+  history.transaction(() => {
+    changeDoc(d => {
+      d.classes = d.classes.filter(c => !names.has(c.name));
+      d.relations = d.relations.filter(r => !names.has(r.from) && !names.has(r.to));
+      for (const n of names) delete d.pos[n];
+    });
+    // whatever else was selected with them (a frame, a line) goes the usual way
+    const left = sel!.ids.filter(id => classDoc() && editor().open.kind === 'class' && (editor().open.doc as { shapes: { id: string }[] }).shapes.some(s => s.id === id));
+    if (left.length) { select({ type: 'shape', ids: left }); removeShapes(); }
   });
-  // whatever else was selected with them (a frame, a line) goes the usual way
-  const left = sel!.ids.filter(id => classDoc() && editor().open.kind === 'class' && (editor().open.doc as { shapes: { id: string }[] }).shapes.some(s => s.id === id));
-  if (left.length) { select({ type: 'shape', ids: left }); return removeShapes(); }
   select(null);
 }
 // typing on a class's box renames the class, wherever it is used

@@ -12,6 +12,7 @@
     "test:e2e": "bun test/e2e.js",
     "test:features": "bun --bun x cucumber-js",
     "test:app": "bun scripts/test-app.ts",
+    "test:todo": "bun --bun x cucumber-js -p todo",
     "schemas": "bun scripts/schemas.ts",
     "bench:core": "bun bench/core.bench.ts",
     "bench:app": "bun bench/app.bench.ts"

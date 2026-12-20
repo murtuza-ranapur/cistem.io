@@ -1,0 +1,144 @@
+/**
+ * Steps for what every shape on every canvas can do (features/app/every-kind.feature). They find a shape by its
+ * id on the canvas (`data-shape`), whatever kind drew it, and judge by what is saved and where things are drawn.
+ */
+import { Given, Then, When } from '@cucumber/cucumber';
+import assert from 'node:assert/strict';
+import { toCanvas as systemCanvas } from '../../../src/kinds/system/convert';
+import { toCanvas as sequenceCanvas } from '../../../src/kinds/sequence/convert';
+import { makeNode } from '../../../src/domain/model';
+import type { AppWorld } from './app';
+
+const ID: Record<string, string> = { Alpha: 'a', Beta: 'b', Note: 't' };
+const text = { id: 't', definition: 'text', location: { x: 0, y: 320 }, size: { width: 0, height: 0 }, label: 'Note' };
+const boxed = (definition: string, more: object = {}) => [
+  { id: 'a', definition, location: { x: 0, y: 0 }, size: { width: 160, height: 80 }, label: 'Alpha', ...more },
+  { id: 'b', definition, location: { x: 320, y: 0 }, size: { width: 160, height: 80 }, label: 'Beta', ...more },
+];
+const canvas = (kind: string, shapes: object[]) => ({ formatVersion: 4, kind, id: 'c', shapes });
+
+/** A canvas of each kind holding the same three things: two of the kind's own shapes, and a plain text. */
+const CANVAS: Record<string, () => any> = {
+  freeform: () => canvas('freeform', [...boxed('rectangle'), text]),
+  class: () => canvas('class', [...boxed('class-box', { size: { width: 0, height: 0 }, properties: { kind: 'class', fields: [], methods: [] } }), text]),
+  system: () => {
+    const a = { ...makeNode('service', 0, 0, { name: 'Alpha' }), id: 'a' }, b = { ...makeNode('service', 320, 0, { name: 'Beta' }), id: 'b' };
+    const made = systemCanvas({ nodes: [a, b], edges: [], containers: [], links: [], frames: {}, detail: {} } as any, 'c');
+    return { ...made, shapes: [...made.shapes, text] };
+  },
+  sequence: () => {
+    const made = sequenceCanvas({ participants: [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta' }], rows: [{ id: 'r1', t: 'msg', from: 'a', to: 'b', text: 'call', style: 'sync' }] } as any, 'c');
+    return { ...made, shapes: [...made.shapes, { ...text, location: { x: 0, y: 420 } }] };
+  },
+};
+
+const el = (w: AppWorld, label: string) => w.page.locator(`[data-shape="${ID[label]}"]`).first();
+async function boxOf(w: AppWorld, label: string) { const b = await el(w, label).boundingBox(); assert.ok(b, `"${label}" is not on the canvas as a shape`); return b; }
+const middle = async (w: AppWorld, label: string) => { const b = await boxOf(w, label); return { x: b.x + b.width / 2, y: b.y + Math.min(b.height / 2, 24) }; };
+const shapes = async (w: AppWorld): Promise<any[]> => (await w.stored()).model.shapes;
+const byLabel = async (w: AppWorld, label: string) => (await shapes(w)).find(s => s.label === label);
+async function drag(w: AppWorld, from: { x: number; y: number }, to: { x: number; y: number }) {
+  await w.page.mouse.move(from.x, from.y); await w.page.mouse.down();
+  await w.page.mouse.move(from.x + 5, from.y + 5); await w.page.mouse.move(to.x, to.y, { steps: 12 });
+  await w.page.mouse.up(); await w.settle();
+}
+
+Given('a {word} canvas with the shapes {string} and {string} and the text {string}', async function (this: AppWorld, kind: string, _a: string, _b: string, _t: string) {
+  await this.page.goto(this.base + '/app'); await this.page.waitForSelector('#app');
+  const file = { version: 4, kind, meta: { title: 'Every kind' }, layout: {}, model: CANVAS[kind]() };
+  await this.openIo(); await this.page.fill('#json', JSON.stringify(file)); await this.page.click('#loadJson');
+  await this.page.waitForSelector('#ffSvg'); await this.fit(); await this.settle();
+  this.widths = {};
+});
+
+When('I click the shape {string} on the canvas', async function (this: AppWorld, label: string) { const m = await middle(this, label); await this.page.mouse.click(m.x, m.y); await this.settle(); });
+When('I shift-click the shape {string} on the canvas', async function (this: AppWorld, label: string) {
+  const m = await middle(this, label); await this.page.keyboard.down('Shift'); await this.page.mouse.click(m.x, m.y); await this.page.keyboard.up('Shift'); await this.settle();
+});
+When('I drag the shape {string} on the canvas by {int}, {int}', async function (this: AppWorld, label: string, dx: number, dy: number) {
+  const b = await boxOf(this, label), m = await middle(this, label); this.was = { x: b.x, y: b.y };
+  await drag(this, m, { x: m.x + dx, y: m.y + dy });
+});
+When('I draw a selection box round everything on the canvas', async function (this: AppWorld) {
+  const all = await Promise.all(Object.keys(ID).map(l => boxOf(this, l)));
+  const from = { x: Math.min(...all.map(b => b.x)) - 24, y: Math.min(...all.map(b => b.y)) - 24 }, to = { x: Math.max(...all.map(b => b.x + b.width)) + 24, y: Math.max(...all.map(b => b.y + b.height)) + 24 };
+  await this.page.keyboard.down('Shift'); await drag(this, from, to); await this.page.keyboard.up('Shift');
+});
+When('I add a frame from the palette beside the shapes', async function (this: AppWorld) {
+  await this.page.click('[data-fftool="frame"]'); await this.page.keyboard.press('Escape'); await this.settle();
+  await this.fit();
+});
+When('I drag the shape {string} on the canvas into the frame', async function (this: AppWorld, label: string) {
+  const frame = (await shapes(this)).find(s => s.definition === 'frame'); assert.ok(frame, 'a frame was added');
+  const f = (await this.page.locator(`[data-shape="${frame.id}"] .ff-body`).boundingBox())!, b = await boxOf(this, label), m = await middle(this, label); this.was = { x: b.x, y: b.y };
+  await drag(this, m, { x: f.x + f.width / 2, y: f.y + f.height / 2 + 10 });
+});
+When('I drag the frame by {int}, {int}', async function (this: AppWorld, dx: number, dy: number) {
+  const frame = (await shapes(this)).find(s => s.definition === 'frame');
+  const f = (await this.page.locator(`[data-shape="${frame.id}"] .ff-body`).boundingBox())!;
+  // by its title bar: a press inside a frame is for a selection box
+  await drag(this, { x: f.x + 40, y: f.y + 8 }, { x: f.x + 40 + dx, y: f.y + 8 + dy });
+});
+When('I double-click the shape {string} on the canvas and type {string}', async function (this: AppWorld, label: string, typed: string) {
+  const m = await middle(this, label); await this.page.mouse.dblclick(m.x, m.y);
+  await this.page.waitForFunction(() => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') || (document.activeElement as HTMLElement | null)?.isContentEditable);
+  await this.page.keyboard.press('ControlOrMeta+a'); await this.page.keyboard.type(typed); await this.page.keyboard.press('Enter'); await this.settle();
+});
+When('I add an arrow from the palette and drop its end on {string}', async function (this: AppWorld, label: string) {
+  await this.page.click('[data-fftool="arrow"]'); await this.settle();
+  const h = (await this.page.locator('[data-end="end"]').boundingBox())!, m = await middle(this, label);
+  await drag(this, { x: h.x + h.width / 2, y: h.y + h.height / 2 }, m);
+});
+
+Then('{string} has the canvas\'s resize handles round it', async function (this: AppWorld, label: string) {
+  const handles = await this.page.locator('.ff-resize rect').all();
+  assert.ok(handles.length >= 2, `handles drawn by the canvas screen: ${handles.length}`);
+  const b = await boxOf(this, label), h = (await handles[0].boundingBox())!;
+  assert.ok(h.x > b.x - 16 && h.x < b.x + b.width + 16 && h.y > b.y - 16 && h.y < b.y + b.height + 16, 'the handles are on this shape');
+});
+Then('{string} is drawn somewhere else', async function (this: AppWorld, label: string) {
+  const b = await boxOf(this, label);
+  assert.ok(Math.abs(b.x - this.was!.x) > 8 || Math.abs(b.y - this.was!.y) > 8, `moved from ${this.was!.x}, ${this.was!.y} to ${b.x}, ${b.y}`);
+});
+Then('one undo puts {string} back', async function (this: AppWorld, label: string) {
+  await this.page.keyboard.press('ControlOrMeta+z'); await this.settle();
+  const b = await boxOf(this, label);
+  assert.ok(Math.abs(b.x - this.was!.x) < 2 && Math.abs(b.y - this.was!.y) < 2, `back at ${this.was!.x}, ${this.was!.y}: is at ${b.x}, ${b.y}`);
+});
+Then('the saved canvas has none of {string}', async function (this: AppWorld, labels: string) {
+  const left = (await shapes(this)).map(s => s.label);
+  for (const l of labels.split(', ')) assert.ok(!left.includes(l), `"${l}" is gone (left: ${left.join(', ')})`);
+});
+Then('one undo brings back {string}', async function (this: AppWorld, labels: string) {
+  await this.page.keyboard.press('ControlOrMeta+z'); await this.settle();
+  const now = (await shapes(this)).map(s => s.label);
+  for (const l of labels.split(', ')) assert.ok(now.includes(l), `"${l}" is back (now: ${now.join(', ')})`);
+});
+Then('the saved canvas has one more shape like {string}', async function (this: AppWorld, label: string) {
+  const all = await shapes(this), definition = all.find(s => s.id === ID[label]).definition;
+  assert.equal(all.filter(s => s.definition === definition).length, 3);
+});
+Then('{string} and {string} are saved in one group', async function (this: AppWorld, a: string, b: string) {
+  const A = await byLabel(this, a), B = await byLabel(this, b);
+  assert.ok(A.groupId && A.groupId === B.groupId, `groups: ${A.groupId}, ${B.groupId}`);
+});
+Then('a click on {string} selects {string} with it', async function (this: AppWorld, clicked: string, other: string) {
+  await this.page.keyboard.press('Escape'); await this.settle();
+  const m = await middle(this, clicked); await this.page.mouse.click(m.x, m.y); await this.settle();
+  // both go when the selection is deleted
+  await this.page.keyboard.press('Delete'); await this.settle();
+  const left = (await shapes(this)).map(s => s.label);
+  assert.ok(!left.includes(clicked) && !left.includes(other), `left: ${left.join(', ')}`);
+});
+Then('{string} is saved inside the frame', async function (this: AppWorld, label: string) {
+  const all = await shapes(this), frame = all.find(s => s.definition === 'frame');
+  assert.equal(all.find(s => s.id === ID[label]).parent, frame.id);
+});
+Then('the saved canvas has a shape labelled {string} and none labelled {string}', async function (this: AppWorld, now: string, before: string) {
+  const labels = (await shapes(this)).map(s => s.label);
+  assert.ok(labels.includes(now) && !labels.includes(before), labels.join(', '));
+});
+Then('the arrow is saved ending at {string}', async function (this: AppWorld, label: string) {
+  const arrow = (await shapes(this)).find(s => s.definition === 'arrow');
+  assert.equal(arrow?.end?.shape, ID[label]);
+});

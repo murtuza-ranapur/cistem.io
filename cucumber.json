@@ -16,6 +16,19 @@
     ],
     "format": [
       "progress"
+    ],
+    "tags": "not @todo"
+  },
+  "todo": {
+    "import": [
+      "features/app/steps/**/*.ts"
+    ],
+    "format": [
+      "progress"
+    ],
+    "tags": "@todo",
+    "paths": [
+      "features/app/every-kind.feature"
     ]
   }
 }
