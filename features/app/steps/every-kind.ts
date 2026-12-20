@@ -165,6 +165,34 @@ Then('the saved {word} canvas has one more line of its own, from {string} to {st
   assert.equal(await joins(this, kind, from, to), this.joinsBefore + 1, `one more ${LINE[kind]} from ${from} to ${to}`);
 });
 
+/** Where the name of a shape is drawn: the element inside it whose text is exactly that name. */
+const nameBox = (w: AppWorld, label: string) => w.page.evaluate(([id, text]) => {
+  const all = [...document.querySelectorAll(`[data-shape="${id}"] text, [data-shape="${id}"] tspan`)].filter(e => e.textContent?.trim() === text);
+  const r = all[all.length - 1]?.getBoundingClientRect();
+  return r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
+}, [ID[label], label]);
+When('I double-click the name of {string} on the canvas', async function (this: AppWorld, label: string) {
+  const r = await nameBox(this, label); assert.ok(r, `the name ${label} is drawn`);
+  this.nameAt = r;
+  await this.page.mouse.dblclick(r.x + r.width / 2, r.y + r.height / 2); await this.settle();
+});
+Then('the text box is on the name of {string}', async function (this: AppWorld, _label: string) {
+  const box = await this.page.locator('#ffEdit').boundingBox({ timeout: 1500 }).catch(() => null);
+  assert.ok(box, 'the canvas screen\'s text box is open');
+  const n = this.nameAt!, cx = n.x + n.width / 2, cy = n.y + n.height / 2;
+  assert.ok(cx >= box.x && cx <= box.x + box.width && cy >= box.y && cy <= box.y + box.height,
+    `the box (${Math.round(box.x)}, ${Math.round(box.y)}, ${Math.round(box.width)} by ${Math.round(box.height)}) covers the middle of the name (${Math.round(cx)}, ${Math.round(cy)})`);
+  assert.ok(Math.abs(box.y + box.height / 2 - cy) <= 6, `the box is on the name's line: ${Math.round(box.y + box.height / 2 - cy)} px off`);
+});
+When('I type {string} in the text box and press Enter', async function (this: AppWorld, text: string) {
+  await this.page.locator('#ffEdit').fill(text); await this.page.keyboard.press('Enter'); await this.settle();
+});
+Then('the saved canvas has a shape called {string} where {string} was', async function (this: AppWorld, name: string, was: string) {
+  const all = await shapes(this);
+  assert.ok(all.some(s => s.label === name), `a shape is called ${name}: ${all.map(s => s.label).filter(Boolean).join(', ')}`);
+  assert.ok(!all.some(s => s.label === was), `none is still called ${was}`);
+});
+
 When('I draw a selection box round everything on the canvas', async function (this: AppWorld) {
   const all = await Promise.all(Object.keys(ID).map(l => boxOf(this, l)));
   // from empty canvas above and left of everything (a sequence's heads sit near the top: stay on the canvas)

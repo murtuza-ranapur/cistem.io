@@ -133,6 +133,24 @@ Feature: What every shape on every canvas can do
       | system   |
       | sequence |
 
+  Scenario Outline: Its name is typed where its name is drawn
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I double-click the name of "Alpha" on the canvas
+    Then the text box is on the name of "Alpha"
+    When I type "Gamma" in the text box and press Enter
+    Then the saved canvas has a shape called "Gamma" where "Alpha" was
+
+    Examples:
+      | kind     |
+      | freeform |
+
+    @todo
+    Examples: the box opens somewhere else, or it is the kind's own
+      | kind     |
+      | class    |
+      | system   |
+      | sequence |
+
   Scenario Outline: It can be grouped with a plain shape
     Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
     When I click the shape "Alpha" on the canvas
