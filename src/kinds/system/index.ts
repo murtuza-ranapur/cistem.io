@@ -4,9 +4,9 @@
  * Everything a system canvas adds to a shape is here, as an adapter: its capacity fields, and how it behaves under
  * load. To make another shape take part in a system canvas, add an adapter for it; its blueprint does not change.
  */
-import type { Definitions, PropertyDefinition } from '../../core/model';
+import { isLine, type Definitions, type PropertyDefinition } from '../../core/model';
 import { catalogueOf, type Adapter, type CanvasKind } from '../../core/kind';
-import type { Catalogue } from '../../core/properties';
+import type { Catalogue, KindRule } from '../../core/properties';
 import { WIDTH_MAX, WIDTH_MIN, type Behaviour } from '../../domain/model';
 import { capabilities } from '../../capabilities';
 import { styles } from '../../styles';
@@ -32,6 +32,18 @@ const blueprints: Definitions = Object.fromEntries([...plainShapes, ...systemSha
 const GROUPS = [...new Set(Object.values(componentTypes).map(t => t.group))];
 const heading = (g: string) => g.charAt(0).toUpperCase() + g.slice(1);
 
+/** One component calls another along one line: how often is a number on that line, not a second line. */
+const oneCall: KindRule = canvas => {
+  const broken: string[] = [], seen = new Set<string>(), name = (id: string) => canvas.shapes.find(s => s.id === id)?.label || id;
+  for (const s of canvas.shapes) {
+    if (s.definition !== 'call' || !isLine(s) || !s.start || !s.end) continue;
+    const key = s.start.shape + '\u0000' + s.end.shape;
+    if (seen.has(key)) broken.push(`${name(s.start.shape)} already calls ${name(s.end.shape)}`);
+    seen.add(key);
+  }
+  return broken;
+};
+
 export const system: CanvasKind<SystemBehaviour> = {
   id: 'system',
   name: 'System',
@@ -46,6 +58,8 @@ export const system: CanvasKind<SystemBehaviour> = {
   adapters: [
     ...Object.entries(componentTypes).map(([id, t]): Adapter<SystemBehaviour> => ({
       of: id,
+      // a line drawn out of a component is one component calling another
+      joinsWith: 'call',
       // whether its card is drawn compact or expanded is a choice made on this canvas
       adds: [...loadFields(id, t, new Set(blueprints[id].properties.map(p => p.name))), property('detail', 'text', 'compact')],
       behaviour: { carries: t.behaviour },
@@ -61,6 +75,7 @@ export const system: CanvasKind<SystemBehaviour> = {
     { of: 'environment', behaviour: { bounds: true }, handling: { resize: 'none' } },
     { of: 'link', behaviour: { joins: true } },
   ],
+  rules: [oneCall],
 };
 
 /** Every blueprint a system canvas can pick from, and what one is checked against. */

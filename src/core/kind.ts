@@ -10,7 +10,7 @@
  * Free-form is the kind with no adapters.
  */
 import type { Edit } from './commands/command';
-import type { Box, Canvas, Definitions, Point, PropertyDefinition, Shape, ShapeDefinition, Size } from './model';
+import type { Box, Canvas, Definitions, Point, PropertyDefinition, Shape, ShapeDefinition, Size, Surface } from './model';
 import { brokenSchema, type Capabilities, type Catalogue, type KindRule } from './properties';
 import { Refused } from './edits';
 
@@ -38,6 +38,11 @@ export interface Adapter<Behaviour = unknown> {
    * It says which line is made, never where its ends sit; that is each end's own (its shape and side).
    */
   joinsWith?: string;
+  /**
+   * The sides a line can be drawn out of. Without it, all four. A lifeline's head has them on its left and right:
+   * a message runs sideways, and above and below the head are the sequence's own controls and its lifeline.
+   */
+  joinsFrom?: Surface[];
   /**
    * How a shape is drawn on this kind of canvas, worked out from the shape: a relation's ends from its type.
    * It sits under the shape's own style, so what the user sets on one shape still wins.

@@ -3,7 +3,7 @@ import { memo, useState } from 'react';
 import { ICON, NODE_H, qty, typeDef, kindLabel, paletteCss, isSource, detailOf, nodeWidthFor, nodeHeight, type Node } from '../../domain/model';
 import type { NodeResult } from '../../domain/engine';
 import { fmt, fmtMs, trunc } from '../../lib/format';
-import { kindColour, localPort, summary, SIDES } from './geometry';
+import { kindColour, summary } from './geometry';
 import { NoteBadge } from '../../notes/NoteBadge';
 import { layoutDetail, type DetailItem, type Tag } from './detail';
 
@@ -53,7 +53,6 @@ function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animat
           <path d="M-4 -2 L0 2 L4 -2" />
         </g>
       )}
-      {SIDES.map(s => { const p = localPort(w, h, s); return <circle key={s} className="handle" data-handle={s} cx={p.x} cy={p.y} r={5} />; })}
       <NoteBadge md={n.notes} x={w} y={0} />
     </g>
   );

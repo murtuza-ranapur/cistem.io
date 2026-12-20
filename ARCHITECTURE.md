@@ -198,14 +198,17 @@ What a kind says about its shapes, so that the screen can handle them:
 - **Which of its lines are connections** (`ShapeDefinition.connection`): a call, a relation, a message cannot have
   a loose end, so Delete takes it with either of the shapes it joins.
 - **Which line is drawn out of a shape** (`Adapter.joinsWith`): a component is joined with a call, not with the
-  plain arrow a system canvas also has. Without it, the first line the kind offers. A line that is a `connection`
-  is not left with a loose end: let go on empty canvas, nothing is drawn.
+  plain arrow a system canvas also has, and a lifeline with a message. Without it, the first line the kind
+  offers. The line can be let go on a shape joined with the same line (a call runs from a component to a
+  component). A line that is a `connection` is not left with a loose end: let go on empty canvas, nothing is
+  drawn. `Adapter.joinsFrom` says which sides have a dot when it is not all four (a lifeline's head: left and
+  right). A rule of the kind refuses a join it does not allow (`oneCall`: one call from one component to another).
 - **What a paste changes** (`CanvasKind.onPaste`, on the copies before they are put in): a copy of a class gets
   a name no other class has (`OrderCopy`); a copy of a lifeline gets an id the sequence's text can call it by
   (`api2`), and a copied note is over the copies of its lifelines.
 - **Its tools** (`KindView.hit`/`pick`/`drag` on the parts of its drawing that are its own, `doubleTap`, its
-  keys, its palette): additions. A system's are in `src/diagrams/system/view.tsx`: the dots on a card's sides
-  (connect), the arrow that opens its detail, rename in the card, double-click a handle to reset its width.
+  keys, its palette): additions. A system's are in `src/diagrams/system/view.tsx`: the arrow that opens a
+  card's detail, rename in the card, double-click a handle to reset its width.
 
 A sequence's tools are in `src/diagrams/sequence/view.tsx`: drag from a lifeline to draw a message, the arrows
 over a selected head, a note's edges (drag to span lifelines), editing a label where it is drawn; and its keys
@@ -220,12 +223,15 @@ order, after what is selected. ⌘D is a copy pasted beside the original. A kind
 sequence and a class canvas copy their text with T (and from the Code tab), and still take pasted sequence text,
 code or Mermaid, and a system a pasted system file, when what is pasted is not shapes.
 
+**The dots a line is drawn from are the screen's** (`Ports` in `src/diagrams/freeform/ShapeView.tsx`, `drawFrom`
+in `drags.ts`), on every shape that can be joined, whichever layer draws it: on the shape under the pointer and on
+the selected one, a little outside each side so they are clear of the resize handles (further out, and bigger,
+under a finger). The drag shows a straight dashed line and lights up the shape it would join; the kind routes and
+draws the line once it is made. A system card and a lifeline's head have no dots of their own.
+
 **Left to do.** Each of these is still a kind's own in place of the default, because the default cannot do it
 yet. The way out is to make the default able, then drop the kind's:
 
-- *The connect dots on a system card* are the system's, not the screen's. On a selected card the screen's side
-  handles sit over the left and right dots (connect from the top or bottom dot, or from a card that is not
-  selected).
 - *Rename where it is drawn*: in a system card, on a sequence's labels. The screen's label editor is centred on
   a shape's box.
 - *The style bar* is off for a kind's drawn parts: its layer does not read those styles; the kind's panel sets

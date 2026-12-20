@@ -277,7 +277,7 @@ class T {
   await test('connect by dragging a port onto another node', async t => {
     const edges = (await t.doc()).model.edges.length;
     await t.clickNode('n7');
-    const h = await t.box('[data-node="n7"] [data-handle="n"]'); const tgt = await t.box('[data-node="n4"] rect.body');
+    const h = await t.box('[data-port="n7:top"]'); const tgt = await t.box('[data-node="n4"] rect.body');
     await t.page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await t.page.mouse.down();
     await t.page.mouse.move(tgt.x + 40, tgt.y + 40, { steps: 10 }); await t.page.waitForTimeout(80); await t.page.mouse.up(); await t.page.waitForTimeout(200);
     eq((await t.doc()).model.edges.length, edges + 1, 'edge added');

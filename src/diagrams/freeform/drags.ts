@@ -89,16 +89,18 @@ export function drawFrom(from: string, side: Surface): Drag | null {
   const box = boxesOf(docOf('freeform')).get(from); if (!box) return null;
   const start = attachPoint(box, side);
   // a line that is nothing without its two shapes (a call, a relation, a message) is not left with a loose end
-  const joins = isConnection(lineKind(from));
+  const line = lineKind(from), joins = isConnection(line);
+  // what it can be let go on: a shape joined with the same line (a call runs from a component to a component)
+  const under = (p: Point) => { const s = connectableAt(docOf('freeform'), p, undefined, s => lineKind(s.id) === line); return s && s.id !== from ? s : undefined; };
   return {
     move(to) {
-      const over = shapeUnder(to.at, from)?.id ?? null;
+      const over = under(to.at)?.id ?? null;
       useFreeUi.setState({ drawing: { from: start, to: to.at, over } });
       hint(over ? 'Release to join them' : joins ? 'Release on a shape to join them' : 'Release on a shape to join it, or here for a loose end');
     },
     end(p) {
       useFreeUi.setState({ drawing: null });
-      const over = shapeUnder(p.at, from);
+      const over = under(p.at);
       drawLine(from, over ? { shape: over.id } : p.at);
     },
   };

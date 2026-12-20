@@ -104,10 +104,20 @@ Feature: What every shape on every canvas can do
       | kind     |
       | freeform |
       | class    |
+      | system   |
+      | sequence |
 
-    @todo
-    Examples: still the kind's own dots, or none
+  Scenario Outline: On a phone, a finger beside the dot on its side draws the line
+    Given I am on a phone
+    And a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I tap the shape "Alpha" on the canvas
+    And I drag my finger from beside the dot on the right of "Alpha" to the shape "Beta"
+    Then the saved <kind> canvas has one more line of its own, from "Alpha" to "Beta"
+
+    Examples:
       | kind     |
+      | freeform |
+      | class    |
       | system   |
       | sequence |
 
@@ -120,10 +130,6 @@ Feature: What every shape on every canvas can do
     Examples:
       | kind     |
       | class    |
-
-    @todo
-    Examples: still the kind's own dots, or none
-      | kind     |
       | system   |
       | sequence |
 
