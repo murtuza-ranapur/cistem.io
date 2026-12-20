@@ -4,13 +4,12 @@ import { SEQ, LINE_H, textW, timing, labelLines, noteLines, noteBox, type BlockG
 import { TYPES, typeDef, paletteCss, CONTAINER_COLORS, type ContainerColor } from '../../domain/model';
 import { fmtMs } from '../../lib/format';
 import { useEditor, isSelected } from '../../store/editor';
-import { InlineEdit } from '../shared';
+import { useFreeUi } from '../freeform/ui';
 import { edgeX, geometry, insertY } from './geometry';
 import { useSeqUi, type Drag } from './state';
 import { useLinkedSystem, nodeOf, labelSuggestions, REPLY_LABELS, type LinkedSystem } from './linked';
 import { addParticipant } from './actions';
 import { NoteBadge } from '../../notes/NoteBadge';
-import { cancelEdit, commitEdit } from './edit';
 import { useSeqDoc } from './lens';
 
 /**
@@ -52,8 +51,8 @@ export function SeqEmpty() {
   ) : null;
 }
 
-/** The text box for editing a label, a note or a lifeline's name in place. */
-export function SeqOverlay() { return <Editor d={useSeqDoc()} />; }
+/** Beside the drawing: the suggestions for a message's label. The text box itself is the canvas screen's. */
+export function SeqOverlay() { return <Suggestions d={useSeqDoc()} />; }
 
 export function Markers() {
   const solid = (id: string, fill: string) => (
@@ -85,9 +84,10 @@ const BlockLabel = memo(function BlockLabel({ b, on, elseOn, color }: { b: Block
     <g className={`sq-block ${on ? 'on' : ''} ${color ? 'tinted' : ''}`} data-row={b.id} data-shape={b.id} style={blockStyle(color)}>
       <path className="sq-btab" data-grip={b.id} d={`M${b.x1} ${b.y1 + 6}a6 6 0 0 1 6 -6h${tw}v14l-8 8h-${tw - 2}z`} />
       <text className="sq-bkind" x={b.x1 + 9} y={b.y1 + 15} data-grip={b.id}>{b.kind}</text>
-      {b.guard && <text className="sq-guard sq-halo" x={b.x1 + tw + 14} y={b.y1 + 15} data-edit={b.id}>[{b.guard}]</text>}
+      {/* marked even when empty, so the text box has a place to open: its condition is typed here */}
+      <text className="sq-guard sq-halo" data-text="guard" x={b.x1 + tw + 14} y={b.y1 + 15}>{b.guard ? `[${b.guard}]` : '\u00a0'}</text>
       {b.elses.map((e, i) => (
-        <text key={e.id} className={`sq-guard sq-halo ${elseOn[i] ? 'on' : ''}`} x={b.x1 + 10} y={e.y + 15} data-row={e.id} data-shape={e.id} data-edit={e.id}>[{e.guard || (b.kind === 'par' ? 'and' : 'else')}]</text>
+        <text key={e.id} className={`sq-guard sq-halo ${elseOn[i] ? 'on' : ''}`} x={b.x1 + 10} y={e.y + 15} data-row={e.id} data-shape={e.id} data-text="guard">[{e.guard || (b.kind === 'par' ? 'and' : 'else')}]</text>
       ))}
     </g>
   );
@@ -121,7 +121,7 @@ const RowView = memo(function RowView({ r, g, i, on, time }: { r: Row; g: SeqGeo
         <g className={cls} data-row={r.id} data-shape={r.id} style={style}>
           <path className="sq-hit" d={`M${x} ${y}h${w}v22h-${w - 4}`} />
           <path className="sq-line" d={`M${x} ${y}h${w}v22h-${w - 2}`} markerEnd={marker(r.style, on, r.color)} />
-          <text className="sq-label" x={x + w + 8} y={y + 15} data-edit={r.id}>
+          <text className="sq-label" x={x + w + 8} y={y + 15} data-text="label" data-text-list="seqLabels">
             {empty ? <Placeholder text="label" /> : lines.map((l, k) => <tspan key={k} x={x + w + 8} dy={k ? LINE_H : 0}>{l}</tspan>)}
           </text>
           <text className="sq-grip" x={x - 18} y={y + 4}>⋮⋮</text>
@@ -134,7 +134,7 @@ const RowView = memo(function RowView({ r, g, i, on, time }: { r: Row; g: SeqGeo
         <g className={cls} data-row={r.id} data-shape={r.id} style={style}>
           <line className="sq-hit" x1={xa} x2={xb} y1={at.ay} y2={at.ay} />
           <line className="sq-line" x1={xa} x2={xb - dir * 1.5} y1={at.ay} y2={at.ay} markerEnd={marker(r.style, on, r.color)} />
-          <text className="sq-label" x={cx} y={at.ay - 8 - (lines.length - 1) * LINE_H} textAnchor="middle" data-edit={r.id}>
+          <text className="sq-label" x={cx} y={at.ay - 8 - (lines.length - 1) * LINE_H} textAnchor="middle" data-text="label" data-text-list="seqLabels">
             {empty ? <Placeholder text="label" /> : lines.map((l, k) => <tspan key={k} x={cx} dy={k ? LINE_H : 0}>{l}</tspan>)}
           </text>
           <text className="sq-grip" x={Math.min(xa, xb) - 20} y={at.ay + 4}>⋮⋮</text>
@@ -150,7 +150,9 @@ const RowView = memo(function RowView({ r, g, i, on, time }: { r: Row; g: SeqGeo
     return (
       <g className={`sq-note ${on ? 'on' : ''}`} data-row={r.id} data-shape={r.id}>
         <path d={`M${x1} ${at.y + 6}h${w - 10}l10 10v${at.h - 18}h-${w}z`} />
-        {lines.map((l, k) => <text key={k} x={x1 + 10} y={at.y + 22 + k * SEQ.noteLine} data-edit={r.id}>{l.trim() ? l : <Placeholder text="note" />}</text>)}
+        <g data-text="text" data-text-lines>
+          {lines.map((l, k) => <text key={k} x={x1 + 10} y={at.y + 22 + k * SEQ.noteLine}>{l.trim() ? l : <Placeholder text="note" />}</text>)}
+        </g>
         {on && <>
           <rect className="sq-nedge" data-note-edge="l" x={x1 - 4} y={at.y + at.h / 2 - 11} width={8} height={22} rx={4}><title>Drag to span lifelines</title></rect>
           <rect className="sq-nedge" data-note-edge="r" x={x1 + w - 4} y={at.y + at.h / 2 - 11} width={8} height={22} rx={4}><title>Drag to span lifelines</title></rect>
@@ -185,7 +187,9 @@ const Head = memo(function Head({ p, x, w, lines, on, sys, offset }: { p: Partic
       <path className="sq-hbar" d={`M${x - w / 2 + 1} ${SEQ.top + 4}a6 6 0 0 1 6 -4h${w - 14}a6 6 0 0 1 6 4z`} />
       {p.logo && <image className="sq-hlogo" href={p.logo} x={x - lead / 2 - 17} y={logoY} width={13} height={13} preserveAspectRatio="xMidYMid meet" />}
       {type && <text className="sq-htype" x={x} y={SEQ.top + (two ? 14 : 17)} textAnchor="middle">{type}</text>}
-      {lines.map((l, k) => <text key={k} className={'sq-hname' + (two ? ' two' : '')} x={x} y={nameY(k)} textAnchor="middle" data-edit-part={p.id}>{l}</text>)}
+      <g data-text="label" data-text-required textAnchor="middle">
+        {lines.map((l, k) => <text key={k} className={'sq-hname' + (two ? ' two' : '')} x={x} y={nameY(k)} textAnchor="middle">{l}</text>)}
+      </g>
       <NoteBadge md={p.notes} x={x + w / 2} y={SEQ.top} />
       {/* hovered: a grip and nudges show the head can be moved; selected: a handle to resize it */}
       <g className="sq-nudge">
@@ -219,20 +223,10 @@ function Feedback({ drag, g }: { drag: Drag; g: SeqGeo }) {
   return null;
 }
 
-/** The text box for editing in place, with label suggestions for messages. */
-function Editor({ d }: { d: SeqDoc }) {
-  const editing = useSeqUi(s => s.editing);
-  const row = editing && !editing.part ? d.rows.find(r => r.id === editing.id) : undefined;
+/** What a message's label might be, offered while it is typed in the canvas screen's text box (`data-text-list`). */
+function Suggestions({ d }: { d: SeqDoc }) {
+  const editing = useFreeUi(s => s.editing);
+  const row = editing ? d.rows.find(r => r.id === editing) : undefined;
   const options = row?.t === 'msg' ? (row.style === 'reply' ? [...REPLY_LABELS, 'response'] : labelSuggestions(d, row.to)) : [];
-  return (
-    <>
-      <datalist id="seqLabels">{options.map(o => <option key={o} value={o} />)}</datalist>
-      {editing && (
-        <InlineEdit key={editing.id + (editing.part ? ':part' : '')} id="seqEdit" value={editing.value} allowEmpty={!editing.part}
-          list={editing.list ? 'seqLabels' : undefined}
-          style={{ left: editing.x, top: editing.y, width: editing.w }}
-          onCommit={commitEdit} onCancel={cancelEdit} />
-      )}
-    </>
-  );
+  return <datalist id="seqLabels">{options.map(o => <option key={o} value={o} />)}</datalist>;
 }

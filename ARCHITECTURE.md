@@ -211,7 +211,7 @@ What a kind says about its shapes, so that the screen can handle them:
   card's detail, double-click a handle to reset its width.
 
 A sequence's tools are in `src/diagrams/sequence/view.tsx`: drag from a lifeline to draw a message, the arrows
-over a selected head, a note's edges (drag to span lifelines), editing a label where it is drawn; and its keys
+over a selected head, a note's edges (drag to span lifelines); and its keys
 (the arrows change the order).
 
 **Copy and paste are the screen's** (`src/core/clipboard.ts`, `paste` in `src/diagrams/freeform/actions.ts`,
@@ -235,14 +235,16 @@ property the text shows. The one text box opens on the marked element as the bro
 size and weight, so it is on the text at any zoom and no layout number is repeated. Double-click a text, or press
 Enter on a shape for its first one (its name). `data-text-required` keeps an emptied name, `data-text-lines` lets
 it run over several lines, `data-text-list` names a list of suggestions. A shape with no marked text has its
-label typed over its middle, as a plain shape always has. A class name, a component's name, an environment's
-name and a connection's label are marked; a kind writes no code to place a text box.
+label typed over its middle, as a plain shape always has. A class name; a component's name, an environment's
+name and a connection's label; a lifeline's name, a message's label, a note's text and a block's condition are
+marked, and a kind writes no code to place a text box. A text that is empty is still marked (a block with no
+condition draws an empty one), so the box has a place to open. What a kind keeps is what typing a label *does*
+when that is more than setting it (`relabel`): a class is renamed wherever it is used, and a lifeline still on
+its placeholder id takes an id from its first name.
 
 **Left to do.** Each of these is still a kind's own in place of the default, because the default cannot do it
 yet. The way out is to make the default able, then drop the kind's:
 
-- *Rename where it is drawn, on a sequence*: its lifelines, messages, notes and blocks still open a text box of
-  the sequence's own.
 - *The style bar* is off for a kind's drawn parts: its layer does not read those styles; the kind's panel sets
   colour and border.
 - *Bring to front and send to back* change nothing for a kind's drawn parts: the layer draws in its own order.

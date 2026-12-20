@@ -7,7 +7,7 @@
  * a note or a block up or down (a note sideways too, across lifelines), a lifeline's head sideways.
  *
  * What a sequence adds: drag from one lifeline to another to insert a message where you let go; the arrows over a
- * selected head; a note's edges, dragged to span lifelines; editing a label where it is drawn.
+ * selected head; a note's edges, dragged to span lifelines. Its texts are typed in the canvas screen's text box.
  */
 import { editor, selectOne } from '../../store/editor';
 import * as history from '../../store/history';
@@ -17,7 +17,9 @@ import { kindViews, type KindHit, type KindView } from '../freeform/kindView';
 import { geometry, indexAt, nearestLife } from './geometry';
 import { seqUi, setDrag } from './state';
 import { insertMessage, moveParticipant, moveRows, nameOf, spanOf, addParticipant } from './actions';
-import { startEdit, startEditPart } from './edit';
+import { startLabel } from '../freeform/actions';
+import { textMarkAt } from '../freeform/textMarks';
+import { useFreeUi } from '../freeform/ui';
 import { seqDoc, changeSeq } from './lens';
 import { whatIs } from './selection';
 import { Markers, SeqEmpty, SeqLayer, SeqOverlay } from './Canvas';
@@ -106,7 +108,7 @@ function moveRow(from: Press, id: string): Drag | null {
         return true;
       });
     },
-    click() { setDrag(null); if (secondClick('row:' + id, from)) startEdit(id); },
+    click() { setDrag(null); if (secondClick('row:' + id, from)) startLabel(id); },
   };
 }
 
@@ -126,7 +128,7 @@ function moveHead(from: Press, pid: string): Drag {
       const i = seq().participants.findIndex(p => p.id === pid);
       moveParticipant(pid, d.at > i ? d.at - 1 : d.at);
     },
-    click() { setDrag(null); if (secondClick('part:' + pid, from)) startEditPart(pid); },
+    click() { setDrag(null); if (secondClick('part:' + pid, from)) startLabel(pid); },
   };
 }
 
@@ -194,7 +196,7 @@ export const sequenceView: KindView = {
 
   /** Double-click a label, a note, a guard or a name to edit it where it is drawn; double-click an empty sequence to start one. */
   doubleTap({ screen }) {
-    if (seqUi().editing) return true;
+    if (useFreeUi.getState().editing) return true;
     const t = document.elementFromPoint(screen.x, screen.y); if (!t) return false;
     // a head's resize handle: back to the width its name needs
     const one = editor().selection?.type === 'shape' && editor().selection!.ids.length === 1 ? editor().selection!.ids[0] : null;
@@ -202,10 +204,9 @@ export const sequenceView: KindView = {
       changeSeq(d => { const x = d.participants.find(q => q.id === one); if (x) delete x.width; });
       return true;
     }
-    const part = data(t, 'head');
-    if (part) { startEditPart(part); return true; }
-    const id = data(t, 'edit') ?? data(t, 'row') ?? data(t, 'grip');
-    if (id) { startEdit(id); return true; }
+    // a text of the sequence: the canvas screen's text box opens on it, where it is drawn
+    const id = data(t, 'head') ?? data(t, 'row') ?? data(t, 'grip');
+    if (id) { startLabel(id, textMarkAt(t)?.text); return true; }
     if (!t.closest('[data-shape]') && !seq().participants.length) { addParticipant(); return true; }
     return false;
   },

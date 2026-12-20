@@ -983,7 +983,7 @@ abstract class Entity { protected long version; }`;
     for (const n of ['A', 'B']) { await t.page.keyboard.press('p'); await t.page.waitForTimeout(150); await t.page.keyboard.type(n); await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(120); }
     await t.page.keyboard.press('Escape');
     const ha = await t.center('[data-head="a"] rect'); await t.page.mouse.dblclick(ha.x, ha.y); await t.page.waitForTimeout(200);
-    assert(await t.page.isVisible('#seqEdit'), 'rename opened');
+    assert(await t.page.isVisible('#ffEdit'), 'rename opened');
     await t.page.keyboard.press('Control+a'); await t.page.keyboard.type('Alpha'); await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(150);
     assert(seqOf(await t.doc()).participants.some(p => p.name === 'Alpha'));
     const h = await t.page.$$eval('[data-head]', els => els.map(e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height }; }));

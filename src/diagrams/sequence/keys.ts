@@ -1,7 +1,7 @@
 /** Sequence keys: Enter edits, ↑/↓ move rows, ←/→ move lifelines, P C A R N L pick tools, T copies as text. */
 import { hasMod } from '../../lib/browser';
 import { moveParticipant, moveRows, seqTool, spanOf } from './actions';
-import { startEdit, startEditPart } from './edit';
+import { startLabel } from '../freeform/actions';
 import { seqDoc } from './lens';
 import { copySequence } from './clipboard';
 import { copyAsText } from '../../store/clipboard';
@@ -14,7 +14,7 @@ const asText = () => copyAsText(copySequence() ?? printSeq(seqDoc()));
 
 export function seqKeydown(ev: KeyboardEvent): boolean {
   const d = seqDoc(), s = primaryOf(d), mod = hasMod(ev);
-  if (ev.key === 'Enter' && s) { (s.what === 'row' ? startEdit : startEditPart)(s.id); return true; }
+  if (ev.key === 'Enter' && s) { startLabel(s.id); return true; }
   // a sequence keeps an order, not positions: the arrows move a row up or down in it, a lifeline left or right
   if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && s?.what === 'row') {
     const i = d.rows.findIndex(r => r.id === s.id), span = spanOf(d.rows, i);

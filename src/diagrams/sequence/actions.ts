@@ -5,7 +5,7 @@ import { getSurface } from '../../store/viewport';
 import { hint } from '../../store/ui';
 import { geometry } from './geometry';
 import { useSeqUi } from './state';
-import { startEdit, startEditPart } from './edit';
+import { relabel, startLabel } from '../freeform/actions';
 import { nodeOf, openLinkedSystem } from './linked';
 import { seqDoc, changeSeq } from './lens';
 import { primaryOf, selectedParts, selectedRows } from './selection';
@@ -35,7 +35,7 @@ export function addParticipant(name?: string, index?: number): Participant {
   const after = selectedParts()[0], at = index ?? (after ? ps.findIndex(x => x.id === after) + 1 : ps.length);
   changeSeq(d => { d.participants.splice(index !== undefined ? Math.min(index, d.participants.length) : at || d.participants.length, 0, p); });
   selectOne('shape', p.id);
-  requestAnimationFrame(() => { revealX(geometry(seq()).colX[p.id]); startEditPart(p.id); });
+  requestAnimationFrame(() => { revealX(geometry(seq()).colX[p.id]); startLabel(p.id); });
   return p;
 }
 /** Move lifeline `pid` to index `to`. */
@@ -84,7 +84,7 @@ export function insertMessage(from: string, to: string, at: number, style: MsgSt
   const r: Row = { t: 'msg', id: rowId(), from, to, label: '', style: from === to ? 'sync' : style };
   changeSeq(d => { d.rows.splice(at, 0, r); });
   selectOne('shape', r.id);
-  requestAnimationFrame(() => startEdit(r.id));
+  requestAnimationFrame(() => startLabel(r.id));
 }
 /** Move `span` rows starting at `id` so they land before what is now at index `to`. Blocks stay well-formed. */
 export function moveRows(id: string, span: number, to: number) {
@@ -116,7 +116,7 @@ export function wrapInBlock(kind: BlockKind) {
   if (!balanced(next)) { hint('Select whole messages or blocks to wrap — a block can\'t start inside another and end outside it', 2600); return; }
   changeSeq(d => { d.rows = next as typeof d.rows; });
   selectOne('shape', open.id);
-  requestAnimationFrame(() => startEdit(open.id));
+  requestAnimationFrame(() => startLabel(open.id));
 }
 /** A note after the selected row (over its lifelines), or over the selected lifeline. */
 export function addNote() {
@@ -134,7 +134,7 @@ export function addNote() {
   const n: Row = { t: 'note', id: rowId(), over, text: '' };
   changeSeq(dd => { dd.rows.splice(at, 0, n); });
   selectOne('shape', n.id);
-  requestAnimationFrame(() => startEdit(n.id));
+  requestAnimationFrame(() => startLabel(n.id));
 }
 /** The reply to a call, right after it. */
 export function addReply(callId: string) {
@@ -142,7 +142,7 @@ export function addReply(callId: string) {
   const rep: Row = { t: 'msg', id: rowId(), from: r.to, to: r.from, label: '', style: 'reply' };
   changeSeq(d => { d.rows.splice(i + 1, 0, rep); });
   selectOne('shape', rep.id);
-  requestAnimationFrame(() => startEdit(rep.id));
+  requestAnimationFrame(() => startLabel(rep.id));
 }
 /** Rows from `rows` without block `openIndex`'s markers (its open, close and own branches); the body stays. */
 function unwrapped(rows: Row[], openIndex: number): Row[] {
@@ -200,3 +200,13 @@ export function pinSticky(note: { id: string; x: number; y: number; w: number; t
   selectOne('shape', n.id);
   return n.id;
 }
+
+/**
+ * Typing a lifeline's name where it is drawn: one still carrying its placeholder id ("participant-2") takes an
+ * id from its first name, since that id is what the sequence's text calls it. Any other label is just set.
+ */
+relabel.sequence = (id, text) => {
+  const p = seq().participants.find(x => x.id === id);
+  if (!p || !text || text === p.name || !/^participant-\d+$/.test(p.id)) return undefined;
+  return renameId(p.id, slugId(text, seq().participants.filter(x => x !== p).map(x => x.id)), text);
+};
