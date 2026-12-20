@@ -775,7 +775,7 @@ class T {
     eq(seqOf(await t.doc()).participants.map(p => p.id).join(','), 'merchant-portal,ecom-transaction-payments,processor', 'moved back from the panel');
     // drag the right edge wider; the panel can fit it back
     await t.page.click('[data-head="merchant-portal"] .sq-hname'); await t.page.waitForTimeout(250);
-    const r = await t.box('[data-head-resize]');
+    const r = await t.box('.ff-resize .h-e');
     await t.page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await t.page.mouse.down(); await t.page.mouse.move(r.x + 60, r.y + r.height / 2, { steps: 5 }); await t.page.mouse.up(); await t.page.waitForTimeout(200);
     assert(seqOf(await t.doc()).participants[0].width > 150, 'wider');
     await t.page.click('[data-sq="fit-width"]'); await t.page.waitForTimeout(150);

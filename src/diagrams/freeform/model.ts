@@ -132,9 +132,8 @@ export function kindDrawn(doc: FreeDoc): ReadonlySet<string> {
 }
 const handledByDoc = new WeakMap<FreeDoc, Set<string>>();
 /**
- * The shapes a press on which is still the kind's own view's to deal with: those its kind places by their order (a
- * sequence's lifelines and steps), where a drag reorders. The screen does not move them, attach plain lines to
- * them, drop shapes into them or take them in its selection box. This list is to become empty.
+ * The shapes the open canvas's kind places by their order (a sequence's lifelines and steps): a drag on one changes
+ * the order, and what a block holds is what is between its start and end, not what is dropped on it.
  */
 export function kindHandled(doc: FreeDoc): ReadonlySet<string> {
   let own = handledByDoc.get(doc);
@@ -161,11 +160,9 @@ export function freeBounds(doc: FreeDoc): Box | null {
 
 /** The topmost shape under a point that a line can be attached to (not a line, and its kind allows it). */
 export function connectableAt(doc: FreeDoc, p: Point, boxes = boxesOf(doc)): Shape | undefined {
-  // a shape its kind places by order (a lifeline's head) is not one to attach a plain line to, yet
-  const own = kindHandled(doc);
   for (let i = doc.shapes.length - 1; i >= 0; i--) {
     const s = doc.shapes[i], b = boxes.get(s.id);
-    if (isLine(s) || !b || !definitionOf(s)?.connectable || own.has(s.id)) continue;
+    if (isLine(s) || !b || !definitionOf(s)?.connectable) continue;
     if (p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height) return s;
   }
   return undefined;

@@ -25,16 +25,16 @@ export function SeqLayer() {
   const g = geometry(d);
   const sys = useLinkedSystem(d);
   const times = useMemo(() => timing(d, sys?.doc ?? null, sys?.res ?? null).at, [d, sys]);
-  const on = (id: string) => isSelected(sel, 'row', id);
+  const on = (id: string) => isSelected(sel, 'shape', id);
   const bottom = g.height - 12;
   return (
     <g id="seqLayer" className="seq-layer">
       {g.blocks.map(b => <BlockBox key={b.id} b={b} on={on(b.id)} color={blockColor(d, b.id)} />)}
-      {d.participants.map(p => <Lifeline key={p.id} id={p.id} x={g.colX[p.id] ?? 0} bottom={bottom} on={isSelected(sel, 'part', p.id)} />)}
+      {d.participants.map(p => <Lifeline key={p.id} id={p.id} x={g.colX[p.id] ?? 0} bottom={bottom} on={isSelected(sel, 'shape', p.id)} />)}
       {g.acts.map((a, i) => <rect key={i} className="sq-act" data-life={a.pid} x={(g.colX[a.pid] ?? 0) - 5 + a.level * 6} y={a.y1} width={10} height={Math.max(8, a.y2 - a.y1)} rx={2} />)}
       {d.rows.map((r, i) => <RowView key={r.id} r={r} g={g} i={i} on={on(r.id)} time={times[r.id]} />)}
       {g.blocks.map(b => <BlockLabel key={b.id} b={b} on={on(b.id)} elseOn={b.elses.map(e => on(e.id))} color={blockColor(d, b.id)} />)}
-      {d.participants.map((p, i) => <Head key={p.id} p={p} x={g.colX[p.id] ?? 0} w={g.cols[i]?.w ?? SEQ.headW} lines={g.cols[i]?.lines ?? [p.name]} on={isSelected(sel, 'part', p.id)} sys={sys} offset={drag?.t === 'head' && drag.pid === p.id && drag.moved ? drag.x - drag.x0 : 0} />)}
+      {d.participants.map((p, i) => <Head key={p.id} p={p} x={g.colX[p.id] ?? 0} w={g.cols[i]?.w ?? SEQ.headW} lines={g.cols[i]?.lines ?? [p.name]} on={isSelected(sel, 'shape', p.id)} sys={sys} offset={drag?.t === 'head' && drag.pid === p.id && drag.moved ? drag.x - drag.x0 : 0} />)}
       {drag?.moved && <Feedback drag={drag} g={g} />}
     </g>
   );
@@ -71,9 +71,9 @@ export function Markers() {
 const blockStyle = (color?: ContainerColor) => (color ? { '--bc': paletteCss(color) } as React.CSSProperties : undefined);
 const BlockBox = memo(function BlockBox({ b, on, color }: { b: BlockGeo; on: boolean; color?: ContainerColor }) {
   return (
-    <g className={`sq-block ${on ? 'on' : ''} ${color ? 'tinted' : ''}`} data-row={b.id} style={blockStyle(color)}>
+    <g className={`sq-block ${on ? 'on' : ''} ${color ? 'tinted' : ''}`} data-row={b.id} data-shape={b.id} style={blockStyle(color)}>
       <rect className="sq-bbox" x={b.x1} y={b.y1} width={b.x2 - b.x1} height={Math.max(10, b.y2 - b.y1)} rx={6} />
-      {b.elses.map(e => <line key={e.id} className="sq-else" x1={b.x1} x2={b.x2} y1={e.y} y2={e.y} data-row={e.id} />)}
+      {b.elses.map(e => <line key={e.id} className="sq-else" x1={b.x1} x2={b.x2} y1={e.y} y2={e.y} data-row={e.id} data-shape={e.id} />)}
     </g>
   );
 });
@@ -82,12 +82,12 @@ const BlockBox = memo(function BlockBox({ b, on, color }: { b: BlockGeo; on: boo
 const BlockLabel = memo(function BlockLabel({ b, on, elseOn, color }: { b: BlockGeo; on: boolean; elseOn: boolean[]; color?: ContainerColor }) {
   const tw = textW(b.kind) * 1.15 + 18;
   return (
-    <g className={`sq-block ${on ? 'on' : ''} ${color ? 'tinted' : ''}`} data-row={b.id} style={blockStyle(color)}>
+    <g className={`sq-block ${on ? 'on' : ''} ${color ? 'tinted' : ''}`} data-row={b.id} data-shape={b.id} style={blockStyle(color)}>
       <path className="sq-btab" data-grip={b.id} d={`M${b.x1} ${b.y1 + 6}a6 6 0 0 1 6 -6h${tw}v14l-8 8h-${tw - 2}z`} />
       <text className="sq-bkind" x={b.x1 + 9} y={b.y1 + 15} data-grip={b.id}>{b.kind}</text>
       {b.guard && <text className="sq-guard sq-halo" x={b.x1 + tw + 14} y={b.y1 + 15} data-edit={b.id}>[{b.guard}]</text>}
       {b.elses.map((e, i) => (
-        <text key={e.id} className={`sq-guard sq-halo ${elseOn[i] ? 'on' : ''}`} x={b.x1 + 10} y={e.y + 15} data-row={e.id} data-edit={e.id}>[{e.guard || (b.kind === 'par' ? 'and' : 'else')}]</text>
+        <text key={e.id} className={`sq-guard sq-halo ${elseOn[i] ? 'on' : ''}`} x={b.x1 + 10} y={e.y + 15} data-row={e.id} data-shape={e.id} data-edit={e.id}>[{e.guard || (b.kind === 'par' ? 'and' : 'else')}]</text>
       ))}
     </g>
   );
@@ -118,7 +118,7 @@ const RowView = memo(function RowView({ r, g, i, on, time }: { r: Row; g: SeqGeo
     if (r.from === r.to) {
       const x = edgeX(g, r.from, at.ay, Infinity), y = at.ay, w = 40;
       body = (
-        <g className={cls} data-row={r.id} style={style}>
+        <g className={cls} data-row={r.id} data-shape={r.id} style={style}>
           <path className="sq-hit" d={`M${x} ${y}h${w}v22h-${w - 4}`} />
           <path className="sq-line" d={`M${x} ${y}h${w}v22h-${w - 2}`} markerEnd={marker(r.style, on, r.color)} />
           <text className="sq-label" x={x + w + 8} y={y + 15} data-edit={r.id}>
@@ -131,7 +131,7 @@ const RowView = memo(function RowView({ r, g, i, on, time }: { r: Row; g: SeqGeo
       const xa0 = g.colX[r.from], xb0 = g.colX[r.to];
       const xa = edgeX(g, r.from, at.ay, xb0), xb = edgeX(g, r.to, at.ay + 1, xa0), dir = xb > xa ? 1 : -1, cx = (xa + xb) / 2;
       body = (
-        <g className={cls} data-row={r.id} style={style}>
+        <g className={cls} data-row={r.id} data-shape={r.id} style={style}>
           <line className="sq-hit" x1={xa} x2={xb} y1={at.ay} y2={at.ay} />
           <line className="sq-line" x1={xa} x2={xb - dir * 1.5} y1={at.ay} y2={at.ay} markerEnd={marker(r.style, on, r.color)} />
           <text className="sq-label" x={cx} y={at.ay - 8 - (lines.length - 1) * LINE_H} textAnchor="middle" data-edit={r.id}>
@@ -148,7 +148,7 @@ const RowView = memo(function RowView({ r, g, i, on, time }: { r: Row; g: SeqGeo
     if (!box) return null;
     const { x1, w } = box, lines = noteLines(r.text);
     return (
-      <g className={`sq-note ${on ? 'on' : ''}`} data-row={r.id}>
+      <g className={`sq-note ${on ? 'on' : ''}`} data-row={r.id} data-shape={r.id}>
         <path d={`M${x1} ${at.y + 6}h${w - 10}l10 10v${at.h - 18}h-${w}z`} />
         {lines.map((l, k) => <text key={k} x={x1 + 10} y={at.y + 22 + k * SEQ.noteLine} data-edit={r.id}>{l.trim() ? l : <Placeholder text="note" />}</text>)}
         {on && <>
@@ -178,7 +178,7 @@ const Head = memo(function Head({ p, x, w, lines, on, sys, offset }: { p: Partic
   const lead = type ? textW(type) * 0.85 : textW(lines[0]) * 1.05;
   const logoY = type ? SEQ.top + (two ? 4 : 7) : nameY(0) - 11;
   return (
-    <g className={`sq-head ${on ? 'on' : ''} ${offset ? 'dragging' : ''} ${p.border === 'dashed' ? 'dashed' : ''} ${p.color ? 'tinted' : ''}`} data-head={p.id}
+    <g className={`sq-head ${on ? 'on' : ''} ${offset ? 'dragging' : ''} ${p.border === 'dashed' ? 'dashed' : ''} ${p.color ? 'tinted' : ''}`} data-head={p.id} data-shape={p.id}
       style={{ '--kc': colorOf(p) } as React.CSSProperties} transform={offset ? `translate(${offset} 0)` : undefined}>
       <title>{p.name}</title>
       <rect x={x - w / 2} y={SEQ.top} width={w} height={SEQ.headH} rx={7} />
@@ -193,7 +193,6 @@ const Head = memo(function Head({ p, x, w, lines, on, sys, offset }: { p: Partic
         <text className="sq-hgrip" x={x} y={SEQ.top - 8} textAnchor="middle">⠿</text>
         <g data-nudge="r"><rect x={x + 13} y={SEQ.top - 20} width={20} height={16} rx={4} /><text x={x + 23} y={SEQ.top - 8} textAnchor="middle">▶</text></g>
       </g>
-      {on && <rect className="sq-hresize" data-head-resize={p.id} x={x + w / 2 - 4} y={SEQ.top + SEQ.headH / 2 - 11} width={8} height={22} rx={4}><title>Drag to resize · double-click to fit the name</title></rect>}
     </g>
   );
 });

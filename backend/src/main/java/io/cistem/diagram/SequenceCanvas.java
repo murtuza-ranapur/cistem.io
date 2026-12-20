@@ -181,8 +181,40 @@ public final class SequenceCanvas {
             }
         }
         otherLines.forEach(shapes::add);
+        if (previous != null && isCanvas(previous)) keep(shapes, previous.path("shapes"));
         model.set("shapes", shapes);
         return model;
+    }
+
+    /** The style fields the sequence itself reads and writes; any other a shape has is the canvas's and is kept. */
+    private static final Set<String> OWN_STYLE = Set.of("fillColor", "lineDash", "lineColor", "bold");
+
+    /**
+     * What the canvas knew about a shape and the sequence does not is kept (its group, its other styles), and a
+     * plain line that was attached to a part that is gone is let go of it.
+     */
+    private static void keep(ArrayNode shapes, JsonNode before) {
+        Map<String, JsonNode> was = new HashMap<>(), now = new HashMap<>();
+        for (JsonNode s : before) was.put(s.path("id").asText(), s);
+        for (JsonNode s : shapes) now.put(s.path("id").asText(), s);
+        for (JsonNode shape : shapes) {
+            ObjectNode s = (ObjectNode) shape;
+            JsonNode old = was.get(s.path("id").asText());
+            if (!OF_THE_SEQUENCE.contains(definition(s))) {
+                for (String end : List.of("start", "end")) {
+                    JsonNode to = s.path(end).path("shape");
+                    if (to.isMissingNode() || to.isNull() || now.containsKey(to.asText())) continue;
+                    s.remove(end);
+                    s.putObject(end + "Location").put("x", 0).put("y", 0);
+                }
+                continue;
+            }
+            if (old == null || !OF_THE_SEQUENCE.contains(definition(old))) continue;
+            copy(s, "groupId", old.path("groupId"));
+            ObjectNode style = s.has("style") ? (ObjectNode) s.get("style") : F.objectNode();
+            for (Map.Entry<String, JsonNode> e : old.path("style").properties()) if (!OWN_STYLE.contains(e.getKey())) style.set(e.getKey(), e.getValue());
+            if (!style.isEmpty()) s.set("style", style);
+        }
     }
 
     /** A new shape with nowhere to be: a sequence stores order, and where things are drawn is worked out from it. */

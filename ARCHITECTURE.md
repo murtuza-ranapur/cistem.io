@@ -179,8 +179,7 @@ behaviour added to the screen is then there on every canvas, which is the point 
 
 `features/app/every-kind.feature` holds this: each default, run once per kind. A kind that cannot do one yet is
 listed there under `@todo` (run those with `bun run test:todo`): that list is the work left, and it only gets
-shorter. A system's parts pass every row. A sequence's lifelines and steps are still handled by its own view
-(below): its rows are the ones left.
+shorter. Every kind passes every row: there are none left.
 
 What a kind says about its shapes, so that the screen can handle them:
 
@@ -190,16 +189,37 @@ What a kind says about its shapes, so that the screen can handle them:
 - **Where they are drawn** (`CanvasKind.arrange`): a system card is as big as what it shows, an environment as
   what is inside it.
 - **How they may be handled** (`Adapter.handling`): `resize` both ways, `width` only (two handles, with the least
-  and most it may be), or `none`; `move` freely, or by `order` (the kind places it: a drag reorders).
+  and most it may be), or `none`; `move` freely, or by `order`. A shape placed by its order is not moved to a
+  place: where the screen would move it, it asks the kind's view to change the order (`KindView.reorder`). That
+  is a kind saying what a default means for its shapes, not taking the default away: the screen has already
+  selected the shape, and everything else about it is the screen's.
+- **What else a delete changes** (`CanvasKind.onDelete`, edits made first): on a sequence, a block's branches go
+  with it, and a note stops being over a lifeline that is gone.
 - **Which of its lines are connections** (`ShapeDefinition.connection`): a call, a relation, a message cannot have
   a loose end, so Delete takes it with either of the shapes it joins.
 - **Its tools** (`KindView.hit`/`pick`/`drag` on the parts of its drawing that are its own, `doubleTap`, its
   keys, its palette): additions. A system's are in `src/diagrams/system/view.tsx`: the dots on a card's sides
   (connect), the arrow that opens its detail, rename in the card, double-click a handle to reset its width.
 
-Left for a system, each still the system's own in place of the default: its connect dots (not the screen's), copy
-and ⌘D (they take the connections between what is copied, which the screen's do not yet), rename in the card, and
-the style bar (off for its parts: the layer does not read those styles).
+A sequence's tools are in `src/diagrams/sequence/view.tsx`: drag from a lifeline to draw a message, the arrows
+over a selected head, a note's edges (drag to span lifelines), editing a label where it is drawn; and its keys
+(the arrows change the order).
+
+**Left to do.** Each of these is still a kind's own in place of the default, because the default cannot do it
+yet. The way out is to make the default able, then drop the kind's:
+
+- *Copy, paste and ⌘D.* The screen's copy leaves out lines, so a system's take the connections between what is
+  copied, and a sequence's copy a message or note as sequence text.
+- *The connect dots on a system card* are the system's, not the screen's. On a selected card the screen's side
+  handles sit over the left and right dots (connect from the top or bottom dot, or from a card that is not
+  selected).
+- *Rename where it is drawn*: in a system card, on a sequence's labels. The screen's label editor is centred on
+  a shape's box.
+- *The style bar* is off for a kind's drawn parts: its layer does not read those styles; the kind's panel sets
+  colour and border.
+- *Bring to front and send to back* change nothing for a kind's drawn parts: the layer draws in its own order.
+- *Editing through the core commands.* The system's and the sequence's own tools still change the diagram through
+  their view of it (`edit`, `changeSeq`) and write the result back; the defaults use the core's edits.
 
 
 A canvas names its kind (`kind: "freeform"`) the way a shape names its kind of shape. A kind of canvas
@@ -341,24 +361,19 @@ A shape its kind places cannot be dragged to another spot or resized (`isArrange
 The sequence kind's arrangement is `src/kinds/sequence/arrange.ts`. It reuses the sequence's own layout
 (`layoutSeq`), so a lifeline, message, note or block lands where the sequence screen draws it today.
 
-### The sequence screen is the canvas screen, with the sequence's view in front
+### The sequence screen is the canvas screen
 
-A sequence is drawn and worked by the canvas screen (`src/diagrams/freeform`). Per-shape renderers do not suit it:
-its lifelines run the whole height, activation bars stack on them, a block's label sits over everything inside
-it. So a kind can give the screen a **view** (`src/diagrams/freeform/kindView.ts`):
+A sequence is drawn by a layer (`src/diagrams/sequence/Canvas.tsx`, `SeqLayer`): per-shape drawing does not suit
+it, since its lifelines run the whole height, activation bars stack on them, and a block's label sits over
+everything inside it. Its lifelines, messages, notes and blocks are shapes like any other, and the screen handles
+them: one selection, its selection box, its Delete, grouping, its resize handles on a lifeline's head, a plain
+arrow attaching to a head. `src/diagrams/sequence/selection.ts` says what a selected shape is to a sequence (a
+lifeline or a row), which is how its panel is chosen.
 
-- `Layer`: drawn under the screen's own shapes, drawing everything the kind arranges. For a sequence this is
-  `src/diagrams/sequence/Canvas.tsx` (`SeqLayer`). The screen does not draw those shapes itself.
-- `hit`, `pick`, `drag`, `doubleTap`: what a press on the layer means. They are put in front of the screen's own
-  intents (`withKind` in `intents.ts`), so a press on a lifeline or a message is the sequence's, and a press on a
-  frame, text or empty canvas is the screen's. The sequence's are in `src/diagrams/sequence/view.tsx`: drag from a
-  lifeline to draw a message, drag a row or a head to reorder, a head's edge to resize it, a note's edge to span.
-- `Empty`, `Overlay`, `defs`: its empty state, its inline editor, its arrowheads.
-
-Because it is the canvas screen, a sequence gets the same mouse and finger rules as every canvas, and frames, text
-and plain lines beside it (a frame is drawn behind the sequence). The sequence module (`index.tsx`) spreads the
-free-form module and replaces the palette, panel, timings, keys, and copy and paste as sequence text; for a plain
-shape that is selected, the free-form ones answer.
+It keeps an order, not positions (`arrange` works out where things are drawn), so a drag reorders (`reorder` in
+its view). The screen, the text format and the layout still read the canvas as participants and rows
+(`src/kinds/sequence/merge.ts`): `seqOf(canvas)` gives that, and `changeSeq(recipe)` writes back, keeping what
+only the canvas knows about a shape (its group, its other styles).
 
 ### The system screen is the canvas screen too
 

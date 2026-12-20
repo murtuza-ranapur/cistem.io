@@ -1,6 +1,6 @@
 /** Every change to a sequence diagram: adding lifelines, messages, notes and blocks, moving and removing them. */
 import { balanced, blockEnd, rowId, slugId, BLOCK_KINDS, SEQ, type BlockKind, type MsgStyle, type Participant, type Row, type SeqDoc } from '../../domain/seq';
-import { editor, select, selectOne, setView, type Selection } from '../../store/editor';
+import { editor, select, selectOne, setView } from '../../store/editor';
 import { getSurface } from '../../store/viewport';
 import { hint } from '../../store/ui';
 import { geometry } from './geometry';
@@ -8,11 +8,9 @@ import { useSeqUi } from './state';
 import { startEdit, startEditPart } from './edit';
 import { nodeOf, openLinkedSystem } from './linked';
 import { seqDoc, changeSeq } from './lens';
+import { primaryOf, selectedParts, selectedRows } from './selection';
 
 const seq = () => seqDoc();
-const sel = (): Selection | null => editor().selection;
-/** Selected rows (row selection only). */
-const selectedRows = (): string[] => (sel()?.type === 'row' ? sel()!.ids : []);
 export const nameOf = (d: SeqDoc, pid: string) => d.participants.find(p => p.id === pid)?.name ?? pid;
 /** How many rows a row carries when it moves: a block takes its whole body; markers inside can't move alone. */
 export const spanOf = (rows: Row[], i: number) => (rows[i]?.t === 'open' ? blockEnd(rows, i) - i + 1 : rows[i]?.t === 'msg' || rows[i]?.t === 'note' ? 1 : 0);
@@ -34,9 +32,9 @@ export function addParticipant(name?: string, index?: number): Participant {
   const ps = seq().participants;
   const nm = name ?? `Participant ${ps.length + 1}`;
   const p: Participant = { id: slugId(nm, ps.map(x => x.id)), name: nm };
-  const s = sel(), at = index ?? (s?.type === 'part' ? ps.findIndex(x => x.id === s.ids[0]) + 1 : ps.length);
+  const after = selectedParts()[0], at = index ?? (after ? ps.findIndex(x => x.id === after) + 1 : ps.length);
   changeSeq(d => { d.participants.splice(index !== undefined ? Math.min(index, d.participants.length) : at || d.participants.length, 0, p); });
-  selectOne('part', p.id);
+  selectOne('shape', p.id);
   requestAnimationFrame(() => { revealX(geometry(seq()).colX[p.id]); startEditPart(p.id); });
   return p;
 }
@@ -64,7 +62,7 @@ export function renameId(old: string, id: string, name?: string): boolean {
       else if (r.t === 'note') r.over = r.over.map(o => (o === old ? id : o));
     }
   });
-  selectOne('part', id);
+  selectOne('shape', id);
   return true;
 }
 /** Link every unlinked lifeline to the component with its name (or id). */
@@ -85,7 +83,7 @@ export function linkByName() {
 export function insertMessage(from: string, to: string, at: number, style: MsgStyle) {
   const r: Row = { t: 'msg', id: rowId(), from, to, label: '', style: from === to ? 'sync' : style };
   changeSeq(d => { d.rows.splice(at, 0, r); });
-  selectOne('row', r.id);
+  selectOne('shape', r.id);
   requestAnimationFrame(() => startEdit(r.id));
 }
 /** Move `span` rows starting at `id` so they land before what is now at index `to`. Blocks stay well-formed. */
@@ -117,17 +115,17 @@ export function wrapInBlock(kind: BlockKind) {
   if (range) { next.splice(range[1] + 1, 0, close); next.splice(range[0], 0, open); } else next.push(open, close);
   if (!balanced(next)) { hint('Select whole messages or blocks to wrap — a block can\'t start inside another and end outside it', 2600); return; }
   changeSeq(d => { d.rows = next as typeof d.rows; });
-  selectOne('row', open.id);
+  selectOne('shape', open.id);
   requestAnimationFrame(() => startEdit(open.id));
 }
 /** A note after the selected row (over its lifelines), or over the selected lifeline. */
 export function addNote() {
   const d = seq(), rows = d.rows, ps = d.participants;
   if (!ps.length) { hint('Add a participant first', 1600); return; }
-  const s = sel();
+  const s = primaryOf();
   let over = [ps[0].id], at = rows.length;
-  if (s?.type === 'part') over = [s.ids[0]];
-  const i = s?.type === 'row' ? rows.findIndex(r => r.id === s.ids[0]) : -1;
+  if (s?.what === 'part') over = [s.id];
+  const i = s?.what === 'row' ? rows.findIndex(r => r.id === s.id) : -1;
   if (i >= 0) {
     const r = rows[i];
     at = r.t === 'open' ? blockEnd(rows, i) + 1 : i + 1;
@@ -135,7 +133,7 @@ export function addNote() {
   }
   const n: Row = { t: 'note', id: rowId(), over, text: '' };
   changeSeq(dd => { dd.rows.splice(at, 0, n); });
-  selectOne('row', n.id);
+  selectOne('shape', n.id);
   requestAnimationFrame(() => startEdit(n.id));
 }
 /** The reply to a call, right after it. */
@@ -143,7 +141,7 @@ export function addReply(callId: string) {
   const rows = seq().rows, i = rows.findIndex(x => x.id === callId), r = rows[i]; if (r?.t !== 'msg') return;
   const rep: Row = { t: 'msg', id: rowId(), from: r.to, to: r.from, label: '', style: 'reply' };
   changeSeq(d => { d.rows.splice(i + 1, 0, rep); });
-  selectOne('row', rep.id);
+  selectOne('shape', rep.id);
   requestAnimationFrame(() => startEdit(rep.id));
 }
 /** Rows from `rows` without block `openIndex`'s markers (its open, close and own branches); the body stays. */
@@ -162,33 +160,6 @@ export const removeRow = (id: string) => changeSeq(d => { d.rows = d.rows.filter
 
 // ---------- commands (Delete, ⌘D, ⌘A) ----------
 
-/** Delete the selection. A lifeline goes with its messages; a block is unwrapped, keeping what's inside. */
-export function removeSelection() {
-  const s = sel(); if (!s) return;
-  if (s.type === 'part') {
-    const pid = s.ids[0];
-    const n = seq().rows.filter(r => r.t === 'msg' && (r.from === pid || r.to === pid)).length;
-    changeSeq(d => {
-      d.participants = d.participants.filter(p => p.id !== pid);
-      d.rows = d.rows
-        .filter(r => !(r.t === 'msg' && (r.from === pid || r.to === pid)))
-        .map(r => (r.t === 'note' ? { ...r, over: r.over.filter(o => o !== pid) } : r))
-        .filter(r => r.t !== 'note' || r.over.length);
-    });
-    if (n) hint(`Removed with its ${n} message${n === 1 ? '' : 's'}`, 1600);
-  } else if (s.type === 'row') {
-    changeSeq(d => {
-      let next = d.rows.slice() as Row[];
-      for (const id of s.ids) {
-        const i = next.findIndex(r => r.id === id), r = next[i]; if (!r) continue;
-        if (r.t === 'open') next = unwrapped(next, i);
-        else if (r.t !== 'close') next.splice(i, 1);
-      }
-      d.rows = next as typeof d.rows;
-    });
-  } else return;
-  select(null);
-}
 /** ⌘D: a copy of the selected message or note right below it. */
 export function duplicateSelection() {
   const id = selectedRows()[0]; if (!id) return;
@@ -196,14 +167,8 @@ export function duplicateSelection() {
   if (r?.t !== 'msg' && r?.t !== 'note') return;
   const copy = { ...structuredClone(r), id: rowId() } as Row;
   changeSeq(d => { d.rows.splice(i + 1, 0, copy); });
-  selectOne('row', copy.id);
+  selectOne('shape', copy.id);
 }
-/** ⌘A: every message and note. */
-export function selectAll() {
-  const ids = seq().rows.filter(r => r.t === 'msg' || r.t === 'note').map(r => r.id);
-  select(ids.length ? { type: 'row', ids } : null);
-}
-
 // ---------- the rail's tools ----------
 
 export const TOOL_NAMES = ['participant', 'sync', 'async', 'reply', 'note', ...BLOCK_KINDS] as const;
@@ -241,6 +206,6 @@ export function pinSticky(note: { id: string; x: number; y: number; w: number; t
     doc.notes = doc.notes?.filter(x => x.id !== note.id);
     if (!doc.notes?.length) delete doc.notes;
   });
-  selectOne('row', n.id);
+  selectOne('shape', n.id);
   return n.id;
 }

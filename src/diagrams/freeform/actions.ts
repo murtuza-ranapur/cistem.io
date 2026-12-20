@@ -197,8 +197,13 @@ export function remove() {
   const going = new Set(chosen), definitions = catalogueFor(doc()).definitions;
   const joined = doc().shapes.filter(s => isLine(s) && definitions[s.definition]?.connection && ((s.start && going.has(s.start.shape)) || (s.end && going.has(s.end.shape)))).map(s => s.id);
   const ids = [...joined.filter(id => !going.has(id)), ...chosen];
+  // what else its kind says must change when these go (a block's branches, a note over a lifeline that is going)
+  const first = kindOf(doc()).onDelete?.(doc(), ids) ?? [];
   // a line can go with the shape it was attached to, so only delete what is still there
-  history.transaction(() => { for (const id of ids) if (findShape(doc(), id)) apply(removeEdit(id)); });
+  history.transaction(() => {
+    for (const edit of first) if (!edit.shapeId || findShape(doc(), edit.shapeId)) apply(edit);
+    for (const id of ids) if (findShape(doc(), id)) apply(removeEdit(id));
+  });
   select(null);
 }
 export function selectAll() {

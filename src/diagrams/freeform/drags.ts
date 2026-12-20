@@ -15,8 +15,9 @@ import * as history from '../../store/history';
 import { hint, holdPanel, releasePanel } from '../../store/ui';
 import { docOf } from '../shared';
 import { apply, attachEnd, drawLine, freeEnd, groupOf, moves, movingWith, reparent, resizeTo, selectedShapes, setBends } from './actions';
-import { boxesOf, connectableAt, definitionOf, findShape, frameAt, handlingFor, snap, kindHandled } from './model';
+import { boxesOf, connectableAt, definitionOf, findShape, frameAt, handlingFor, snap } from './model';
 import type { Handle } from './ShapeView';
+import { drawnLine } from './routes';
 import { useFreeUi } from './ui';
 
 const shapeUnder = (p: Point, except?: string) => { const s = connectableAt(docOf('freeform'), p); return s && s.id !== except ? s : undefined; };
@@ -71,8 +72,10 @@ export function resizeShape(from: Press, id: string, handle: Handle): Drag | nul
   const { width: limits } = handlingFor(doc, shape);
   const within = (b: Box): Box => {
     if (!limits) return b;
-    const width = Math.min(limits.max, Math.max(limits.min, b.width));
-    return { ...b, width, x: handle.includes('w') ? b.x + b.width - width : b.x };
+    // drawn about its middle: the side that is dragged moves, and the other side as far the other way
+    const wanted = limits.centred ? start.width + 2 * (b.width - start.width) : b.width;
+    const width = Math.min(limits.max, Math.max(limits.min, limits.centred ? snap(wanted) : wanted));
+    return { ...b, width, x: limits.centred ? start.x + (start.width - width) / 2 : handle.includes('w') ? b.x + b.width - width : b.x };
   };
   return {
     start: () => history.begin(),
@@ -169,10 +172,16 @@ function resized(b: Box, h: Handle, dx: number, dy: number, keep: boolean): Box 
  * What a selection box takes: every shape and line it touches, except a frame it doesn't wholly cover (dragging
  * a box inside a frame shouldn't take the frame). A grouped shape brings its whole group.
  */
+const around = (points: Point[]): Box | undefined => {
+  if (points.length < 2) return undefined;
+  const xs = points.map(p => p.x), ys = points.map(p => p.y), x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+};
 function inBox(box: Box): string[] {
-  const doc = docOf('freeform'), boxes = boxesOf(doc), own = kindHandled(doc), hits: string[] = [];
+  const doc = docOf('freeform'), boxes = boxesOf(doc), hits: string[] = [];
   for (const s of doc.shapes) {
-    const b = boxes.get(s.id); if (!b || own.has(s.id)) continue;
+    // a line is where it is drawn (its kind may place it: a message between two lifelines)
+    const b = isLine(s) ? around(drawnLine(doc, s, boxes).points) : boxes.get(s.id); if (!b) continue;
     const touches = b.x <= box.x + box.width && b.x + b.width >= box.x && b.y <= box.y + box.height && b.y + b.height >= box.y;
     const covers = b.x >= box.x && b.y >= box.y && b.x + b.width <= box.x + box.width && b.y + b.height <= box.y + box.height;
     if (isFrame(s.id) ? covers : touches) hits.push(...groupOf(s.id));

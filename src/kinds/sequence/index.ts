@@ -5,6 +5,9 @@
  * message is drawn is worked out from it. A block (alt, opt, loop, par) is a container: what is inside it has the
  * block as its parent, and each "else" is a branch inside the block that holds what follows it.
  */
+import { remove, setProperty } from '../../core/edits';
+import type { Edit } from '../../core/commands/command';
+import { HEAD_MAX, HEAD_MIN } from '../../domain/seq';
 import type { Definitions, PropertyDefinition, ShapeDefinition } from '../../core/model';
 import { catalogueOf, type CanvasKind } from '../../core/kind';
 import type { Catalogue } from '../../core/properties';
@@ -59,11 +62,23 @@ export const sequence: CanvasKind<SequenceBehaviour> = {
   ],
   adapters: [
     // a sequence keeps an order, not positions: where each of these is drawn follows from it
-    { of: 'participant', behaviour: { column: true }, handling: { move: 'order', resize: 'width' } },
+    { of: 'participant', behaviour: { column: true }, handling: { move: 'order', resize: 'width', width: { min: HEAD_MIN, max: HEAD_MAX, centred: true } } },
     { of: 'message', behaviour: { step: true }, handling: { move: 'order' } },
     { of: 'row-note', behaviour: { step: true }, handling: { move: 'order', resize: 'none' } },
     { of: 'block', behaviour: { holds: true }, handling: { move: 'order', resize: 'none' } },
     { of: 'branch', behaviour: { holds: true }, handling: { move: 'order', resize: 'none' } },
   ],
+  onDelete(canvas, ids) {
+    const going = new Set(ids), edits: Edit[] = [];
+    for (const s of canvas.shapes) {
+      if (going.has(s.id)) continue;
+      // a branch ("else") is part of its block: it goes with it, and what was in it stays where the block was
+      if (s.definition === 'branch' && s.parent && going.has(s.parent)) { edits.push(remove(s.id)); continue; }
+      // a note is over lifelines: it stops being over one that is going, and goes when none is left
+      const over = s.definition === 'row-note' && Array.isArray(s.properties?.over) ? s.properties.over as string[] : null;
+      if (over?.some(o => going.has(o))) { const left = over.filter(o => !going.has(o)); edits.push(left.length ? setProperty(s.id, 'over', left) : remove(s.id)); }
+    }
+    return edits;
+  },
 };
 export const sequenceCatalogue: Catalogue = catalogueOf(sequence, sequenceBlueprints, capabilities, styles);

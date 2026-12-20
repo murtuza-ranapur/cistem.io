@@ -9,6 +9,7 @@
  *
  * Free-form is the kind with no adapters.
  */
+import type { Edit } from './commands/command';
 import type { Box, Canvas, Definitions, Point, PropertyDefinition, Shape, ShapeDefinition, Size } from './model';
 import { brokenSchema, type Capabilities, type Catalogue, type KindRule } from './properties';
 import { Refused } from './edits';
@@ -44,7 +45,11 @@ export interface Adapter<Behaviour = unknown> {
    */
   handling?: Handling;
 }
-export interface Handling { move?: 'free' | 'order'; resize?: 'both' | 'width' | 'none'; width?: { min: number; max: number } }
+export interface Handling {
+  move?: 'free' | 'order'; resize?: 'both' | 'width' | 'none';
+  /** `centred`: it is drawn about its middle (a lifeline's head on its line), so it grows on both sides at once. */
+  width?: { min: number; max: number; centred?: boolean };
+}
 /** How a shape of `definition` may be handled on a canvas of `kind`. */
 export const handlingOf = (kind: CanvasKind, definition: string): Required<Pick<Handling, 'move' | 'resize'>> & Pick<Handling, 'width'> => {
   const h = adapterFor(kind, definition)?.handling;
@@ -73,6 +78,12 @@ export interface CanvasKind<Behaviour = unknown> {
    * stored, like any shape on a free-form canvas.
    */
   arrange?(canvas: Canvas): Arranged;
+  /**
+   * What else must change when the shapes `ids` are deleted, as edits to make first: on a sequence, a block's
+   * branches go with it, and a note stops being over a lifeline that is gone. What deleting a shape does on every
+   * canvas (what is inside it moves up; a connection goes with either shape it joins) is not said here.
+   */
+  onDelete?(canvas: Canvas, ids: string[]): Edit[];
 }
 
 /** Where a kind draws the shapes it places: a box for each shape, and the points each line passes through. */

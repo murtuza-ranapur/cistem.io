@@ -12,7 +12,7 @@ import { Icon } from '../../ui/Icon';
 import { useSeqUi } from './state';
 import { useLinkedSystem, nodeOf, labelSuggestions, REPLY_LABELS, type LinkedSystem } from './linked';
 import { NotesSection } from '../../notes/ItemNotes';
-import { addBranch, addReply, depthOf, linkByName, moveParticipant, moveRows, nameOf, removeRow, removeSelection, renameId, spanOf, unwrap } from './actions';
+import { addBranch, addReply, depthOf, linkByName, moveParticipant, moveRows, nameOf, removeRow, renameId, spanOf, unwrap } from './actions';
 import { Seg, StyleRow, Swatches } from '../system/panel/StyleControls';
 import { geometry } from './geometry';
 import { noteBox } from './Canvas';
@@ -21,6 +21,8 @@ import { addNote } from '../../notes/actions';
 import { toLogo } from '../../lib/logo';
 import { useRef } from 'react';
 import { seqDoc, useSeqDoc, changeSeq } from './lens';
+import { primaryOf } from './selection';
+import { remove as removeShapes } from '../freeform/actions';
 
 /** A field's focus-to-blur is one undo step. */
 const field = { onFocus: () => history.begin(), onBlur: () => history.end() };
@@ -32,7 +34,9 @@ const ITEM: Record<Row['t'], string> = { msg: 'Message', note: 'Note', open: 'Bl
 
 /** A frame or text on a sequence is a plain shape: it gets the plain shape's panel. */
 export function SeqPanel() {
-  const plain = useEditor(s => s.selection?.type === 'shape');
+  // a lifeline, a message, a note or a block is edited in the sequence's panel; a plain shape (a frame, text) in the canvas screen's
+  const d = useSeqDoc();
+  const plain = useEditor(s => s.selection?.type === 'shape' && !primaryOf(d, s.selection));
   return plain ? <ShapePanel /> : <SequencePanel />;
 }
 
@@ -42,8 +46,9 @@ function SequencePanel() {
   const title = useEditor(s => s.meta.title);
   const tab = useSeqUi(s => s.tab);
   const sys = useLinkedSystem(d);
-  const row = sel?.type === 'row' ? d.rows.find(r => r.id === sel.ids[0]) : undefined;
-  const part = sel?.type === 'part' ? d.participants.find(p => p.id === sel.ids[0]) : undefined;
+  const first = primaryOf(d, sel);
+  const row = first?.what === 'row' ? d.rows.find(r => r.id === first.id) : undefined;
+  const part = first?.what === 'part' ? d.participants.find(p => p.id === first.id) : undefined;
   const itemName = row ? ITEM[row.t] : part ? 'Participant' : 'Diagram';
   const heading = row?.t === 'msg' ? row.label || `${nameOf(d, row.from)} → ${nameOf(d, row.to)}` : row?.t === 'note' ? (row.pos === 'left' ? 'left of ' : row.pos === 'right' ? 'right of ' : 'over ') + row.over.map(o => nameOf(d, o)).join(', ') : part ? part.name : title;
   const setTab = (t: 'item' | 'code') => useSeqUi.setState({ tab: t, draft: null });
@@ -51,7 +56,7 @@ function SequencePanel() {
     <>
       <div className="head">
         <span className="k">{itemName === 'Diagram' ? 'Sequence' : itemName}</span><strong>{heading}</strong><span className="spacer" />
-        {(row || part) && <button type="button" className="icon danger" data-sq="delete" title="Delete" aria-label="Delete" onClick={removeSelection}><Icon name="ic-trash" /></button>}
+        {(row || part) && <button type="button" className="icon danger" data-sq="delete" title="Delete" aria-label="Delete" onClick={() => removeShapes()}><Icon name="ic-trash" /></button>}
       </div>
       <div className="tabs">
         <button type="button" data-sqtab="item" className={tab === 'item' ? 'on' : ''} onClick={() => setTab('item')}>{itemName}</button>
@@ -63,7 +68,7 @@ function SequencePanel() {
         : row ? <BlockFields d={d} r={row} />
         : part ? <ParticipantFields d={d} p={part} sys={sys} />
         : <DiagramFields d={d} sys={sys} />}
-      {tab !== 'code' && part && <NotesSection type="part" id={part.id} value={part.notes ?? ''} />}
+      {tab !== 'code' && part && <NotesSection type="shape" id={part.id} value={part.notes ?? ''} />}
     </>
   );
 }
@@ -243,7 +248,7 @@ function ParticipantFields({ d, p, sys }: { d: SeqDoc; p: Participant; sys: Link
         <button type="button" className="small" data-sq="move-left" disabled={d.participants[0]?.id === p.id} onClick={() => moveParticipant(p.id, d.participants.indexOf(p) - 1)}>◀ Left</button>
         <button type="button" className="small" data-sq="move-right" disabled={d.participants[d.participants.length - 1]?.id === p.id} onClick={() => moveParticipant(p.id, d.participants.indexOf(p) + 1)}>Right ▶</button>
       </div>
-      <p className="hint-line">{count} message{count === 1 ? '' : 's'}. Drag the head sideways (or ←/→) to reorder; drag its right edge to make it wider.</p>
+      <p className="hint-line">{count} message{count === 1 ? '' : 's'}. Drag the head sideways (or ←/→) to reorder; drag a handle on its side to make it wider.</p>
     </div>
   );
 }

@@ -3,8 +3,9 @@ Feature: What every shape on every canvas can do
   screen does for a shape it does for every shape: select it, move it, resize it, delete it, copy it,
   group it, put it in a frame, rename it. A kind adds its own tools on top; it never takes one of these away.
 
-  Each scenario runs once for every kind. A kind listed under @todo cannot do it yet: those rows are
-  the work that is left, and are not run with the rest (run them with `bun run test:todo`).
+  Each scenario runs once for every kind. A row can be tagged @todo for a kind that cannot do it yet:
+  such rows are work that is left, and are not run with the rest (`bun run test:todo` runs them).
+  There are none now.
 
   Scenario Outline: A click selects it and shows the canvas's resize handles
     Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
@@ -16,10 +17,6 @@ Feature: What every shape on every canvas can do
       | freeform |
       | class    |
       | system   |
-
-    @todo
-    Examples:
-      | kind     |
       | sequence |
 
   Scenario Outline: A drag moves it
@@ -34,12 +31,12 @@ Feature: What every shape on every canvas can do
       | class    |
       | system   |
 
-    # a sequence places its lifelines by their order: a drag will reorder them
-
-    @todo
-    Examples:
-      | kind     |
-      | sequence |
+  Scenario: In a sequence, where a drag would move a shape it changes the order
+    A sequence keeps an order, not positions: its kind says so, and the screen's drag reorders.
+    Given a sequence canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I drag the lifeline "Alpha" to the right of "Beta"
+    Then the lifelines are saved in the order "Beta, Alpha"
+    And one undo puts the lifelines back in the order "Alpha, Beta"
 
   Scenario Outline: A selection box takes it together with plain shapes, and Delete removes them all
     Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
@@ -53,10 +50,6 @@ Feature: What every shape on every canvas can do
       | freeform |
       | class    |
       | system   |
-
-    @todo
-    Examples:
-      | kind     |
       | sequence |
 
   Scenario Outline: ⌘D makes another one
@@ -70,10 +63,6 @@ Feature: What every shape on every canvas can do
       | freeform |
       | class    |
       | system   |
-
-    @todo
-    Examples:
-      | kind     |
       | sequence |
 
   Scenario Outline: It can be grouped with a plain shape
@@ -89,10 +78,6 @@ Feature: What every shape on every canvas can do
       | freeform |
       | class    |
       | system   |
-
-    @todo
-    Examples:
-      | kind     |
       | sequence |
 
   Scenario Outline: A frame holds it, and takes it along
@@ -119,10 +104,6 @@ Feature: What every shape on every canvas can do
       | freeform |
       | class    |
       | system   |
-
-    @todo
-    Examples:
-      | kind     |
       | sequence |
 
   Scenario Outline: The end of a plain arrow dropped on it attaches there
@@ -134,8 +115,5 @@ Feature: What every shape on every canvas can do
       | kind     |
       | freeform |
       | system   |
-
-    @todo
-    Examples:
-      | kind     |
       | sequence |
+

@@ -18,13 +18,13 @@ export function linkTargets(): LinkTarget[] {
         ...d.containers.map(c => ({ kind: 'container', id: c.id, name: c.name || c.id, sub: 'Environment' })),
       ];
     }
-    case 'sequence': return seqOf(open.doc).participants.map(p => ({ kind: 'part', id: p.id, name: p.name || p.id, sub: 'Lifeline' }));
+    case 'sequence': return seqOf(open.doc).participants.map(p => ({ kind: 'shape', id: p.id, name: p.name || p.id, sub: 'Lifeline' }));
     case 'class': return open.doc.shapes.filter(s => s.label).map(s => ({ kind: 'shape', id: s.id, name: s.label!, sub: s.definition === 'class-box' ? String(s.properties?.kind ?? 'class') : 'Shape' }));
     case 'freeform': return open.doc.shapes.filter(s => s.label).map(s => ({ kind: 'shape', id: s.id, name: s.label!, sub: 'Shape' }));
   }
 }
 
-const KINDS: Record<string, SelectionType> = { node: 'shape', container: 'shape', part: 'part', class: 'shape', edge: 'shape', rel: 'shape', shape: 'shape' };
+const KINDS: Record<string, SelectionType> = { node: 'shape', container: 'shape', part: 'shape', class: 'shape', edge: 'shape', rel: 'shape', shape: 'shape' };
 
 /** Clicking a `@` link selects what it points at (and brings it into view), when it's in this diagram. */
 export function openItem(kind: string, id: string) {

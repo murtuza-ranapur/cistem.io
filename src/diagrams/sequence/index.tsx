@@ -14,7 +14,8 @@ import { usePalette } from './Rail';
 import { SeqPanel } from './Panel';
 import { seqBounds } from './geometry';
 import { linkedSystem, nodeOf } from './linked';
-import { duplicateSelection, removeSelection, selectAll } from './actions';
+import { duplicateSelection } from './actions';
+import { primaryOf, selectedRows } from './selection';
 import { copySequence, pasteSequence } from './clipboard';
 import { seqKeydown } from './keys';
 import { seqDoc } from './lens';
@@ -46,14 +47,13 @@ function fit(animated: boolean) {
   animate(animated ? 220 : 0, t => setView({ k: from.k + (target.k - from.k) * t, x: from.x + (target.x - from.x) * t, y: from.y + (target.y - from.y) * t }));
 }
 
-/** The canvas's own shapes (a frame, text) are selected as shapes; a sequence's own as rows and lifelines. */
-const onShapes = () => editor().selection?.type === 'shape';
 const shapes = freeform as unknown as DiagramModule<'sequence'>;
 
 /**
- * The sequence screen is the canvas screen (src/diagrams/freeform) on a canvas of the sequence kind, with the
- * sequence's view in front of it (view.tsx). What is here is what a sequence adds: its palette, panel, timings, keys,
- * and copy and paste as sequence text.
+ * The sequence screen is the canvas screen (src/diagrams/freeform) on a canvas of the sequence kind. A lifeline, a
+ * message, a note and a block are shapes: the screen selects them, boxes them, deletes them and groups them as it
+ * does any shape. What is here is what a sequence adds: its palette, panel, timings, its keys (the arrows change
+ * the order), ⌘D on a message or a note (a copy right below it), and copy and paste as sequence text.
  */
 export const sequence: DiagramModule<'sequence'> = {
   ...shapes,
@@ -73,17 +73,11 @@ export const sequence: DiagramModule<'sequence'> = {
     return { x, y, w: Math.max(s.x + s.w, f.x + f.w) - x, h: Math.max(s.y + s.h, f.y + f.h) - y };
   },
   fit,
-  selectionBox: (d, sel) => (sel.type === 'shape' ? shapes.selectionBox?.(d, sel) ?? null : null),
-  selectionAt: target => {
-    const head = target.closest('[data-head]')?.getAttribute('data-head');
-    if (head) return { type: 'part', ids: [head] };
-    const row = target.closest('[data-grip]')?.getAttribute('data-grip') ?? target.closest('[data-row]')?.getAttribute('data-row');
-    return row ? { type: 'row', ids: [row] } : shapes.selectionAt(target);
-  },
-  keydown: ev => (onShapes() ? !!shapes.keydown?.(ev) : seqKeydown(ev)),
-  remove: () => (onShapes() ? shapes.remove() : removeSelection()),
-  duplicate: () => (onShapes() ? shapes.duplicate?.() : duplicateSelection()),
-  selectAll,
-  copy: () => (onShapes() ? shapes.copy?.() ?? null : copySequence()),
-  paste: (text, at, repeat) => pasteSequence(text) || shapes.paste(text, at, repeat),
+  // its keys first (Enter edits where it is drawn, the arrows change the order, a letter picks a tool), then the canvas screen's
+  keydown: ev => seqKeydown(ev) || !!shapes.keydown?.(ev),
+  // a message or a note is copied right below itself, in the order; anything else the canvas screen's way
+  duplicate: () => (selectedRows().length ? duplicateSelection() : shapes.duplicate?.()),
+  copy: () => (primaryOf() ? copySequence() : shapes.copy?.() ?? null),
+  // shapes copied from a canvas are not sequence text: try them first
+  paste: (text, at, repeat) => shapes.paste(text, at, repeat) || pasteSequence(text),
 };
