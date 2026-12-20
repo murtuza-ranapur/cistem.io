@@ -36,7 +36,7 @@ function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animat
         : <use href={'#' + t.icon} className="glyph" x={12} y={12} width={ICON} height={ICON} />}
       {/* without the load model, the three text lines spread over the card */}
       <text className="kind" x={TX} y={load ? 20 : 22}>{kindLabel(n)}</text>
-      <text className="name" x={TX} y={load ? 37 : 41}>{trunc(n.name || '', (w - TX - 12) / 7.2)}</text>
+      <text className="name" data-text="label" data-text-required x={TX} y={load ? 37 : 41}>{trunc(n.name || '', (w - TX - 12) / 7.2)}</text>
       <text className="sum" x={12} y={load ? 56 : 68}>{trunc(summary(n), (w - 24) / 6.3)}</text>
       {load && <>
         <text className="stat" x={12} y={71}>{source ? `${fmt(qty(n.rps))} rps peak` : r ? (Number.isFinite(r.cap) ? `${fmt(r.load)} / ${fmt(r.cap)} rps · ${fmtMs(r.lat)}` : `${fmt(r.load)} rps · ${fmtMs(r.lat)}`) : ''}</text>

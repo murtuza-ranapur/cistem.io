@@ -1,26 +1,24 @@
 /**
  * The system drawing, as a layer of the canvas screen (see src/diagrams/freeform/kindView.ts): environments,
  * connections and components, foreign keys, connection labels, and what a gesture shows while it lasts. What a press
- * on it means is in view.tsx. Also here: dropping a component or a logo onto the canvas, renaming in place.
+ * on it means is in view.tsx. Also here: dropping a component or a logo onto the canvas.
  */
 import { useEffect, useMemo, useRef } from 'react';
-import { ancestry, typeDef, TYPES, NODE_H, ICON, qty, paletteCss, edgeCalls, CONTAINER_COLORS, type ContainerColor, type Doc, type Kind } from '../../domain/model';
+import { ancestry, typeDef, TYPES, NODE_H, qty, paletteCss, edgeCalls, CONTAINER_COLORS, type ContainerColor, type Doc, type Kind } from '../../domain/model';
 import { hasNotes, notePreview } from '../../domain/notes';
 import { fmt, fmtCalls } from '../../lib/format';
 import { useEditor, isSelected } from '../../store/editor';
-import { toWorld, toScreen, pointerWorld } from '../../store/viewport';
+import { toWorld, pointerWorld } from '../../store/viewport';
 import { imageIn } from '../../lib/logo';
 import { isTyping } from '../../lib/browser';
 import { useLoadView } from '../../store/loadView';
 import { appFromLogo, logoOnto } from './logo';
 import { hint } from '../../store/ui';
-import { InlineEdit } from '../shared';
-import { setRenaming, useSysUi } from './gestureUi';
 import { useFreeUi } from '../freeform/ui';
-import { computeFrames, cachedEdgeGeometry, nodeW, overlapsNode, type EdgeGeometry } from './geometry';
+import { computeFrames, cachedEdgeGeometry, overlapsNode, type EdgeGeometry } from './geometry';
 import { fkPaths } from './detail';
 import { addContainer, addNode } from './actions';
-import { edit, findNode, resultsOf, selectedNodeIds, useSysDoc, primaryPart } from './state';
+import { findNode, resultsOf, selectedNodeIds, useSysDoc, primaryPart } from './state';
 import { FrameView } from './FrameView';
 import { NodeView, type EndpointCalls } from './NodeView';
 import { EdgeLabel, EdgeLine, labelBox, wrap, type LabelLines } from './EdgeView';
@@ -37,7 +35,6 @@ export const DEFS = <>
 </>;
 
 /** Rename a component in place (Enter on a selected component, or a double click). */
-export const requestRename = (id: string) => setRenaming(id);
 
 /** Everything a system diagram draws, under the canvas screen's own shapes. */
 export function SysLayer() {
@@ -99,12 +96,6 @@ export function SysLayer() {
 export function SysEmpty() {
   const doc = useSysDoc();
   return !doc.nodes.length && !doc.containers.length && !doc.notes?.length ? <div id="emptyState"><strong>Blank canvas</strong><span>Drag a component in from the left, or load the example.</span></div> : null;
-}
-
-/** The text box for renaming a component in place. */
-export function SysOverlay() {
-  const renaming = useSysUi(s => s.renaming);
-  return renaming ? <Rename id={renaming} stage={() => document.getElementById('ffSvg')?.parentElement?.getBoundingClientRect()} close={() => setRenaming(null)} /> : null;
 }
 
 /** Drop a component or an environment from the rail, or an image (a logo) from anywhere; paste an image. */
@@ -223,17 +214,3 @@ function endpointCalls(doc: Doc, results: ReturnType<typeof resultsOf>, selected
   return out;
 }
 
-/** Rename a component in place (double-click, or Enter). An empty name keeps the old one. */
-function Rename({ id, stage: stageRect, close }: { id: string; stage: () => DOMRect | undefined; close: () => void }) {
-  const doc = useSysDoc(), view = useEditor(s => s.view);
-  const n = findNode(doc, id);
-  const stage = stageRect();
-  if (!n || !stage) return null;
-  const s = toScreen(n.x + 12 + ICON + 9, n.y + 26);
-  return (
-    <InlineEdit id="renameBox" ariaLabel="Rename" value={n.name}
-      style={{ left: s.x - stage.left, top: s.y - stage.top - 12, width: Math.max(120, (nodeW(doc, n) - 60) * view.k) }}
-      onCommit={v => { if (v !== n.name) edit(d => { const x = findNode(d, id); if (x) x.name = v; }); close(); }}
-      onCancel={close} />
-  );
-}

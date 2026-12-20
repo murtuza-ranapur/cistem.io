@@ -6,7 +6,7 @@
  * and deletes them. What is here is only what a system adds:
  *
  *   - click the arrow on a card to open or close its detail
- *   - double-click a component to rename it in its card; double-click empty canvas to add one there
+ *   - double-click empty canvas to add a component there
  *   - double-click a card's resize handle to go back to the width of its type
  */
 import { openQuickAdd } from '../../palette/store';
@@ -15,8 +15,7 @@ import { ofTheSystem } from '../../kinds/system/merge';
 import { kindViews, type KindHit, type KindView } from '../freeform/kindView';
 import { toggleDetail } from './actions';
 import { edit, partOf, sysDoc } from './state';
-import { setRenaming } from './gestureUi';
-import { DEFS, SysEmpty, SysLayer, SysOverlay } from './Canvas';
+import { DEFS, SysEmpty, SysLayer } from './Canvas';
 
 const data = (t: Element, attr: string) => t.closest<SVGElement>(`[data-${attr}]`)?.getAttribute(`data-${attr}`) ?? null;
 
@@ -27,7 +26,6 @@ export const systemView: KindView = {
   Layer: SysLayer,
   defs: DEFS,
   Empty: SysEmpty,
-  Overlay: SysOverlay,
   draws: ofTheSystem,
   takesPictures: true,
 
@@ -55,8 +53,8 @@ export const systemView: KindView = {
       edit(d => { const n = d.nodes.find(x => x.id === one); if (n) delete n.width; });
       return true;
     }
-    const node = data(t, 'node');
-    if (node) { if (!t.closest('[data-toggle]')) setRenaming(node); return true; }
+    // the arrow that opens a card is pressed, not renamed; anywhere else on a shape is the screen's (its text box)
+    if (t.closest('[data-toggle]')) return true;
     if (t.closest('[data-shape], [data-note], .ff-resize')) return false;
     openQuickAdd(screen.x, screen.y);
     return true;

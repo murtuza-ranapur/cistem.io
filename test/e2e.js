@@ -310,7 +310,7 @@ class T {
     await t.page.mouse.dblclick(b.x + 60, b.y + 30); await t.page.waitForTimeout(150);
     await t.page.keyboard.press('Control+a'); await t.page.keyboard.type('payments-api');
     await t.page.mouse.click(b.x + 60, b.y + 400); await t.page.waitForTimeout(200);
-    eq(await t.page.$('#renameBox'), null, 'box closed');
+    eq(await t.page.$('#ffEdit'), null, 'box closed');
     eq((await t.node('n3')).name, 'payments-api', 'kept');
   });
 

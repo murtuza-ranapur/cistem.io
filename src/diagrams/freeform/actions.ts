@@ -3,8 +3,9 @@
  * `apply`, which is the only place the document changes: the core checks every rule first, and an edit it
  * refuses changes nothing and tells the user why.
  */
+import { textMarks } from './textMarks';
 import { changeAll, openEditor } from '../../core/editor';
-import { add, attach, bend, insert, connect, free, setCanvasStyle, setStyle, group as groupEdit, move, putInside, remove as removeEdit, reorder, resize, setLabel, takeOut, ungroup as ungroupEdit, Refused, type Edit, type Layer } from '../../core/edits';
+import { add, attach, bend, insert, connect, free, setCanvasStyle, setStyle, group as groupEdit, move, putInside, remove as removeEdit, reorder, resize, setLabel, setProperty, clearProperty, takeOut, ungroup as ungroupEdit, Refused, type Edit, type Layer } from '../../core/edits';
 import type { LineEnd } from '../../core/geometry';
 import { styleFields } from '../../core/style';
 import { childrenOf, insideOf, isLine, movesWith, newSize, type Box, type Point as CorePoint, type Shape } from '../../core/model';
@@ -137,8 +138,15 @@ export const setBends = (line: string, points: CorePoint[]) => apply(bend(line, 
 export function straighten(line: string) { apply(bend(line, [])); }
 
 // ---------- labels ----------
-export const startLabel = (id: string) => useFreeUi.setState({ editing: id });
+/**
+ * Open the text box on one of a shape's texts: its label, or a property its kind draws as text. Which texts a
+ * shape has, and where each is, is read from the drawing: an element marked `data-text` (see `textMarks`).
+ * Without `text`, the first one the shape has, which is its name; a shape with none marked has its label.
+ */
+export const startLabel = (id: string, text?: string) => useFreeUi.setState({ editing: id, editingText: text ?? textMarks(id)[0]?.text ?? 'label' });
 export const stopLabel = () => useFreeUi.setState({ editing: null });
+/** Type `value` into the text `text` of a shape: its label, or a property. */
+export const setText = (id: string, text: string, value: string) => text === 'label' ? label(id, value) : apply(value.trim() ? setProperty(id, text, value.trim()) : clearProperty(id, text));
 /**
  * A kind of canvas may take over what typing a label does: on a class canvas a class's label is its name, and
  * renaming it renames it wherever it is used. Keyed by the kind's id; without one the label is just set.

@@ -143,12 +143,12 @@ Feature: What every shape on every canvas can do
     Examples:
       | kind     |
       | freeform |
-
-    @todo
-    Examples: the box opens somewhere else, or it is the kind's own
-      | kind     |
       | class    |
       | system   |
+
+    @todo
+    Examples: it is the kind's own text box
+      | kind     |
       | sequence |
 
   Scenario Outline: It can be grouped with a plain shape

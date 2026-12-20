@@ -208,7 +208,7 @@ What a kind says about its shapes, so that the screen can handle them:
   (`api2`), and a copied note is over the copies of its lifelines.
 - **Its tools** (`KindView.hit`/`pick`/`drag` on the parts of its drawing that are its own, `doubleTap`, its
   keys, its palette): additions. A system's are in `src/diagrams/system/view.tsx`: the arrow that opens a
-  card's detail, rename in the card, double-click a handle to reset its width.
+  card's detail, double-click a handle to reset its width.
 
 A sequence's tools are in `src/diagrams/sequence/view.tsx`: drag from a lifeline to draw a message, the arrows
 over a selected head, a note's edges (drag to span lifelines), editing a label where it is drawn; and its keys
@@ -229,11 +229,20 @@ the selected one, a little outside each side so they are clear of the resize han
 under a finger). The drag shows a straight dashed line and lights up the shape it would join; the kind routes and
 draws the line once it is made. A system card and a lifeline's head have no dots of their own.
 
+**Typing a shape's text is the screen's** (`src/diagrams/freeform/textMarks.ts`, `LabelEditor` in `Canvas.tsx`).
+Whatever draws a shape marks each text that can be typed into with `data-text`: `"label"`, or the name of the
+property the text shows. The one text box opens on the marked element as the browser measured it, in that text's
+size and weight, so it is on the text at any zoom and no layout number is repeated. Double-click a text, or press
+Enter on a shape for its first one (its name). `data-text-required` keeps an emptied name, `data-text-lines` lets
+it run over several lines, `data-text-list` names a list of suggestions. A shape with no marked text has its
+label typed over its middle, as a plain shape always has. A class name, a component's name, an environment's
+name and a connection's label are marked; a kind writes no code to place a text box.
+
 **Left to do.** Each of these is still a kind's own in place of the default, because the default cannot do it
 yet. The way out is to make the default able, then drop the kind's:
 
-- *Rename where it is drawn*: in a system card, on a sequence's labels. The screen's label editor is centred on
-  a shape's box.
+- *Rename where it is drawn, on a sequence*: its lifelines, messages, notes and blocks still open a text box of
+  the sequence's own.
 - *The style bar* is off for a kind's drawn parts: its layer does not read those styles; the kind's panel sets
   colour and border.
 - *Bring to front and send to back* change nothing for a kind's drawn parts: the layer draws in its own order.

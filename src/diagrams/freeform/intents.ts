@@ -7,6 +7,7 @@
  *   - a selected shape or line shows its handles, and each handle has its own drag
  *   - double-tap a shape or a line to type its label; double-tap a bend to remove it
  */
+import { textMarkAt } from './textMarks';
 import { isLine, type Surface } from '../../core/model';
 import type { LineEnd } from '../../core/geometry';
 import type { Hit, Intents } from '../../input/intents';
@@ -87,8 +88,9 @@ export const freeformIntents: Intents<FreeHit> = {
     }
     // the selected line's other handles sit on the line itself: double-clicking one is double-clicking the line
     if (line && at?.closest('[data-bend-add],[data-end]')) { startLabel(line); return; }
+    // the text that was double-clicked, if what draws the shape marks its texts; else the shape's first, its name
     const id = at && on(at, 'shape');
-    if (id) startLabel(id);
+    if (id) startLabel(id, textMarkAt(at)?.text);
   },
 
   pointer({ at, target }, dragging) {
