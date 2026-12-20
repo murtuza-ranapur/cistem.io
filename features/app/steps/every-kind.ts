@@ -115,6 +115,26 @@ Then('the saved {word} canvas has a second line, joining the copies', async func
   assert.notEqual(copy.start.shape, copy.end.shape);
 });
 
+/** How many lines of the kind's own run from Alpha to Beta, as saved. */
+const joins = async (w: AppWorld, kind: string, from: string, to: string) =>
+  (await shapes(w)).filter(s => s.definition === LINE[kind] && s.start?.shape === ID[from] && s.end?.shape === ID[to]).length;
+When('I drag from the dot on the {word} of {string} to the shape {string}', async function (this: AppWorld, side: string, from: string, to: string) {
+  const kind = (await this.stored()).kind;
+  this.joinsBefore = await joins(this, kind, from, to);
+  const dot = this.page.locator(`[data-port="${ID[from]}:${side}"]`);
+  await dot.waitFor({ state: 'visible', timeout: 2000 });
+  const d = (await dot.boundingBox())!, m = await middle(this, to);
+  await this.page.mouse.move(d.x + d.width / 2, d.y + d.height / 2);
+  await this.page.mouse.down();
+  await this.page.mouse.move((d.x + m.x) / 2, (d.y + m.y) / 2, { steps: 4 });
+  await this.page.mouse.move(m.x, m.y, { steps: 4 });
+  await this.page.mouse.up();
+  await this.settle();
+});
+Then('the saved {word} canvas has one more line of its own, from {string} to {string}', async function (this: AppWorld, kind: string, from: string, to: string) {
+  assert.equal(await joins(this, kind, from, to), this.joinsBefore + 1, `one more ${LINE[kind]} from ${from} to ${to}`);
+});
+
 When('I draw a selection box round everything on the canvas', async function (this: AppWorld) {
   const all = await Promise.all(Object.keys(ID).map(l => boxOf(this, l)));
   // from empty canvas above and left of everything (a sequence's heads sit near the top: stay on the canvas)
