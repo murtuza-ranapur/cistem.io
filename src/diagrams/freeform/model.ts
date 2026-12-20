@@ -145,6 +145,8 @@ export function kindHandled(doc: FreeDoc): ReadonlySet<string> {
 }
 /** How the open canvas's kind lets a shape be moved and resized. */
 export const handlingFor = (doc: FreeDoc, shape: Shape) => handlingOf(kindOf(doc), shape.definition);
+/** The sides of a shape a line can be drawn out of: all four unless its kind says otherwise. */
+export const dotSides = (doc: FreeDoc, shape: Shape) => adapterFor(kindOf(doc), shape.definition)?.joinsFrom;
 export const definitionOf = (shape: Shape) => catalogueNow().definitions[shape.definition];
 export const findShape = (doc: FreeDoc, id: string) => shapeIndex(doc).byId.get(id);
 
@@ -159,10 +161,10 @@ export function freeBounds(doc: FreeDoc): Box | null {
 }
 
 /** The topmost shape under a point that a line can be attached to (not a line, and its kind allows it). */
-export function connectableAt(doc: FreeDoc, p: Point, boxes = boxesOf(doc)): Shape | undefined {
+export function connectableAt(doc: FreeDoc, p: Point, boxes = boxesOf(doc), only?: (s: Shape) => boolean): Shape | undefined {
   for (let i = doc.shapes.length - 1; i >= 0; i--) {
     const s = doc.shapes[i], b = boxes.get(s.id);
-    if (isLine(s) || !b || !definitionOf(s)?.connectable) continue;
+    if (isLine(s) || !b || !definitionOf(s)?.connectable || (only && !only(s))) continue;
     if (p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height) return s;
   }
   return undefined;

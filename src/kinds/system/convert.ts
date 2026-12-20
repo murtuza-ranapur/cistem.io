@@ -81,7 +81,8 @@ export function toDoc(canvas: SystemCanvas): Doc {
     if (isLine(s)) {
       if (!s.start || !s.end) continue;
       if (is(s, 'calls')) edges.push(once(s, undefined, () => kept({
-        id: s.id, from: s.start!.shape, to: s.end!.shape, calls: p.calls, notes: s.notes, endpoints: p.endpoints, label: s.label, showNotes: p.showNotes,
+        // a call drawn on the canvas has no number until one is set: once per request, as its definition says
+        id: s.id, from: s.start!.shape, to: s.end!.shape, calls: p.calls ?? 1, notes: s.notes, endpoints: p.endpoints, label: s.label, showNotes: p.showNotes,
         line: style.lineDash, color: style.lineColor, width: style.lineWidth, arrows: style.startMarker === 'arrow' ? 'both' : style.endMarker === 'none' ? 'none' : undefined,
       }) as unknown as Edge));
       else if (is(s, 'joins')) links.push(once(s, undefined, () => ({ id: s.id, from: s.start!.shape, to: s.end!.shape, type: p.type, latencyMs: p.latencyMs } as Link)));

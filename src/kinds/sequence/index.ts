@@ -62,7 +62,8 @@ export const sequence: CanvasKind<SequenceBehaviour> = {
   ],
   adapters: [
     // a sequence keeps an order, not positions: where each of these is drawn follows from it
-    { of: 'participant', behaviour: { column: true }, handling: { move: 'order', resize: 'width', width: { min: HEAD_MIN, max: HEAD_MAX, centred: true } } },
+    // a line drawn out of a lifeline's head is one participant telling another something
+    { of: 'participant', joinsWith: 'message', joinsFrom: ['left', 'right'], behaviour: { column: true }, handling: { move: 'order', resize: 'width', width: { min: HEAD_MIN, max: HEAD_MAX, centred: true } } },
     { of: 'message', behaviour: { step: true }, handling: { move: 'order' } },
     { of: 'row-note', behaviour: { step: true }, handling: { move: 'order', resize: 'none' } },
     { of: 'block', behaviour: { holds: true }, handling: { move: 'order', resize: 'none' } },

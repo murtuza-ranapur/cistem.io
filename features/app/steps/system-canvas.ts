@@ -17,7 +17,7 @@ When('I drag from the right dot of {string} to {string}', async function (this: 
   const id = await idOf(this, from);
   // the dots show on a component the pointer is over
   const b = await card(this, from); await this.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-  const dot = (await this.page.locator(`[data-node="${id}"] [data-handle="e"]`).boundingBox())!, t = await card(this, to);
+  const dot = (await this.page.locator(`[data-port="${id}:right"]`).boundingBox())!, t = await card(this, to);
   await mouseDrag(this, { x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 }, { x: t.x + t.width / 2, y: t.y + t.height / 2 });
 });
 When('I double-click the component {string} and type {string}', async function (this: AppWorld, name: string, text: string) {

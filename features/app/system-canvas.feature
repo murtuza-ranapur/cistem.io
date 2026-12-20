@@ -25,6 +25,10 @@ Feature: A system diagram drawn on the canvas screen
       When I drag from the right dot of "api" to "orders"
       Then the saved system has the connections "Clients > api x1, api > orders x1"
 
+    Scenario: One component calls another along one connection, not two
+      When I drag from the right dot of "Clients" to "api"
+      Then the saved system has the connections "Clients > api x1"
+
     Scenario: Moving a component is one undo step
       Given I drag the component "Clients" by 0, 200
       When I undo

@@ -52,15 +52,6 @@ export function addContainer(kind: ContainerKind = 'cloud', x?: number, y?: numb
   return c;
 }
 
-/** Connect two components (once). */
-export function connect(from: string, to: string) {
-  const doc = sysDoc();
-  if (doc.edges.some(e => e.from === from && e.to === to)) { hint('Already connected', 1200); return; }
-  const id = freshId(doc, 'e');
-  edit(d => { d.edges.push({ id, from, to, calls: 1 }); });
-  selectOne('shape', id);
-}
-
 // ---------- removing ----------
 
 export function deleteNodes(ids: string[]) {

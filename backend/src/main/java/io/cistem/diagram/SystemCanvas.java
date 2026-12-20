@@ -110,7 +110,9 @@ public final class SystemCanvas {
                     if (!present(s.path("start").path("shape")) || !present(s.path("end").path("shape"))) continue;
                     ObjectNode e = edges.addObject();
                     e.put("id", id).put("from", s.path("start").path("shape").asText()).put("to", s.path("end").path("shape").asText());
-                    copy(e, "calls", p.path("calls")); copy(e, "notes", s.path("notes")); copy(e, "endpoints", p.path("endpoints")); copy(e, "label", s.path("label")); copy(e, "showNotes", p.path("showNotes"));
+                    // a call drawn on the canvas has no number until one is set: once per request, as its definition says
+                    if (present(p.path("calls"))) e.set("calls", p.path("calls")); else e.put("calls", 1);
+                    copy(e, "notes", s.path("notes")); copy(e, "endpoints", p.path("endpoints")); copy(e, "label", s.path("label")); copy(e, "showNotes", p.path("showNotes"));
                     copy(e, "line", style.path("lineDash")); copy(e, "color", style.path("lineColor")); copy(e, "width", style.path("lineWidth"));
                     if ("arrow".equals(style.path("startMarker").asText(""))) e.put("arrows", "both");
                     else if ("none".equals(style.path("endMarker").asText(""))) e.put("arrows", "none");

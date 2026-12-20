@@ -147,6 +147,20 @@ When('I drag from the dot on the {word} of {string} to empty canvas', async func
 Then('the saved {word} canvas has no more lines of its own than before', async function (this: AppWorld, kind: string) {
   assert.equal(await own(this, kind), this.joinsBefore);
 });
+When('I tap the shape {string} on the canvas', async function (this: AppWorld, label: string) { const m = await middle(this, label); await this.page.touchscreen.tap(m.x, m.y); await this.settle(); });
+When('I drag my finger from beside the dot on the {word} of {string} to the shape {string}', async function (this: AppWorld, side: string, from: string, to: string) {
+  this.joinsBefore = await joins(this, (await this.stored()).kind, from, to);
+  const dot = this.page.locator(`[data-port="${ID[from]}:${side}"]`);
+  await dot.waitFor({ state: 'visible', timeout: 2000 });
+  const d = (await dot.boundingBox())!, m = await middle(this, to);
+  // a finger does not land on the middle of a dot: a little off it, on the side away from the shape's resize handle
+  const start = { x: d.x + d.width / 2 + 6, y: d.y + d.height / 2 + 5 };
+  const cdp = await this.page.context().newCDPSession(this.page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 0, ...start }] });
+  for (let i = 1; i <= 10; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ id: 0, x: start.x + (m.x - start.x) * i / 10, y: start.y + (m.y - start.y) * i / 10 }] }); await this.page.waitForTimeout(16); }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach(); await this.settle();
+});
 Then('the saved {word} canvas has one more line of its own, from {string} to {string}', async function (this: AppWorld, kind: string, from: string, to: string) {
   assert.equal(await joins(this, kind, from, to), this.joinsBefore + 1, `one more ${LINE[kind]} from ${from} to ${to}`);
 });

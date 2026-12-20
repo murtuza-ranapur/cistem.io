@@ -8,7 +8,7 @@ import { addPictures, addShape, label, stopLabel } from './actions';
 import { picturesIn } from './pictures';
 import { pointer } from './ui';
 import { toWorld } from '../../store/viewport';
-import { kindDrawn, handlingFor, boxesOf, canvasStyleOf, definitionOf, findShape, pointsOf, styleOf } from './model';
+import { kindDrawn, handlingFor, boxesOf, canvasStyleOf, definitionOf, dotSides, findShape, pointsOf, styleOf } from './model';
 import { routeMiddle } from './route';
 import { drawnLine } from './routes';
 import { backgroundOf } from './look';
@@ -75,8 +75,8 @@ export function Canvas() {
         })}
         {!drawing && [...new Set([hover, picked && !isLine(picked) ? picked.id : null])].map(id => {
           const s = id ? findShape(d, id) : undefined, box = s && boxes.get(s.id);
-          // a shape its kind draws shows the kind's own dots, for now
-          return s && box && !isLine(s) && definitionOf(s)?.connectable && !own.has(s.id) ? <Ports key={s.id} id={s.id} box={box} k={k} /> : null;
+          // every shape that can be joined, whichever layer draws it
+          return s && box && !isLine(s) && definitionOf(s)?.connectable ? <Ports key={s.id} id={s.id} box={box} k={k} sides={dotSides(d, s)} /> : null;
         })}
         {/* a line its kind draws runs where the kind routes it: no ends or bends to drag */}
         {picked && isLine(picked) && !own.has(picked.id) && <LineHandles points={pointsOf(d, picked, boxes)} adds={drawnLine(d, picked, boxes).adds} k={k} />}

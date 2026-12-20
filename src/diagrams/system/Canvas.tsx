@@ -45,7 +45,6 @@ export function SysLayer() {
   const selection = useEditor(s => s.selection);
   const results = resultsOf(doc);
   const load = useLoadView(st => st.on);
-  const overlay = useSysUi(s => s.overlay);
   const picked = primaryPart(doc, selection);
   const selectedEdgeId = picked?.part === 'edge' ? picked.id : null;
   const epCalls = useMemo(() => endpointCalls(doc, results, selectedEdgeId, load), [doc, results, selectedEdgeId, load]);
@@ -53,6 +52,8 @@ export function SysLayer() {
   useEffect(() => { mounted.current = true; }, []);
   // while components are dragged, an environment is drawn round where they were: it does not chase one pulled out of it
   const moving = useFreeUi(s => s.moving), dropInto = useFreeUi(s => s.dropInto);
+  // the component a connection being drawn would be let go on: the canvas screen's drag says which
+  const joining = useFreeUi(s => s.drawing?.over ?? null);
   const pinned = useMemo(() => {
     if (!moving) return null;
     // a component whose environment is being moved goes with it: only one moved on its own is held where it was
@@ -85,14 +86,11 @@ export function SysLayer() {
         {nodes.map(n => (
           <NodeView key={n.id + ':' + n.kind} n={n} expanded={doc.detail?.[n.id] === 'expanded'} r={results.nodes[n.id]} load={load}
             selected={isSelected(selection, 'shape', n.id)} dragging={!!moving?.has(n.id)}
-            target={overlay.connect?.target === n.id} animate={animate} calls={epCalls[n.id]} />
+            target={joining === n.id} animate={animate} calls={epCalls[n.id]} />
         ))}
       </g>
       <g id="fks">{fks.map((d, i) => <path key={i} className="fk" d={d} markerEnd="url(#crow)" />)}</g>
       <EdgeLabels doc={doc} items={edges} selected={selectedEdge} load={load} />
-      <g id="overlay">
-        {overlay.connect && <path d={overlay.connect.d} />}
-      </g>
     </g>
   );
 }
