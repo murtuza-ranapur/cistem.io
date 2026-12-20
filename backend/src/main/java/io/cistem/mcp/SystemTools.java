@@ -2,6 +2,7 @@ package io.cistem.mcp;
 
 import io.cistem.diagram.Diagram;
 import io.cistem.diagram.DiagramFiles;
+import io.cistem.engine.AppCode;
 import io.cistem.engine.Engine;
 import io.cistem.engine.Layout;
 import io.cistem.engine.Types;
@@ -39,7 +40,7 @@ public class SystemTools {
                                @McpToolParam(description = "What-if total requests/sec across all clients; omit to use the clients' own", required = false) Double targetRps) {
         ObjectNode file = diagrams.read(diagramId, "system");
         if (targetRps != null) scaleClients(file, targetRps);
-        return Engine.report(file, Engine.compute(file.path("model")), om);
+        return Engine.report(file, AppCode.compute(file), om);
     }
 
     /** Set the clients' peak rps so they add up to `total`, keeping their proportions (equal split if all are 0). */

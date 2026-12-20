@@ -276,6 +276,24 @@ What is stored for a system diagram is a canvas of the system kind. Two things s
 `toFile(doc)` still writes a file of before canvases: it is what the engine's fixtures are written in, and the app
 and the server both still open it. `sysToFile(canvas)` is what the app saves.
 
+### The server runs the app's own code
+
+The server is Java, and it has to know what a diagram means too: its MCP tools evaluate a system, organise it, read a
+sequence as text. That was written twice, in TypeScript and in Java ports kept in step by tests. It is being moved
+to one copy:
+
+- `src/server/index.ts` is what the server may call. Each function takes and returns JSON text.
+- `bun run build:server` bundles it into one script, `backend/src/main/resources/app-code/cistem.js` (not in git;
+  the Docker build and CI make it).
+- `AppCode.java` loads the script in a JavaScript engine inside the server (GraalJS) and calls it. One context, one
+  caller at a time; a call takes a few milliseconds. The script takes a second or two to load, once, in the
+  background as the server starts (`AppCodeWarmUp`).
+
+So far `evaluate` goes this way (`AppCode.compute`). The Java engine is still there and `AppCodeTest` checks the two
+against each other on every engine fixture; the Java layout, sequence reader and canvas converters are still what
+the server uses. To move one over: add a function to `src/server/index.ts`, call it from `AppCode`, check it
+against the Java one in a test, then delete the Java one.
+
 ### Arrange: a kind can say where its shapes are drawn
 
 `CanvasKind.arrange(canvas)` returns a box for each shape the kind places and the points each line it places runs

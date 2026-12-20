@@ -37,5 +37,9 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v4
+      # the server runs the app's own code: bundle it where the server's build picks it up
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build:server
       - run: ./gradlew test --no-daemon
         working-directory: backend

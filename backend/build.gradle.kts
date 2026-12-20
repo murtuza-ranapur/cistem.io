@@ -34,6 +34,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
     implementation("org.postgresql:postgresql")
+    // runs the app's own TypeScript (bundled by `bun run build:server`) inside the server: see engine/AppCode.java
+    implementation("org.graalvm.polyglot:polyglot:25.0.2")
+    implementation("org.graalvm.polyglot:js-community:25.0.2")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-security-test")

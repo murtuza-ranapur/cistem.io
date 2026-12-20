@@ -3,6 +3,7 @@ package io.cistem.mcp;
 import io.cistem.auth.CurrentUser;
 import io.cistem.diagram.Diagram;
 import io.cistem.diagram.DiagramService;
+import io.cistem.engine.AppCode;
 import io.cistem.engine.Engine;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -55,7 +56,7 @@ public class Diagrams {
     public ObjectNode editSystem(String id, Consumer<ObjectNode> change) {
         DiagramService.Saved s = edit(id, "system", change);
         ObjectNode out = savedResult(s.diagram());
-        out.set("evaluation", Engine.report(s.file(), Engine.compute(s.file().path("model")), om));
+        out.set("evaluation", Engine.report(s.file(), AppCode.compute(s.file()), om));
         return out;
     }
 

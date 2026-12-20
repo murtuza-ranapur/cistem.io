@@ -24,6 +24,7 @@ One deployable: Spring Boot serves the API and the built frontend from the same 
 bun install && bun run dev            # http://localhost:5173
 
 # backend (needs Postgres on localhost:5432, user/db/password: cistem)
+bun run build:server                  # the app's code the server runs: once, and after changing src/server or what it uses
 cd backend && COOKIE_SECURE=false ./gradlew bootRun
 
 bun run test                           # schema, format and importer tests
@@ -97,7 +98,7 @@ cistem is also an MCP server, so Claude (claude.ai, Claude Code) can read and ch
 - Auth: OAuth 2.1 with cistem as the authorization server. Add the URL as a custom connector; the client registers itself (dynamic client registration), you're sent through the normal GitHub sign-in, and the token it receives is bound to your account. No keys to paste.
 - Tools: `list_diagrams`, `get_diagram`, `evaluate`, `create_diagram`, `delete_diagram`, `rename_diagram`, `set_target_rps`, `add_component`, `set_properties`, `remove_component`, `connect`, `set_edge`, `disconnect`, `auto_organise`, and for environments `list_containers`, `add_container`, `set_container`, `move_component`, `remove_container`, `link_containers`, `unlink_containers`. Every edit returns a fresh evaluation.
 - Resource: `cistem://schema` (the JSON Schema below).
-- The Java engine (`backend/src/main/java/io/cistem/engine`) is a port of the TypeScript one; `ParityTest` pins both to identical numbers on a fixture generated from the TS side.
+- `evaluate`, and the evaluation every edit returns, run the app's own engine inside the server (`AppCode.java` loads the script `bun run build:server` makes from `src/server`). The Java engine (`backend/src/main/java/io/cistem/engine`), a port of the TypeScript one, is still there for now: `AppCodeTest` checks each against the other, and `ParityTest` pins the port to a fixture generated from the TS side.
 - The editor polls for versions saved elsewhere, so MCP edits appear on an open canvas within a few seconds.
 
 Scripts can still use `X-Api-Key` on `/mcp` (acting as the configured account); on `/mcp`, `Authorization: Bearer` always means an OAuth access token.
