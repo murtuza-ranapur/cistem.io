@@ -1,0 +1,144 @@
+Feature: What every shape on every canvas can do
+  A canvas of any kind (free-form, class, system, sequence) is worked by the same screen, and what that
+  screen does for a shape it does for every shape: select it, move it, resize it, delete it, copy it,
+  group it, put it in a frame, rename it. A kind adds its own tools on top; it never takes one of these away.
+
+  Each scenario runs once for every kind. A kind listed under @todo cannot do it yet: those rows are
+  the work that is left, and are not run with the rest (run them with `bun run test:todo`).
+
+  Scenario Outline: A click selects it and shows the canvas's resize handles
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I click the shape "Alpha" on the canvas
+    Then "Alpha" has the canvas's resize handles round it
+
+    Examples:
+      | kind     |
+      | freeform |
+      | class    |
+
+    @todo
+    Examples:
+      | kind     |
+      | system   |
+      | sequence |
+
+  Scenario Outline: A drag moves it
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I drag the shape "Alpha" on the canvas by 40, 240
+    Then "Alpha" is drawn somewhere else
+    And one undo puts "Alpha" back
+
+    Examples:
+      | kind     |
+      | freeform |
+      | class    |
+
+    # a sequence places its lifelines by their order: a drag will reorder them
+    @todo
+    Examples:
+      | kind     |
+      | system   |
+      | sequence |
+
+  Scenario Outline: A selection box takes it together with plain shapes, and Delete removes them all
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I draw a selection box round everything on the canvas
+    And I press Delete
+    Then the saved canvas has none of "Alpha, Beta, Note"
+    And one undo brings back "Alpha, Beta, Note"
+
+    Examples:
+      | kind     |
+      | freeform |
+      | class    |
+
+    @todo
+    Examples:
+      | kind     |
+      | system   |
+      | sequence |
+
+  Scenario Outline: ⌘D makes another one
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I click the shape "Alpha" on the canvas
+    And I press ⌘D
+    Then the saved canvas has one more shape like "Alpha"
+
+    Examples:
+      | kind     |
+      | freeform |
+      | class    |
+
+    @todo
+    Examples:
+      | kind     |
+      | system   |
+      | sequence |
+
+  Scenario Outline: It can be grouped with a plain shape
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I click the shape "Alpha" on the canvas
+    And I shift-click the shape "Note" on the canvas
+    And I press ⌘G
+    Then "Alpha" and "Note" are saved in one group
+    And a click on "Note" selects "Alpha" with it
+
+    Examples:
+      | kind     |
+      | freeform |
+      | class    |
+
+    @todo
+    Examples:
+      | kind     |
+      | system   |
+      | sequence |
+
+  Scenario Outline: A frame holds it, and takes it along
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I add a frame from the palette beside the shapes
+    And I drag the shape "Alpha" on the canvas into the frame
+    And I drag the frame by 0, 160
+    Then "Alpha" is saved inside the frame
+    And "Alpha" is drawn somewhere else
+
+    Examples:
+      | kind     |
+      | freeform |
+      | class    |
+
+    @todo
+    Examples:
+      | kind     |
+      | system   |
+
+  Scenario Outline: A double-click renames it
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I double-click the shape "Alpha" on the canvas and type "Gamma"
+    Then the saved canvas has a shape labelled "Gamma" and none labelled "Alpha"
+
+    Examples:
+      | kind     |
+      | freeform |
+      | class    |
+
+    @todo
+    Examples:
+      | kind     |
+      | system   |
+      | sequence |
+
+  Scenario Outline: The end of a plain arrow dropped on it attaches there
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I add an arrow from the palette and drop its end on "Alpha"
+    Then the arrow is saved ending at "Alpha"
+
+    Examples:
+      | kind     |
+      | freeform |
+
+    @todo
+    Examples:
+      | kind     |
+      | system   |
+      | sequence |

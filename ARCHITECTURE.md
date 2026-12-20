@@ -170,6 +170,18 @@ sheet is ever in the way. The narrow rules for both are in `src/ui/Drawer.css`.
 
 ## Kinds of canvas
 
+### The rule: defaults for every shape, tools on top
+
+Every shape on every canvas gets what the canvas screen does: select, move, resize, delete, copy, group, frames,
+rename, attaching lines. A kind says how its shapes look and what they allow, and adds tools of its own (a gesture
+on a part it draws, a shortcut, a palette entry, a whole-diagram tool). **A kind never takes a default away.** A
+behaviour added to the screen is then there on every canvas, which is the point of having one screen.
+
+`features/app/every-kind.feature` holds this: each default, run once per kind. A kind that cannot do one yet is
+listed there under `@todo` (run those with `bun run test:todo`): that list is the work left, and it only gets
+shorter. System and sequence parts are still handled by their own views (below), so most of their rows are there.
+
+
 A canvas names its kind (`kind: "freeform"`) the way a shape names its kind of shape. A kind of canvas
 (`src/core/kind.ts`, `CanvasKind`) is data: the shapes it accepts, grouped under the headings of its palette, and an
 optional **adapter** per shape. Think of the shape's definition as a base class you may not edit, and the adapter as
