@@ -295,7 +295,7 @@ draws from `src/domain/model.ts`):
 
 The sums themselves are still `src/domain/engine.ts`, which now works over a plain graph of components and calls
 (`carry`), so both the diagram and the canvas use the same code. `features/core/system-kind.feature` holds the two
-to the same answers on the example and on the fixtures the Java engine is checked against.
+to the same answers on the example and on the fixtures the server is checked against.
 
 ### The sequence and class kinds
 
@@ -372,10 +372,11 @@ to one copy:
   background as the server starts (`AppCodeWarmUp`).
 
 So far `evaluate` (`AppCode.compute`), `auto_organise` (`AppCode.organise`) and the sequence tools' text
-(`AppCode.readSequence`, `writeSequence`, `keepFromBefore`) go this way. The Java engine, layout and sequence reader
-are still there and `AppCodeTest` checks each pair against the other on every fixture; the Java canvas converters
-are still what the server uses. To move one over: add a function to `src/server/index.ts`, call it from `AppCode`, check it
-against the Java one in a test, then delete the Java one.
+(`AppCode.readSequence`, `writeSequence`, `keepFromBefore`) go this way, and there is no Java copy of any of
+them: `Engine`, `Layout` and `Seq` in Java are only the types the tools read results as. `AppCodeTest` holds the
+server to fixtures the app writes (`bun test/parity-fixtures.ts`): a diagram, and what the app works out for it.
+The Java canvas converters are still what the server uses. To move one over: add a function to
+`src/server/index.ts`, call it from `AppCode`, check it against the Java one in a test, then delete the Java one.
 
 ### Arrange: a kind can say where its shapes are drawn
 

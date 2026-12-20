@@ -10,7 +10,7 @@
   "model": {
    "nodes": [
     {
-     "id": "n21",
+     "id": "n100",
      "kind": "entry",
      "name": "Clients",
      "platforms": [
@@ -20,7 +20,7 @@
      "rps": 3000
     },
     {
-     "id": "n22",
+     "id": "n101",
      "kind": "service",
      "name": "api",
      "rpsPerInstance": 1000,
@@ -29,7 +29,7 @@
      "endpoints": []
     },
     {
-     "id": "n23",
+     "id": "n102",
      "kind": "queue",
      "name": "orders",
      "msgPerPartition": 1000,
@@ -39,7 +39,7 @@
      "schema": ""
     },
     {
-     "id": "n24",
+     "id": "n103",
      "kind": "queue",
      "name": "refunds",
      "msgPerPartition": 1000,
@@ -49,7 +49,7 @@
      "schema": ""
     },
     {
-     "id": "n25",
+     "id": "n104",
      "kind": "service",
      "name": "worker",
      "rpsPerInstance": 600,
@@ -58,7 +58,7 @@
      "endpoints": []
     },
     {
-     "id": "n26",
+     "id": "n105",
      "kind": "service",
      "name": "mixed",
      "rpsPerInstance": 600,
@@ -67,7 +67,7 @@
      "endpoints": []
     },
     {
-     "id": "n27",
+     "id": "n106",
      "kind": "queue",
      "name": "legacy",
      "latency": 5,
@@ -77,7 +77,7 @@
      "maxThroughput": 2500
     },
     {
-     "id": "n28",
+     "id": "n107",
      "kind": "service",
      "name": "legacy-worker",
      "rpsPerInstance": 300,
@@ -89,56 +89,56 @@
    "edges": [
     {
      "id": "p1",
-     "from": "n21",
-     "to": "n22",
+     "from": "n100",
+     "to": "n101",
      "calls": 1
     },
     {
      "id": "p2",
-     "from": "n22",
-     "to": "n23",
+     "from": "n101",
+     "to": "n102",
      "calls": 1
     },
     {
      "id": "p3",
-     "from": "n22",
-     "to": "n24",
+     "from": "n101",
+     "to": "n103",
      "calls": 0.5
     },
     {
      "id": "p4",
-     "from": "n23",
-     "to": "n25",
+     "from": "n102",
+     "to": "n104",
      "calls": 1
     },
     {
      "id": "p5",
-     "from": "n24",
-     "to": "n25",
+     "from": "n103",
+     "to": "n104",
      "calls": 1
     },
     {
      "id": "p6",
-     "from": "n23",
-     "to": "n26",
+     "from": "n102",
+     "to": "n105",
      "calls": 1
     },
     {
      "id": "p7",
-     "from": "n22",
-     "to": "n26",
+     "from": "n101",
+     "to": "n105",
      "calls": 0.1
     },
     {
      "id": "p8",
-     "from": "n22",
-     "to": "n27",
+     "from": "n101",
+     "to": "n106",
      "calls": 0.5
     },
     {
      "id": "p9",
-     "from": "n27",
-     "to": "n28",
+     "from": "n106",
+     "to": "n107",
      "calls": 1
     }
    ],
@@ -147,35 +147,35 @@
   },
   "layout": {
    "positions": {
-    "n21": {
+    "n100": {
      "x": 0,
      "y": 0
     },
-    "n22": {
+    "n101": {
      "x": 0,
      "y": 0
     },
-    "n23": {
+    "n102": {
      "x": 0,
      "y": 0
     },
-    "n24": {
+    "n103": {
      "x": 0,
      "y": 0
     },
-    "n25": {
+    "n104": {
      "x": 0,
      "y": 0
     },
-    "n26": {
+    "n105": {
      "x": 0,
      "y": 0
     },
-    "n27": {
+    "n106": {
      "x": 0,
      "y": 0
     },
-    "n28": {
+    "n107": {
      "x": 0,
      "y": 0
     }
@@ -185,7 +185,7 @@
  },
  "expected": {
   "nodes": {
-   "n21": {
+   "n100": {
     "load": 3000,
     "cap": null,
     "util": 0,
@@ -198,7 +198,7 @@
     "lossAfter": -1,
     "async": false
    },
-   "n22": {
+   "n101": {
     "load": 3000,
     "cap": 10000,
     "util": 0.3,
@@ -211,7 +211,7 @@
     "lossAfter": -1,
     "async": false
    },
-   "n23": {
+   "n102": {
     "load": 3000,
     "cap": 4000,
     "util": 0.75,
@@ -224,7 +224,7 @@
     "lossAfter": -1,
     "async": false
    },
-   "n24": {
+   "n103": {
     "load": 1500,
     "cap": 2000,
     "util": 0.75,
@@ -237,7 +237,7 @@
     "lossAfter": -1,
     "async": false
    },
-   "n25": {
+   "n104": {
     "load": 4500,
     "cap": 3600,
     "util": 1.25,
@@ -250,7 +250,7 @@
     "lossAfter": 840.0000000000002,
     "async": true
    },
-   "n26": {
+   "n105": {
     "load": 3300,
     "cap": 4800,
     "util": 0.6875,
@@ -263,7 +263,7 @@
     "lossAfter": -1,
     "async": false
    },
-   "n27": {
+   "n106": {
     "load": 1500,
     "cap": 2500,
     "util": 0.6,
@@ -276,17 +276,17 @@
     "lossAfter": -1,
     "async": false
    },
-   "n28": {
+   "n107": {
     "load": 1500,
-    "cap": 1500,
-    "util": 1,
+    "cap": 900,
+    "util": 1.6666666666666667,
     "status": "warn",
     "lat": 20,
     "cum": 32.5,
-    "idle": 0,
+    "idle": 2,
     "pull": true,
-    "lag": 0,
-    "lossAfter": -1,
+    "lag": 600,
+    "lossAfter": 420,
     "async": true
    }
   },
@@ -314,41 +314,41 @@
   },
   "verdict": {
    "status": "warn",
-   "node": "n25",
+   "node": "n104",
    "lat": 92.57142857142857,
    "asyncLat": 84,
    "converged": true
   },
   "layout": {
-   "n21": {
+   "n100": {
     "x": 40,
     "y": 216
    },
-   "n22": {
+   "n101": {
     "x": 352,
     "y": 216
    },
-   "n23": {
+   "n102": {
     "x": 672,
     "y": 40
    },
-   "n24": {
+   "n103": {
     "x": 672,
     "y": 216
    },
-   "n25": {
+   "n104": {
     "x": 992,
     "y": 216
    },
-   "n26": {
+   "n105": {
     "x": 992,
     "y": 40
    },
-   "n27": {
+   "n106": {
     "x": 672,
     "y": 384
    },
-   "n28": {
+   "n107": {
     "x": 992,
     "y": 384
    }
