@@ -13,7 +13,7 @@ import { Icon } from '../../ui/Icon';
 import { useDoc } from '../shared';
 import { Panel as ShapePanel } from '../freeform/Panel';
 import { addMember, importDoc, removeMember, selectClass, sources, tryRename, updateMember } from './actions';
-import { changeDoc, classDoc, picked, shapeOfClass, useClassDoc } from './lens';
+import { classDoc, editPart, makeClasses, picked, shapeOfClass, useClassDoc } from './lens';
 import { KIND_LABEL, findClass, hasClass } from './model';
 import { NotesSection } from '../../notes/ItemNotes';
 import { useClsUi } from './ui';
@@ -70,7 +70,7 @@ function Field({ value, onInput, onDone, ...props }: { value: string; onInput?: 
 const VIS: Vis[] = ['+', '-', '#', '~', ''];
 const VIS_TITLE: Record<string, string> = { '+': 'public', '-': 'private', '#': 'protected', '~': 'package', '': 'unspecified' };
 const JAVA_TYPES = ['String', 'UUID', 'int', 'long', 'boolean', 'double', 'BigDecimal', 'Instant', 'LocalDate', 'List<>', 'Set<>', 'Map<String, >', 'Optional<>', 'void'];
-const editClass = (name: string, fn: (c: ClassBox) => void) => changeDoc(d => { const c = findClass(d, name); if (c) fn(c); });
+const editClass = (name: string, fn: (c: ClassBox) => void) => editPart(name, fn);
 
 function ClassTab({ c, d }: { c: ClassBox; d: ClassDoc }) {
   const rels = d.relations.filter(r => r.from === c.name || r.to === c.name);
@@ -158,7 +158,7 @@ function AddMember({ c, kind, placeholder }: { c: ClassBox; kind: 'f' | 'm'; pla
 }
 
 // ---------- a relation ----------
-const editRelation = (id: string, fn: (r: Relation) => void) => changeDoc(d => { const r = d.relations.find(x => x.id === id); if (r) fn(r); });
+const editRelation = (id: string, fn: (r: Relation) => void) => editPart(id, fn);
 
 function RelationTab({ r, d }: { r: Relation; d: ClassDoc }) {
   const names = d.classes.map(c => c.name);
@@ -224,7 +224,7 @@ function applyCode(text: string) {
   // notes are not in the text: a class or relation that is still there keeps its own
   const classes = p.doc.classes.map(c => { const notes = cur.classes.find(o => o.name === c.name)?.notes; return notes ? { ...c, notes } : c; });
   const kept = relations.map(r => { const notes = cur.relations.find(o => o.id === r.id)?.notes; return notes ? { ...r, notes } : r; });
-  changeDoc(d => { d.classes = classes; d.relations = kept; d.pos = pos; }, renamed);
+  makeClasses({ ...cur, classes, relations: kept, pos }, renamed);
   const s = editor().selection, ids = new Set(classDoc().relations.map(r => r.id));
   if (s?.type === 'shape' && !s.ids.every(id => ids.has(id) || [...nextNames].some(n => shapeOfClass(n) === id))) select(null);
 }

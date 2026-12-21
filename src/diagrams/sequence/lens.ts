@@ -11,8 +11,8 @@ import { editsBetween, editsToMake } from '../../core/diff';
 import { Refused, resize, type Edit } from '../../core/edits';
 import type { Shape } from '../../core/model';
 import type { Participant, Row, SeqDoc, SeqUses } from '../../domain/seq';
-import { participantShape, stepShape, toCanvas, type SequenceCanvas } from '../../kinds/sequence/convert';
-import { seqOf } from '../../kinds/sequence/merge';
+import { participantShape, stepShape, type SequenceCanvas } from '../../kinds/sequence/convert';
+import { seqOf, withSequence } from '../../kinds/sequence/merge';
 import { change } from '../../store/editor';
 import { hint } from '../../store/ui';
 import { apply } from '../freeform/actions';
@@ -61,11 +61,15 @@ export const editParts = (changes: Iterable<readonly [string, (part: any) => voi
 export function makeSequence(next: Pick<SeqDoc, 'participants' | 'rows'>): boolean {
   const now = canvas(), was = seqOf(now);
   let edits: Edit[];
-  try { edits = editsToMake(now, shapesOf(was, now.id), shapesOf(next, now.id)); }
+  // what the shapes should be is worked out as before (`withSequence`: a shape keeps its group and the styles the
+  // sequence does not read); saying it is the edits between them as they are and as they should be
+  const ours = (s: Shape) => OF_THE_SEQUENCE.has(s.definition);
+  const target = withSequence(now, { ...was, participants: next.participants, rows: next.rows }).shapes.filter(ours);
+  try { edits = editsToMake(now, now.shapes.filter(ours), target); }
   catch (e) { if (!(e instanceof Refused)) throw e; hint(e.message.charAt(0).toUpperCase() + e.message.slice(1), 2600); return false; }
   return apply(...edits);
 }
-const shapesOf = (doc: Pick<SeqDoc, 'participants' | 'rows'>, id: string): Shape[] => toCanvas({ participants: doc.participants, rows: doc.rows }, id).shapes;
+const OF_THE_SEQUENCE = new Set(['participant', 'message', 'row-note', 'block', 'branch']);
 
 /** Which system diagram the sequence draws on. It is the canvas's, not a shape's, so it is not an edit of a shape. */
 export function setUses(uses: SeqUses | null) {

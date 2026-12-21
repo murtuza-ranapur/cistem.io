@@ -358,7 +358,27 @@ every tool of the sequence says its change as edits (`src/diagrams/sequence/acti
   new ones inserted, missing ones deleted, and the order put right moving as few shapes as that takes.
 - **Which system a sequence draws on** (`uses`) is the canvas's, not a shape's: `setUses` sets it.
 - **What reads the canvas as lifelines and rows** (`seqOf`, `seqDoc()`): the layout, the text, and for now the
-  panel and the drawing. Nothing is written back through it in the app; `withSequence` is only the server's.
+  panel and the drawing. Nothing is written back through it. `makeSequence` uses `withSequence` only to work out
+  what the shapes should be (keeping each shape's group and the styles the sequence does not read).
+
+### A class diagram is a canvas; its tools say their edits to the core
+
+As for a sequence and a system, every change the class tools make is said as edits (`src/diagrams/class/lens.ts`,
+`actions.ts`).
+
+- **Adding** a class is `insert` of its shape (`classShape`); pasted classes and their relations are one `insert`
+  (`classShape`, `relationShape` in `src/kinds/class/convert.ts`).
+- **Changing a class or a relation** is `editPart(key, recipe)`: a class by its name, a relation by its id. The
+  recipe changes it as it is read; what differs between its shape before and after is said (`editsBetween`). A
+  class's look, its place and its other properties (its corner radius) are not touched; a relation's end that
+  stays on the same class keeps where on the class it sits.
+- **Renaming a class** is `setLabel` on its box, and the members of every class that were typed with the old name
+  changed to the new. Relations join the boxes' shapes, not their names, so they need no edit.
+- **Organise** moves each class with `move`, a little at a time, as the system's does.
+- **Classes read in from code, and the Code tab** are `makeClasses`: what the classes should be is worked out by
+  `withClasses` (a class keeps its shape, look and place), and said by `editsToMake`.
+- **What reads the canvas as classes and relations** (`classesOf`, `classDoc()`): the text, the importers, and for
+  now the panel. Nothing is written back through it.
 
 ### A system diagram is a canvas; its screen and the server's engine read it as components
 

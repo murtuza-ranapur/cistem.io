@@ -1,18 +1,22 @@
 /**
- * A class canvas read as classes and relations (the model the text format, the importers and the panel speak), and
- * written back. The canvas is what is stored and drawn; this is a view of it for code that thinks in classes.
- * Writing back (src/kinds/class/merge.ts) keeps everything on the canvas the classes model knows nothing of.
+ * The open class canvas, read and edited.
+ *
+ * The canvas of shapes is what is stored and what is edited: every change the class tools make is said to the
+ * core as edits (src/core/edits.ts), checked by its rules and one step to undo. Classes and relations
+ * (`classDoc`) are a way of reading the canvas, for the text, the importers and the panel; nothing is written
+ * back from them.
  */
 import { produce } from 'immer';
+import { editsBetween, editsToMake } from '../../core/diff';
+import { Refused, type Edit } from '../../core/edits';
 import { isLine, type ConnectorShape, type Shape } from '../../core/model';
-import { brokenRules } from '../../core/rules';
-import type { ClassDoc } from '../../domain/cls';
+import type { ClassBox, ClassDoc, Relation } from '../../domain/cls';
 import type { FreeDoc } from '../../domain/freeform';
-import { catalogueFor } from '../../kinds';
-import { toDoc } from '../../kinds/class/convert';
+import { CLASS_OWN, classShape, relationShape, toDoc } from '../../kinds/class/convert';
 import { withClasses } from '../../kinds/class/merge';
-import { change, type Selection } from '../../store/editor';
+import { type Selection } from '../../store/editor';
 import { hint } from '../../store/ui';
+import { apply } from '../freeform/actions';
 import { docOf, useDoc } from '../shared';
 
 const views = new WeakMap<FreeDoc, ClassDoc>();
@@ -37,13 +41,53 @@ export function picked(sel: Selection | null): { classes: string[]; relation?: s
   return { classes: shapes.filter(isClass).map(s => s.label!), relation: shapes.find(isRelation)?.id };
 }
 
-/** Change the open canvas through its classes and relations. One undo step; refused, with a hint, if it breaks a rule. */
-export function changeDoc(recipe: (doc: ClassDoc) => void, renamed?: Record<string, string>): boolean {
-  const canvas = docOf('class'), before = classesOf(canvas), after = produce(before, recipe);
-  if (after === before) return true;
-  const next = withClasses(canvas, after, renamed);
-  const broken = brokenRules(next, catalogueFor(next));
-  if (broken.length) { hint(broken[0].charAt(0).toUpperCase() + broken[0].slice(1), 2600); return false; }
-  change('class', d => { d.shapes = next.shapes as typeof d.shapes; });
-  return true;
+const own = new Set(CLASS_OWN);
+/** A class's shape as it is, with what the class holds made to be `c`. Its look, size and other properties stay. */
+function asShape(shape: Shape, c: ClassBox): Shape {
+  const made = classShape(c, shape.properties?.unplaced ? undefined : shape.location, shape.id);
+  const others = Object.fromEntries(Object.entries(shape.properties ?? {}).filter(([k]) => !own.has(k)));
+  const { notes: _notes, ...rest } = shape;
+  return { ...rest, label: made.label, ...(made.notes !== undefined && { notes: made.notes }), properties: { ...others, ...made.properties } };
+}
+/** A relation's line as it is, with what the relation holds made to be `r`. An end still on the same class keeps where it sits. */
+function asLine(line: ConnectorShape, r: Relation): ConnectorShape {
+  const made = relationShape(r, n => shapeOfClass(n) ?? n);
+  const end = (which: 'start' | 'end') => (line[which]?.shape === made[which]!.shape ? line[which]! : made[which]!);
+  const out: ConnectorShape = { ...line, start: end('start'), end: end('end'), properties: { ...line.properties, type: r.type } };
+  for (const key of ['label', 'startLabel', 'endLabel', 'notes'] as const) { if (made[key] !== undefined) out[key] = made[key]; else delete out[key]; }
+  return out;
+}
+
+/**
+ * The edits that change one class (by its name) or one relation (by its id). `recipe` changes it as it is read;
+ * what differs between its shape before and after is said. Where it is, its look and its group are not touched.
+ */
+export function partEdits(key: string, recipe: ((c: ClassBox) => void) | ((r: Relation) => void)): Edit[] {
+  const canvas = docOf('class'), doc = classesOf(canvas);
+  const c = doc.classes.find(x => x.name === key), id = c ? shapeOfClass(key) : key, shape = id && canvas.shapes.find(s => s.id === id);
+  if (!shape) return [];
+  if (c) { const next = produce(c, recipe as (c: ClassBox) => void); return next === c ? [] : editsBetween(shape, asShape(shape, next)); }
+  const r = doc.relations.find(x => x.id === key);
+  if (!r || !isRelation(shape)) return [];
+  const next = produce(r, recipe as (r: Relation) => void);
+  return next === r ? [] : editsBetween(shape, asLine(shape, next));
+}
+/** Change one class or relation: one undo step (or part of the transaction in progress). False when the core refuses it. */
+export const editPart = (key: string, recipe: ((c: ClassBox) => void) | ((r: Relation) => void)): boolean => apply(...partEdits(key, recipe));
+/** Change several as one step. */
+export const editParts = (changes: Iterable<readonly [string, (c: ClassBox) => void]>): boolean => apply(...[...changes].flatMap(([key, recipe]) => partEdits(key, recipe)));
+
+/**
+ * Make the classes and relations what `next` says: classes read in from code, or the text retyped. What they
+ * should be is worked out as before (`withClasses`: a class keeps its shape, its look and its place); saying it is
+ * the edits between the shapes as they are and as they should be, so what did not change is not touched.
+ * `renamed`: classes whose name changed, old name to new, so they stay the same box.
+ */
+export function makeClasses(next: ClassDoc, renamed: Record<string, string> = {}): boolean {
+  const canvas = docOf('class'), ours = (s: Shape) => isClass(s) || isRelation(s);
+  const target = withClasses(canvas, next, renamed).shapes.filter(ours);
+  let edits: Edit[];
+  try { edits = editsToMake(canvas, canvas.shapes.filter(ours), target); }
+  catch (e) { if (!(e instanceof Refused)) throw e; hint(e.message.charAt(0).toUpperCase() + e.message.slice(1), 2600); return false; }
+  return apply(...edits);
 }
