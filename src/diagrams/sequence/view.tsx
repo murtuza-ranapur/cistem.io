@@ -20,7 +20,9 @@ import { insertMessage, moveParticipant, moveRows, nameOf, spanOf, addParticipan
 import { startLabel } from '../freeform/actions';
 import { textMarkAt } from '../freeform/textMarks';
 import { useFreeUi } from '../freeform/ui';
-import { seqDoc, changeSeq } from './lens';
+import { clearProperty, setProperty } from '../../core/edits';
+import { apply } from '../freeform/actions';
+import { editPart, seqDoc } from './lens';
 import { whatIs } from './selection';
 import { Markers, SeqEmpty, SeqLayer, SeqOverlay } from './Canvas';
 
@@ -103,7 +105,8 @@ function moveRow(from: Press, id: string): Drag | null {
       const d = seqUi().drag; setDrag(null); hint(null);
       if (d?.t !== 'move' || !d.moved) return;
       history.transaction(() => {
-        if (d.shift) changeSeq(dd => { const x = dd.rows.find(q => q.id === id); if (x?.t === 'note') x.over = shiftedOver(x.over, d.shift!); });
+        const x = seq().rows.find(q => q.id === id);
+        if (d.shift && x?.t === 'note') apply(setProperty(id, 'over', shiftedOver(x.over, d.shift)));
         moveRows(id, span, d.at);   // does nothing when it stays put
         return true;
       });
@@ -146,7 +149,7 @@ function noteEdge(rowId: string, side: 'l' | 'r'): Drag {
       const over = ids.slice(lo, hi + 1);
       if (over.join() === r.over.join() && !r.pos) return;
       if (!moved) { moved = true; history.begin(); }
-      changeSeq(d => { const x = d.rows.find(q => q.id === rowId); if (x?.t === 'note') { x.over = over; delete x.pos; } });
+      apply(setProperty(rowId, 'over', over), ...(r.pos ? [clearProperty(rowId, 'pos')] : []));
     },
     end() { if (moved) history.end(); },
   };
@@ -201,7 +204,7 @@ export const sequenceView: KindView = {
     // a head's resize handle: back to the width its name needs
     const one = editor().selection?.type === 'shape' && editor().selection!.ids.length === 1 ? editor().selection!.ids[0] : null;
     if (t.closest('[data-resize]') && one && whatIs(seq(), one) === 'part') {
-      changeSeq(d => { const x = d.participants.find(q => q.id === one); if (x) delete x.width; });
+      editPart(one, (x: { width?: number }) => { delete x.width; });
       return true;
     }
     // a text of the sequence: the canvas screen's text box opens on it, where it is drawn

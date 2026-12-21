@@ -5,7 +5,10 @@
 import { blockEnd, parseSeq, printSeq, rowId, slugId, type Participant, type Row } from '../../domain/seq';
 import { select } from '../../store/editor';
 import { hint } from '../../store/ui';
-import { seqDoc, changeSeq } from './lens';
+import { participantShape, stepShapes } from '../../kinds/sequence/convert';
+import { lifelinePlace, putIn, rowPlace } from '../../kinds/sequence/steps';
+import { apply } from '../freeform/actions';
+import { canvas, seqDoc } from './lens';
 import { selectedParts, selectedRows } from './selection';
 
 const MARK = '# cistem copy';
@@ -53,7 +56,9 @@ export function pasteSequence(text: string): boolean {
   });
   const after = selectedRows(d)[0], i = after ? d.rows.findIndex(r => r.id === after) : -1;
   const at = i < 0 ? d.rows.length : d.rows[i].t === 'open' ? blockEnd(d.rows, i) + 1 : i + 1;
-  changeSeq(dd => { dd.participants.push(...added); dd.rows.splice(at, 0, ...rows); });
+  // new lifelines after the last one, then the rows where they go: each a whole set of shapes put on the canvas
+  const now = canvas(), to = rowPlace(now, at);
+  if (!apply(...(added.length ? [putIn(added.map(participantShape), lifelinePlace(now, d.participants.length))] : []), ...(rows.length ? [putIn(stepShapes(rows, to.parent), to)] : []))) return true;
   const newRows = rows.filter(r => r.t !== 'close' && r.t !== 'else').map(r => r.id);
   if (alone && added.length) select({ type: 'shape', ids: [added[0].id] });
   else if (newRows.length) select({ type: 'shape', ids: newRows });

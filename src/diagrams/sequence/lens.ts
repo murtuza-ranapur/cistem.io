@@ -1,31 +1,73 @@
 /**
- * The open sequence canvas as participants and rows, for the screen that draws and edits it. The canvas is what
- * is stored; `changeSeq` edits through this view and writes the result back (src/kinds/sequence/merge.ts).
+ * The open sequence canvas, read and edited.
+ *
+ * The canvas of shapes is what is stored and what is edited: every change the sequence's tools make is said to
+ * the core as edits (src/core/edits.ts), checked by its rules and one step to undo. Participants and rows
+ * (`seqDoc`) are a way of reading the canvas, for the layout, the text and the panel; nothing is written back
+ * from them.
  */
 import { produce } from 'immer';
-import { brokenRules } from '../../core/rules';
-import type { SeqDoc } from '../../domain/seq';
-import { catalogueFor } from '../../kinds';
-import { seqOf, withSequence } from '../../kinds/sequence/merge';
+import { editsBetween, editsToMake } from '../../core/diff';
+import { Refused, resize, type Edit } from '../../core/edits';
+import type { Shape } from '../../core/model';
+import type { Participant, Row, SeqDoc, SeqUses } from '../../domain/seq';
+import { participantShape, stepShape, toCanvas, type SequenceCanvas } from '../../kinds/sequence/convert';
+import { seqOf } from '../../kinds/sequence/merge';
 import { change } from '../../store/editor';
 import { hint } from '../../store/ui';
+import { apply } from '../freeform/actions';
 import { docOf, useDoc } from '../shared';
 
+/** The open sequence canvas. */
+export const canvas = (): SequenceCanvas => docOf('sequence');
 export const seqDoc = (): SeqDoc => seqOf(docOf('sequence'));
 export const useSeqDoc = (): SeqDoc => seqOf(useDoc('sequence'));
 
-/** Change the open sequence. One undo step; refused, with a hint, if the canvas it makes breaks a rule. */
-export function changeSeq(recipe: (doc: SeqDoc) => void): boolean {
-  const canvas = docOf('sequence'), before = seqOf(canvas), after = produce(before, recipe);
-  if (after === before) return true;
-  const next = withSequence(canvas, after);
-  const broken = brokenRules(next, catalogueFor(next));
-  if (broken.length) { hint(broken[0].charAt(0).toUpperCase() + broken[0].slice(1), 2600); return false; }
-  change('sequence', d => {
-    d.shapes = next.shapes as typeof d.shapes;
-    const draft = d as { uses?: unknown; notes?: unknown };
-    if (next.uses) draft.uses = next.uses; else delete draft.uses;
-    if (next.notes !== canvas.notes) { if (next.notes) draft.notes = next.notes; else delete draft.notes; }
-  });
-  return true;
+type Step = Exclude<Row, { t: 'close' }>;
+
+/**
+ * The edits that change one lifeline or one step. `recipe` changes it as it is read (a participant, or a row);
+ * what differs between its shape before and after is what is said. Nothing else about the shape is touched: its
+ * place in the order, what it is inside, its group.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function partEdits(id: string, recipe: (part: any) => void): Edit[] {
+  const now = canvas(), doc = seqOf(now), shape = now.shapes.find(s => s.id === id);
+  if (!shape) return [];
+  const lifeline = doc.participants.find(p => p.id === id);
+  if (lifeline) {
+    const next = produce(lifeline, recipe as (p: Participant) => void);
+    if (next === lifeline) return [];
+    // a head is as wide as the lifeline says and as tall as the canvas has it
+    return editsBetween(participantShape(lifeline), participantShape(next))
+      .map(e => (e.command === 'resize' ? resize(id, (e.values as { width: number }).width, shape.size.height) : e));
+  }
+  const row = doc.rows.find((r): r is Step => r.id === id && r.t !== 'close');
+  if (!row) return [];
+  const next = produce(row, recipe as (r: Step) => void);
+  return next === row ? [] : editsBetween(stepShape(row, shape.parent), stepShape(next, shape.parent));
+}
+/** Change one lifeline or step: one undo step (or part of the transaction in progress). False when the core refuses it. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const editPart = (id: string, recipe: (part: any) => void): boolean => apply(...partEdits(id, recipe));
+/** Change several as one step. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const editParts = (changes: Iterable<readonly [string, (part: any) => void]>): boolean => apply(...[...changes].flatMap(([id, recipe]) => partEdits(id, recipe)));
+
+/**
+ * Make the whole sequence what `next` says: its text was retyped. Said as the edits between the shapes as they
+ * are and as they should be, so what did not change is not touched.
+ */
+export function makeSequence(next: Pick<SeqDoc, 'participants' | 'rows'>): boolean {
+  const now = canvas(), was = seqOf(now);
+  let edits: Edit[];
+  try { edits = editsToMake(now, shapesOf(was, now.id), shapesOf(next, now.id)); }
+  catch (e) { if (!(e instanceof Refused)) throw e; hint(e.message.charAt(0).toUpperCase() + e.message.slice(1), 2600); return false; }
+  return apply(...edits);
+}
+const shapesOf = (doc: Pick<SeqDoc, 'participants' | 'rows'>, id: string): Shape[] => toCanvas({ participants: doc.participants, rows: doc.rows }, id).shapes;
+
+/** Which system diagram the sequence draws on. It is the canvas's, not a shape's, so it is not an edit of a shape. */
+export function setUses(uses: SeqUses | null) {
+  change('sequence', d => { const draft = d as { uses?: SeqUses }; if (uses) draft.uses = uses; else delete draft.uses; });
 }

@@ -337,11 +337,28 @@ are shapes, in order, and a block holds its steps. The server stores and reads t
 converters (`sequenceOf`, `sequenceCanvas` in `src/server/index.ts`), and a file of before is made a canvas as it
 is read, as the app does on opening one.
 
-The sequence screen (`src/diagrams/sequence`) has not moved to the canvas screen yet. It reads the canvas as
-lifelines and rows through `lens.ts` (`seqDoc`, `useSeqDoc`) and changes it with `changeSeq(recipe)`, which writes
-the rows back into the canvas (`src/kinds/sequence/merge.ts`). Its layout, drawing and gestures are as they were.
-Moving the drawing onto the canvas screen needs a kind to say where its shapes are drawn (`arrange`), which is the
-next step.
+### A sequence is a canvas; its tools say their edits to the core
+
+A sequence stores an order: the canvas's own list of shapes. In the app the canvas is the only thing edited, and
+every tool of the sequence says its change as edits (`src/diagrams/sequence/actions.ts`, `lens.ts`).
+
+- **Adding a step** (a message, a note, a reply, a branch, pasted rows) is `insert` of its shapes (`stepShape`,
+  `stepShapes`, `participantShape` in `src/kinds/sequence/convert.ts`), put where a row is.
+- **Where a row is** (`src/kinds/sequence/steps.ts`): the screen speaks of rows ("drop it at row 4"); `rowPlace`
+  turns a row number into what an edit needs, the block or branch the step is inside and the shape it goes before
+  or after. `lifelinePlace` does the same for a lifeline.
+- **Moving a step or a lifeline** is `place` (a core command: put a shape, with what is inside it, before a shape
+  or after a shape and what is inside that), with `setParent` when it changes block. A block moves with its body.
+- **Changing a lifeline or a step** is `editPart(id, recipe)` in `lens.ts`, as for a system: the recipe changes the
+  part as it is read, and what differs between its shape before and after is said (`editsBetween`).
+- **A lifeline's id** cannot be edited (no shape's can): the lifeline is inserted again under the new id where it
+  stood, the messages and notes that named it are pointed at the new one, and the old one is deleted.
+- **A whole sequence made into another** (its text retyped, rows wrapped in a block) is `makeSequence`, said by
+  `editsToMake(canvas, before, after)` in `src/core/diff.ts`: shapes in both lists are edited where they differ,
+  new ones inserted, missing ones deleted, and the order put right moving as few shapes as that takes.
+- **Which system a sequence draws on** (`uses`) is the canvas's, not a shape's: `setUses` sets it.
+- **What reads the canvas as lifelines and rows** (`seqOf`, `seqDoc()`): the layout, the text, and for now the
+  panel and the drawing. Nothing is written back through it in the app; `withSequence` is only the server's.
 
 ### A system diagram is a canvas; its screen and the server's engine read it as components
 

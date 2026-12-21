@@ -105,6 +105,34 @@ export const insert = command({
   },
 });
 
+/**
+ * Put a shape somewhere else in the list, when the list is an order that means something (a sequence's steps):
+ * just `before` a shape, or `after` a shape and everything inside it. What is inside the moved shape comes along,
+ * in its own order.
+ */
+export const place = command({
+  name: 'place', about: 'shape', does: 'put a shape before or after another in the order',
+  values: z.object({ before: z.string().optional(), after: z.string().optional() }),
+  apply(canvas, { before, after }, edit) {
+    const shape = target(canvas, edit);
+    if ((before === undefined) === (after === undefined)) throw new Refused('a shape goes before one shape or after another: say which');
+    const by = (before ?? after)!;
+    const block = new Set([shape.id, ...insideOf(canvas, shape.id).map(s => s.id)]);
+    if (by === shape.id) throw new Refused(`"${shape.id}" cannot go before or after itself`);
+    if (block.has(by)) throw new Refused(`"${by}" is inside "${shape.id}"`);
+    const moving = canvas.shapes.filter(s => block.has(s.id)), rest = canvas.shapes.filter(s => !block.has(s.id));
+    let at = rest.findIndex(s => s.id === by);
+    if (at < 0) throw new Refused(`there is no shape called "${by}"`);
+    if (after !== undefined) {
+      const inside = new Set(insideOf(canvas, after).map(s => s.id));
+      rest.forEach((s, i) => { if (inside.has(s.id)) at = Math.max(at, i); });
+      at += 1;
+    }
+    const next = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
+    if (next.some((s, i) => s !== canvas.shapes[i])) canvas.shapes = next;      // already there: leave the canvas untouched
+  },
+});
+
 export const layers = ['front', 'back', 'forward', 'backward'] as const;
 export type Layer = typeof layers[number];
 

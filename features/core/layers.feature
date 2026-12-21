@@ -83,3 +83,35 @@ Feature: Layers
       Given a "rectangle" called "D" at 30, 30
       When I put "D" inside "AWS"
       Then the shapes from back to front are "A, B, C, AWS, API, Worker, D"
+
+  Rule: Where the list is an order that means something, a shape is put before or after another
+
+    Background:
+      Given an "environment" called "AWS" at 100, 100
+      And a "rectangle" called "API" at 120, 120 inside "AWS"
+      And a "rectangle" called "Worker" at 140, 140 inside "AWS"
+
+    Scenario: Before a shape
+      When I put "C" before "A" in the order
+      Then the shapes from back to front are "C, A, B, AWS, API, Worker"
+
+    Scenario: After a shape and everything inside it
+      When I put "A" after "AWS" in the order
+      Then the shapes from back to front are "B, C, AWS, API, Worker, A"
+
+    Scenario: What is inside a shape goes with it
+      When I put "AWS" before "B" in the order
+      Then the shapes from back to front are "A, AWS, API, Worker, B, C"
+
+    Scenario: A shape cannot go before what is inside it
+      When I put "AWS" before "Worker" in the order
+      Then the edit is refused because '"Worker" is inside "AWS"'
+
+    Scenario: A shape cannot go behind the shape it is inside
+      When I put "API" before "A" in the order
+      Then the edit is refused because '"API" must be drawn in front of "AWS", which it is inside'
+
+    Scenario: A shape that is already there is left alone, and it is not a step to undo
+      When I put "B" before "C" in the order
+      And I undo
+      Then the shapes from back to front are "A, B, C, AWS, API"

@@ -21,7 +21,7 @@ import { Panel as ShapePanel } from '../freeform/Panel';
 import { addNote } from '../../notes/actions';
 import { toLogo } from '../../lib/logo';
 import { useRef } from 'react';
-import { seqDoc, useSeqDoc, changeSeq } from './lens';
+import { editPart, makeSequence, seqDoc, setUses as drawsOn, useSeqDoc } from './lens';
 import { primaryOf } from './selection';
 import { remove as removeShapes } from '../freeform/actions';
 
@@ -29,7 +29,7 @@ import { remove as removeShapes } from '../freeform/actions';
 const field = { onFocus: () => history.begin(), onBlur: () => history.end() };
 /** Change the row with `id` (when it's of the expected kind). */
 function editRow<T extends Row['t']>(id: string, t: T, fn: (r: Extract<Row, { t: T }>) => void) {
-  changeSeq(d => { const r = d.rows.find(x => x.id === id); if (r?.t === t) fn(r as Extract<Row, { t: T }>); });
+  editPart(id, (r: Row) => { if (r.t === t) fn(r as Extract<Row, { t: T }>); });
 }
 const ITEM: Record<Row['t'], string> = { msg: 'Message', note: 'Note', open: 'Block', else: 'Branch', close: 'Block' };
 
@@ -173,7 +173,7 @@ function BlockFields({ d, r }: { d: SeqDoc; r: Row }) {
   };
   const guard = (x: Extract<Row, { t: 'open' | 'else' }>, placeholder: string) => (
     <input data-sqb="guard" data-id={x.id} value={x.guard} placeholder={placeholder} {...field}
-      onChange={e => changeSeq(dd => { const y = dd.rows.find(z => z.id === x.id); if (y && y.t !== 'msg' && y.t !== 'note' && y.t !== 'close') y.guard = e.target.value; })} />
+      onChange={e => editPart(x.id, (y: Row) => { if (y.t === 'open' || y.t === 'else') y.guard = e.target.value; })} />
   );
   return (
     <div className="tab">
@@ -204,7 +204,7 @@ function BlockFields({ d, r }: { d: SeqDoc; r: Row }) {
 const TYPE_OPTIONS = () => [['', 'Participant'], ['actor', 'Actor'], ...Object.keys(TYPES).map(k => [k, typeDef(k).label])];
 
 function ParticipantFields({ d, p, sys }: { d: SeqDoc; p: Participant; sys: LinkedSystem | null }) {
-  const edit = (fn: (q: Participant) => void) => changeSeq(dd => { const q = dd.participants.find(x => x.id === p.id); if (q) fn(q); });
+  const edit = (fn: (q: Participant) => void) => editPart(p.id, fn);
   const setRef = (ref: string) => {
     const n = sys?.doc.nodes.find(x => x.id === ref);
     edit(q => {
@@ -276,7 +276,7 @@ function DiagramFields({ d, sys }: { d: SeqDoc; sys: LinkedSystem | null }) {
   const cur = d.uses ? (tabFor(d.uses)?.key ?? '__other') : '';
   const setUses = (key: string) => {
     if (key === '__other') return;
-    changeSeq(dd => { const u = key ? usesFor(key) : null; if (u) dd.uses = u; else delete dd.uses; });
+    drawsOn(key ? usesFor(key) ?? null : null);
   };
   const tm = sys && timing(d, sys.doc, sys.res);
   const canLinkByName = !!sys && d.participants.some(p => !nodeOf(p, sys) && sys.doc.nodes.some(n => n.name.toLowerCase() === p.name.toLowerCase() || n.name.toLowerCase() === p.id.toLowerCase()));
@@ -312,10 +312,8 @@ function CodeTab({ d }: { d: SeqDoc }) {
     useSeqUi.setState({ draft: null });
     const prev = seqDoc(), next = keepIds(prev, p.doc);
     if (!prev.participants.length && next.participants.length) requestAnimationFrame(() => fitView());
-    changeSeq(dd => {
-      dd.participants = next.participants; dd.rows = next.rows;
-      if (next.uses) dd.uses = next.uses; else delete dd.uses;
-    });
+    // the retyped text, said as the edits between the sequence as it was and as it reads now: one step to undo
+    history.transaction(() => { if (makeSequence(next) && (next.uses || prev.uses)) drawsOn(next.uses ?? null); });
   };
   const errors = draft !== null ? parseSeq(draft).errors.length : 0;
   return (
