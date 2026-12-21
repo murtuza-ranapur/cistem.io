@@ -1,21 +1,19 @@
 /**
- * Copy and paste for system diagrams. The clipboard text is readable JSON marked `"cistem-clipboard": 1`
- * with the copied components, the connections between them, and copied environments with their contents.
+ * What a system canvas takes from the clipboard when it is not shapes: a whole system file, or a selection
+ * copied from a version of the app before shapes were what is copied (readable JSON marked
+ * `"cistem-clipboard": 1`). Either is read as shapes and pasted as any shapes are, by the canvas screen.
  */
+import { CLIP } from '../../core/clipboard';
+import type { Shape } from '../../core/model';
 import { readAny } from '../../domain/document';
-import type { Container, Doc, Edge, Frame, Link, Node } from '../../domain/model';
-import { select } from '../../store/editor';
-import { pointerWorld, type Point } from '../../store/viewport';
-import { snap } from './geometry';
-import { edit, freshId } from './state';
-import { sysOf } from '../../kinds/system/merge';
+import type { Node } from '../../domain/model';
+import type { Point } from '../../store/viewport';
+import { paste as pasteShapes } from '../freeform/actions';
 
 const MARK = 'cistem-clipboard';
-interface Clip { nodes: Node[]; edges: Edge[]; containers: Container[]; links: Link[]; frames: Record<string, Frame> }
 
-
-/** Read clipboard text: a selection copied here (or edited by hand), or a whole system file. Sanitised by the file reader. */
-function readClip(text: string): { clip: Clip; homes: Record<string, string> } | null {
+/** The shapes in clipboard text that is a system file or an old selection. Sanitised by the file reader. */
+function shapesIn(text: string): Shape[] | null {
   let j: any;
   try { j = JSON.parse(text); } catch { return null; }
   // environments the copied items were in (the reader drops references to ones not in the copy)
@@ -31,39 +29,12 @@ function readClip(text: string): { clip: Clip; homes: Record<string, string> } |
   try {
     const l = readAny(file);
     if (l.kind !== 'system') return null;
-    return { clip: sysOf(l.doc), homes };
+    // a copy keeps the environment it was in when that one is still on the canvas it is pasted on
+    return l.doc.shapes.map(s => s.parent === undefined && homes[s.id] ? { ...s, parent: homes[s.id] } : s);
   } catch { return null; }
 }
 
-/**
- * Paste at the pointer when it's over the canvas, otherwise stepped down-right of the original (`repeat` times).
- * Beside the original, pasted items stay in their environments; at the pointer they land outside any.
- */
 export function paste(text: string, at: Point | null, repeat: number): boolean {
-  const read = readClip(text);
-  if (!read || (!read.clip.nodes.length && !read.clip.containers.length)) return false;
-  const { clip, homes } = read;
-  at ??= pointerWorld();
-  const xs = [...clip.nodes.map(n => n.x), ...Object.values(clip.frames).map(f => f.x)], ys = [...clip.nodes.map(n => n.y), ...Object.values(clip.frames).map(f => f.y)];
-  const dx = at ? snap(at.x - Math.min(...xs)) : 32 * repeat, dy = at ? snap(at.y - Math.min(...ys)) : 32 * repeat;
-  const nmap: Record<string, string> = {}, cmap: Record<string, string> = {};
-  edit(d => {
-    const exists = (id: string | null | undefined) => !!id && d.containers.some(c => c.id === id);
-    for (const c of clip.containers) { cmap[c.id] = freshId(d as Doc, 'c'); d.containers.push({ ...c, id: cmap[c.id] }); }
-    for (const c of clip.containers) {
-      const pasted = d.containers.find(x => x.id === cmap[c.id])!, up = c.parent ?? homes[c.id];
-      pasted.parent = up ? (cmap[up] ?? (exists(up) ? up : null)) : null;
-      const f = clip.frames[c.id]; if (f) d.frames[cmap[c.id]] = { ...f, x: f.x + dx, y: f.y + dy };
-    }
-    for (const n of clip.nodes) {
-      const home = n.container ?? homes[n.id];
-      nmap[n.id] = freshId(d as Doc, 'n');
-      d.nodes.push({ ...structuredClone(n), id: nmap[n.id], x: n.x + dx, y: n.y + dy, container: home ? (cmap[home] ?? (exists(home) && !at ? home : null)) : null });
-    }
-    for (const e of clip.edges) if (nmap[e.from] && nmap[e.to]) d.edges.push({ ...e, id: freshId(d as Doc, 'e'), from: nmap[e.from], to: nmap[e.to] });
-    for (const l of clip.links) if (cmap[l.from] && cmap[l.to]) d.links.push({ ...l, id: freshId(d as Doc, 'l'), from: cmap[l.from], to: cmap[l.to] });
-  });
-  const nodes = Object.values(nmap);
-  select({ type: 'shape', ids: nodes.length ? nodes : [Object.values(cmap)[0]] });
-  return true;
+  const shapes = shapesIn(text);
+  return !!shapes?.length && pasteShapes(JSON.stringify({ [CLIP]: 2, kind: 'system', shapes }), at, repeat);
 }

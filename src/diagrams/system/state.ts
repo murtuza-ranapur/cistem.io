@@ -11,6 +11,8 @@ import type { SystemCanvas } from '../../kinds/system/convert';
  * work on components and connections, so they read the canvas as that, and write back through `edit`.
  */
 const canvasNow = () => editor().open.doc as SystemCanvas;
+/** The open system diagram as it is: a canvas of shapes. */
+export const canvas = canvasNow;
 export const sysDoc = (): Doc => sysOf(canvasNow());
 export const useSysDoc = (): Doc => sysOf(useEditor(s => s.open.doc) as SystemCanvas);
 /** Change the system diagram (an undo step, or part of the transaction in progress). */

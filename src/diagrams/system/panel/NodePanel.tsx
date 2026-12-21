@@ -1,10 +1,9 @@
 /** A component's panel: Capacity (its fields and live load numbers) and, for types with detail, its schema. */
 import { CONTAINER_KINDS, LOAD_FIELDS, kindLabel, ancestry, detailOf, isAsync, isSource, qty, totalRps, typeDef, type Doc, type Node } from '../../../domain/model';
 import { fmt, fmtMs } from '../../../lib/format';
-import { select } from '../../../store/editor';
 import { activate, peek, tabs, useTabs } from '../../../store/tabs';
 import { Icon } from '../../../ui/Icon';
-import { deleteNodes } from '../actions';
+import { removeShapes } from '../../freeform/actions';
 import { edit, resultsOf, selectedNodeIds, useSysDoc } from '../state';
 import { CheckField, NumberField, SelectField, TextField, setField } from './controls';
 import { usePanelUi, setPanelUi } from './ui';
@@ -28,7 +27,7 @@ export function NodePanel({ n }: { n: Node }) {
       <div className="head">
         <span className="k" style={{ color: `var(--c-${kind})` }}><KindIcon kind={kind} />{kindLabel(n)}</span>
         <strong>{n.name}</strong><span className="spacer" />
-        <button type="button" className="icon danger" data-action="delete-node" title="Delete (⌫)" aria-label="Delete" onClick={() => { deleteNodes([n.id]); select(null); }}>
+        <button type="button" className="icon danger" data-action="delete-node" title="Delete (⌫)" aria-label="Delete" onClick={() => removeShapes([n.id])}>
           <Icon name="ic-trash" />
         </button>
       </div>

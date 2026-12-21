@@ -29,6 +29,10 @@ function paste(world: CoreWorld, by: Point, after?: string) {
   world.apply(insert(made.shapes, after));
 }
 When('I paste it {int}, {int} away', function (this: CoreWorld, x: number, y: number) { paste(this, { x, y }); });
+When('I paste it before {string} in the order', function (this: CoreWorld, before: string) {
+  const made = copies(this.editor.current, this.clip, { newId: () => copyOf(this.clip[0].id), by: { x: 0, y: 0 }, definitions: this.catalogue.definitions });
+  this.apply(insert(made.shapes, undefined, before));
+});
 When('I paste it after {string} in the order', function (this: CoreWorld, after: string) { paste(this, { x: 0, y: 0 }, after); });
 
 Then('what is copied is {string}', function (this: CoreWorld, names: string) { assert.equal(this.clip.map(s => s.id).join(', '), names); });

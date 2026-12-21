@@ -206,8 +206,10 @@ export function restack(to: Layer) {
 }
 
 // ---------- removing, selecting ----------
-export function remove() {
-  const chosen = selectedShapes(); if (!chosen.length) return;
+export function remove() { removeShapes(selectedShapes()); }
+/** Delete these shapes (and what goes with them), as one step. */
+export function removeShapes(chosen: string[]) {
+  if (!chosen.length) return;
   // a connection (a call, a relation) cannot have a loose end: it goes with either of the shapes it joins
   const going = new Set(chosen), definitions = catalogueFor(doc()).definitions;
   const joined = doc().shapes.filter(s => isLine(s) && definitions[s.definition]?.connection && ((s.start && going.has(s.start.shape)) || (s.end && going.has(s.end.shape)))).map(s => s.id);

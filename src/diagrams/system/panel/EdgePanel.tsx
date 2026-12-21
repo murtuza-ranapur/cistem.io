@@ -4,10 +4,9 @@
  */
 import { detailOf, typeDef, edgeCalls, qty, type Edge } from '../../../domain/model';
 import { fmt, fmtCalls } from '../../../lib/format';
-import { select } from '../../../store/editor';
 import { useLoadView } from '../../../store/loadView';
 import { Icon } from '../../../ui/Icon';
-import { deleteEdge } from '../actions';
+import { removeShapes } from '../../freeform/actions';
 import { edit, findNode, resultsOf, useSysDoc } from '../state';
 import { NotesSection } from '../../../notes/ItemNotes';
 import { hasNotes } from '../../../domain/notes';
@@ -83,7 +82,7 @@ export function EdgePanel({ e }: { e: Edge }) {
     <>
       <div className="head">
         <span className="k">Connection</span><strong>{a.name} → {b.name}</strong><span className="spacer" />
-        <button type="button" className="icon danger" data-action="delete-edge" title="Delete" aria-label="Delete" onClick={() => { deleteEdge(e.id); select(null); }}>
+        <button type="button" className="icon danger" data-action="delete-edge" title="Delete" aria-label="Delete" onClick={() => removeShapes([e.id])}>
           <Icon name="ic-trash" />
         </button>
       </div>

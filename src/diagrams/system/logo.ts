@@ -5,10 +5,11 @@ import * as history from '../../store/history';
 import { NODE_H, typeDef } from '../../domain/model';
 import type { Point } from '../../store/viewport';
 import { addNode } from './actions';
-import { edit } from './state';
+import { apply } from '../freeform/actions';
+import { setLabel, setLogo as setLogoOf, setProperty } from '../../core/edits';
 
 export function setLogo(ids: string[], logo: string | null) {
-  edit(d => { for (const n of d.nodes) if (ids.includes(n.id)) { if (logo) n.logo = logo; else delete n.logo; } });
+  apply(...ids.map(id => setLogoOf(id, logo)));
 }
 
 /** Put `file` on these components. */
@@ -24,7 +25,7 @@ export async function appFromLogo(file: File, at: Point | null) {
   const name = nameFromFile(file.name);
   history.transaction(() => {
     const n = at ? addNode('service', at.x - typeDef('service').w / 2, at.y - NODE_H / 2) : addNode('service');
-    edit(d => { const x = d.nodes.find(m => m.id === n.id); if (x) { x.logo = logo; x.variant = 'Application'; if (name) x.name = name; } });
+    apply(setLogoOf(n.id, logo), setProperty(n.id, 'variant', 'Application'), ...(name ? [setLabel(n.id, name)] : []));
     return true;
   });
 }
