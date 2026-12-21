@@ -9,18 +9,21 @@ const kept = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o)
 /** Where a class that has not been placed yet is kept until Organise or the user places it. */
 const UNPLACED = 'unplaced';
 
+/** A class as its shape, at `at` (or, without a place, kept aside until Organise or the user places it). */
+export const classShape = (c: ClassBox, at: { x: number; y: number } | undefined, id = c.name): Shape => kept({
+  id, definition: 'class-box', location: at ? { x: at.x, y: at.y } : { x: 0, y: 0 }, size: { width: 0, height: 0 }, label: c.name, notes: c.notes,
+  properties: kept({ kind: c.kind, stereo: c.stereo, fields: c.fields, methods: c.methods, ...(at ? {} : { [UNPLACED]: true }) }),
+});
+/** A relation as its line, between the shapes of its two classes (`idOf` a class's name: its shape's id). */
+export const relationShape = (r: Relation, idOf: (name: string) => string = n => n): ConnectorShape => kept<ConnectorShape>({
+  id: r.id, definition: 'relation', location: { x: 0, y: 0 }, size: { width: 0, height: 0 }, start: { shape: idOf(r.from) }, end: { shape: idOf(r.to) }, bends: [],
+  label: r.label, startLabel: r.fromMult, endLabel: r.toMult, notes: r.notes, properties: { type: r.type },
+});
+/** The properties of a class shape that the class itself holds; any other it has (its corner radius) is the canvas's. */
+export const CLASS_OWN = ['kind', 'stereo', 'fields', 'methods', UNPLACED];
+
 export function toCanvas(doc: ClassDoc, id: string): ClassCanvas {
-  const shapes: Shape[] = doc.classes.map(c => {
-    const at = doc.pos[c.name];
-    return kept({
-      id: c.name, definition: 'class-box', location: at ? { x: at.x, y: at.y } : { x: 0, y: 0 }, size: { width: 0, height: 0 }, label: c.name, notes: c.notes,
-      properties: kept({ kind: c.kind, stereo: c.stereo, fields: c.fields, methods: c.methods, ...(at ? {} : { [UNPLACED]: true }) }),
-    });
-  });
-  for (const r of doc.relations) shapes.push(kept<ConnectorShape>({
-    id: r.id, definition: 'relation', location: { x: 0, y: 0 }, size: { width: 0, height: 0 }, start: { shape: r.from }, end: { shape: r.to }, bends: [],
-    label: r.label, startLabel: r.fromMult, endLabel: r.toMult, notes: r.notes, properties: { type: r.type },
-  }));
+  const shapes: Shape[] = [...doc.classes.map(c => classShape(c, doc.pos[c.name])), ...doc.relations.map(r => relationShape(r))];
   // relations run at right angles, as a class diagram is read
   return { id, formatVersion: FORMAT_VERSION, kind: classes.id, style: { route: 'elbow' }, shapes, ...(doc.notes && { notes: doc.notes }) };
 }
