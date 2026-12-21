@@ -2,7 +2,8 @@ import { Given, Then, When } from '@cucumber/cucumber';
 import { setStyle } from '../../src/core/edits';
 import { withClasses } from '../../src/kinds/class/merge';
 import assert from 'node:assert/strict';
-import { openEditor } from '../../src/core/editor';
+import { changeAll, openEditor } from '../../src/core/editor';
+import { lifelinePlace, moveTo, movesWith, putIn, rowPlace } from '../../src/kinds/sequence/steps';
 import { isLine, shapeById, type ConnectorShape, type Shape } from '../../src/core/model';
 import { brokenRules } from '../../src/core/rules';
 import { parseSeq, type SeqDoc } from '../../src/domain/seq';
@@ -88,3 +89,28 @@ Then('no two classes are in the same place', function (this: CoreWorld) {
   const places = boxes(this).map(s => `${s.location.x},${s.location.y}`);
   assert.equal(new Set(places).size, places.length, places.join(' | '));
 });
+
+// ---- a step goes where a row is ----
+const rowsOf = (w: CoreWorld) => seq.toDoc(w.editor.current).rows;
+const rowOf = (w: CoreWorld, id: string) => rowsOf(w).findIndex(r => r.id === id);
+function moveStep(w: CoreWorld, id: string, row: number) {
+  const canvas = w.editor.current;
+  w.editor = changeAll(w.editor, moveTo(canvas, id, rowPlace(canvas, row, movesWith(canvas, id))), w.catalogue);
+}
+When('I move the step {string} to before the step {string}', function (this: CoreWorld, text: string, before: string) { moveStep(this, step(this, text).id, rowOf(this, step(this, before).id)); });
+When('I move the step {string} to the end of the {string} block {string}', function (this: CoreWorld, text: string, kind: string, guard: string) { moveStep(this, step(this, text).id, rowOf(this, seq.endOf(blockCalled(this, kind, guard).id))); });
+When('I move the step {string} to the end of the first part of the {string} block {string}', function (this: CoreWorld, text: string, kind: string, guard: string) {
+  const block = blockCalled(this, kind, guard), branch = this.editor.current.shapes.find(s => s.definition === 'branch' && s.parent === block.id);
+  moveStep(this, step(this, text).id, rowOf(this, branch!.id));
+});
+When('I move the step {string} to the end of the sequence', function (this: CoreWorld, text: string) { moveStep(this, step(this, text).id, rowsOf(this).length); });
+When('I move the {string} block {string} to before the step {string}', function (this: CoreWorld, kind: string, guard: string, before: string) { moveStep(this, blockCalled(this, kind, guard).id, rowOf(this, step(this, before).id)); });
+When('I move the {string} block {string} to the end of the sequence', function (this: CoreWorld, kind: string, guard: string) { moveStep(this, blockCalled(this, kind, guard).id, rowsOf(this).length); });
+function addMessage(w: CoreWorld, label: string, row: number) {
+  const canvas = w.editor.current, to = rowPlace(canvas, row);
+  w.editor = changeAll(w.editor, [putIn([seq.stepShape({ t: 'msg', id: label, from: 'a', to: 'b', label, style: 'sync' }, to.parent)], to)], w.catalogue);
+}
+When('I add the message {string} as row {int}', function (this: CoreWorld, label: string, row: number) { addMessage(this, label, row); });
+When('I add the message {string} at the end of the {string} block {string}', function (this: CoreWorld, label: string, kind: string, guard: string) { addMessage(this, label, rowOf(this, seq.endOf(blockCalled(this, kind, guard).id))); });
+When('I move the lifeline {string} to be the first', function (this: CoreWorld, id: string) { const canvas = this.editor.current; this.editor = changeAll(this.editor, moveTo(canvas, id, lifelinePlace(canvas, 0, id)), this.catalogue); });
+Then('the lifelines in order are {string}', function (this: CoreWorld, list: string) { assert.equal(this.editor.current.shapes.filter(s => s.definition === 'participant').map(s => s.id).join(', '), list); });

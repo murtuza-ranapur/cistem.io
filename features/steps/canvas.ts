@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import assert from 'node:assert/strict';
-import { add, move, resize, remove, putInside, takeOut, group, ungroup, reorder } from '../../src/core/edits';
+import { add, move, resize, remove, putInside, takeOut, group, ungroup, reorder, place as putInOrder } from '../../src/core/edits';
 import { undo, redo, openEditor } from '../../src/core/editor';
 import { emptyCanvas, shapeById } from '../../src/core/model';
 import type { CoreWorld } from './world';
@@ -49,6 +49,8 @@ When('I ungroup {string}', function (this: CoreWorld, name: string) { this.apply
 When('I bring {string} to the front', function (this: CoreWorld, name: string) { this.apply(reorder(name, 'front')); });
 When('I send {string} to the back', function (this: CoreWorld, name: string) { this.apply(reorder(name, 'back')); });
 When('I bring {string} forward', function (this: CoreWorld, name: string) { this.apply(reorder(name, 'forward')); });
+When('I put {string} before {string} in the order', function (this: CoreWorld, name: string, before: string) { this.attempt(putInOrder(name, { before })); });
+When('I put {string} after {string} in the order', function (this: CoreWorld, name: string, after: string) { this.attempt(putInOrder(name, { after })); });
 When('I send {string} backward', function (this: CoreWorld, name: string) { this.apply(reorder(name, 'backward')); });
 
 When('I undo', function (this: CoreWorld) { this.editor = undo(this.editor); });

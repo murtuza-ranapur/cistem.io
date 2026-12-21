@@ -164,3 +164,59 @@ Feature: One shape made into another, said as edits
         """
         { "location": { "x": 20, "y": 40 } }
         """
+
+  Rule: A list of shapes made into another list
+
+    Background:
+      Given a "frame" called "Later" at 0, 400
+      And a "rectangle" called "Pack" at 20, 440
+      And a "rectangle" called "Bill" at 220, 440
+
+    Scenario: Nothing differs
+      When the shapes "Orders, Ship, Pack, Bill" are made into "Orders, Ship, Pack, Bill"
+      Then that is said as ""
+
+    Scenario: One shape moves up: only it is moved
+      When the shapes "Orders, Ship, Pack, Bill" are made into "Bill, Orders, Ship, Pack"
+      Then that is said as "place"
+      And the shapes are in the order "Events, Zone, Bill, Orders, Ship, flow, Later, Pack"
+
+    Scenario: The first shape goes last: only it is moved
+      When the shapes "Orders, Ship, Pack, Bill" are made into "Ship, Pack, Bill, Orders"
+      Then that is said as "place"
+      And the shapes are in the order "Events, Zone, Ship, flow, Later, Pack, Bill, Orders"
+
+    Scenario: A shape that is no longer in the list is deleted
+      When the shapes "Orders, Ship, Pack, Bill" are made into "Orders, Ship, Bill"
+      Then that is said as "delete"
+      And there is no shape called "Pack"
+
+    Scenario: A new shape goes where the list has it
+      When the shapes "Orders, Ship, Pack, Bill" are made into "Orders, Ship, Pack, a rectangle called Wrap, Bill"
+      Then that is said as "insert"
+      And the shapes are in the order "Events, Zone, Orders, Ship, flow, Later, Pack, Wrap, Bill"
+
+    Scenario: A shape goes inside a new one that the list has before it
+      When the shapes "Pack, Bill" are made into "a frame called Box, Pack inside Box, Bill inside Box"
+      Then that is said as "insert, setParent, setParent"
+      And the shapes are in the order "Events, Zone, Orders, Ship, flow, Later, Box, Pack, Bill"
+      And "Pack" is inside "Box"
+
+    Scenario: A shape that holds others moves with them
+      Given I put "Pack" inside "Later"
+      And I put "Bill" inside "Later"
+      When the shapes "Orders, Ship, Later, Pack, Bill" are made into "Later, Pack, Bill, Orders, Ship"
+      Then that is said as "place"
+      And the shapes are in the order "Events, Zone, Later, Pack, Bill, Orders, Ship, flow"
+
+    Scenario: A shape comes out of the one it was in, which goes
+      Given I put "Pack" inside "Later"
+      And I put "Bill" inside "Later"
+      When the shapes "Later, Pack, Bill" are made into "Pack inside nothing, Bill inside nothing"
+      Then that is said as "setParent, setParent, delete"
+      And "Pack" is inside nothing
+
+    Scenario: All of it is one step to undo
+      When the shapes "Orders, Ship, Pack, Bill" are made into "Bill, a rectangle called Wrap, Orders"
+      And I undo
+      Then the shapes are in the order "Events, Zone, Orders, Ship, flow, Later, Pack, Bill"

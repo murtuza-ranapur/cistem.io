@@ -13,29 +13,40 @@ const nowhere = { location: { x: 0, y: 0 }, size: { width: 0, height: 0 } };
 /** The id of the row that ends a block. A canvas has no such row: the block ends where its contents do. */
 export const endOf = (blockId: string) => `${blockId}.end`;
 
-export function toCanvas(doc: SeqDoc, id: string): SequenceCanvas {
-  const shapes: Shape[] = doc.participants.map(p => tidy(kept({
-    id: p.id, definition: 'participant', location: { x: 0, y: 0 }, size: { width: p.width ?? 0, height: 0 }, label: p.name, notes: p.notes, logo: p.logo,
-    properties: kept({ type: p.type, ref: p.ref }), style: kept({ fillColor: p.color, lineDash: p.border }),
-  })));
+/** A lifeline as its shape. */
+export const participantShape = (p: Participant): Shape => tidy(kept({
+  id: p.id, definition: 'participant', location: { x: 0, y: 0 }, size: { width: p.width ?? 0, height: 0 }, label: p.name, notes: p.notes, logo: p.logo,
+  properties: kept({ type: p.type, ref: p.ref }), style: kept({ fillColor: p.color, lineDash: p.border }),
+}));
+
+/** One row as its shape, inside `parent`. The row that ends a block has no shape. */
+export function stepShape(r: Exclude<Row, { t: 'close' }>, parent?: string): Shape {
+  if (r.t === 'msg') return tidy(kept<ConnectorShape>({
+    id: r.id, definition: 'message', ...nowhere, start: { shape: r.from }, end: { shape: r.to }, bends: [], label: r.label || undefined, parent,
+    properties: { kind: r.style }, style: kept({ lineColor: r.color, bold: r.bold }),
+  }));
+  if (r.t === 'note') return tidy(kept({ id: r.id, definition: 'row-note', ...nowhere, parent, properties: kept({ text: r.text, over: r.over, pos: r.pos }) }));
+  if (r.t === 'open') return tidy(kept({ id: r.id, definition: 'block', ...nowhere, parent, properties: { kind: r.kind, guard: r.guard }, style: kept({ lineColor: r.color }) }));
+  return kept({ id: r.id, definition: 'branch', ...nowhere, parent, properties: { guard: r.guard } });
+}
+
+/** Rows as their shapes, in order. Rows outside every block of theirs are inside `parent` (a block, or a branch of one). */
+export function stepShapes(rows: Row[], parent?: string): Shape[] {
+  const shapes: Shape[] = [];
   /** What a row is inside, innermost last: a block, and after an else, the branch within it. */
   const open: { block: string; branch?: string }[] = [];
-  const parent = () => { const o = open.at(-1); return o && (o.branch ?? o.block); };
-  for (const r of doc.rows) {
-    if (r.t === 'msg') shapes.push(tidy(kept<ConnectorShape>({
-      id: r.id, definition: 'message', ...nowhere, start: { shape: r.from }, end: { shape: r.to }, bends: [], label: r.label || undefined, parent: parent(),
-      properties: { kind: r.style }, style: kept({ lineColor: r.color, bold: r.bold }),
-    })));
-    else if (r.t === 'note') shapes.push(tidy(kept({ id: r.id, definition: 'row-note', ...nowhere, parent: parent(), properties: kept({ text: r.text, over: r.over, pos: r.pos }) })));
-    else if (r.t === 'open') {
-      shapes.push(tidy(kept({ id: r.id, definition: 'block', ...nowhere, parent: parent(), properties: { kind: r.kind, guard: r.guard }, style: kept({ lineColor: r.color }) })));
-      open.push({ block: r.id });
-    } else if (r.t === 'else') {
-      const o = open.at(-1); if (!o) continue;
-      shapes.push({ id: r.id, definition: 'branch', ...nowhere, parent: o.block, properties: { guard: r.guard } });
-      o.branch = r.id;
-    } else open.pop();
+  const inside = () => { const o = open.at(-1); return o ? o.branch ?? o.block : parent; };
+  for (const r of rows) {
+    if (r.t === 'close') { open.pop(); continue; }
+    if (r.t === 'else') { const o = open.at(-1); if (!o) continue; shapes.push(stepShape(r, o.block)); o.branch = r.id; continue; }
+    shapes.push(stepShape(r, inside()));
+    if (r.t === 'open') open.push({ block: r.id });
   }
+  return shapes;
+}
+
+export function toCanvas(doc: SeqDoc, id: string): SequenceCanvas {
+  const shapes = [...doc.participants.map(participantShape), ...stepShapes(doc.rows)];
   return { id, formatVersion: FORMAT_VERSION, kind: sequence.id, shapes, ...(doc.notes && { notes: doc.notes }), ...(doc.uses && { uses: doc.uses }) };
 }
 

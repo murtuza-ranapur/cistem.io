@@ -57,6 +57,77 @@ Feature: Sequence and class canvases
       When I try to add a "diamond" called "Paid?" at 0, 0
       Then the edit is refused because "\"diamond\" is not a kind of shape"
 
+  Rule: A step goes where a row is, said as edits
+
+    Background:
+      Given this sequence as a canvas:
+        """
+        participant a, b
+
+        a -> b: one
+        alt first
+          a -> b: two
+        else
+          a -> b: three
+        end
+        a -> b: four
+        """
+
+    Scenario: Before a step in a block, it is inside that block
+      When I move the step "one" to before the step "two"
+      Then the steps in order are "one, two, three, four"
+      And "one" is inside the "alt" block "first"
+      And the canvas breaks no rule of its kind
+
+    Scenario: After an else, it is inside that branch
+      When I move the step "four" to before the step "three"
+      Then the steps in order are "one, two, four, three"
+      And "four" is inside a branch of the "alt" block "first"
+
+    Scenario: Before an else, it ends what came before the else
+      When I move the step "one" to the end of the first part of the "alt" block "first"
+      Then the steps in order are "two, one, three, four"
+      And "one" is inside the "alt" block "first"
+
+    Scenario: At the end of a block, it is the last step of its last branch
+      When I move the step "one" to the end of the "alt" block "first"
+      Then the steps in order are "two, three, one, four"
+      And "one" is inside a branch of the "alt" block "first"
+
+    Scenario: Out of a block, to the end of the sequence
+      When I move the step "two" to the end of the sequence
+      Then the steps in order are "one, three, four, two"
+      And "two" is inside no block
+      And the canvas breaks no rule of its kind
+
+    Scenario: A block moves with everything in it
+      When I move the "alt" block "first" to before the step "one"
+      Then the steps in order are "two, three, one, four"
+      And "three" is inside a branch of the "alt" block "first"
+      And the canvas breaks no rule of its kind
+
+    Scenario: A block moved to the end of the sequence
+      When I move the "alt" block "first" to the end of the sequence
+      Then the steps in order are "one, four, two, three"
+      And the canvas breaks no rule of its kind
+
+    Scenario: A move is one step to undo
+      When I move the step "one" to before the step "two"
+      And I undo
+      Then the steps in order are "one, two, three, four"
+      And "one" is inside no block
+
+    Scenario: A new step goes where a row is
+      When I add the message "zero" as row 0
+      And I add the message "last" at the end of the "alt" block "first"
+      Then the steps in order are "zero, one, two, three, last, four"
+      And "last" is inside a branch of the "alt" block "first"
+      And the canvas breaks no rule of its kind
+
+    Scenario: A lifeline goes where another stands
+      When I move the lifeline "b" to be the first
+      Then the lifelines in order are "b, a"
+
   Rule: A class is a shape named by its name, and a relation a line with a label at each end
 
     Background:

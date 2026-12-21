@@ -43,6 +43,8 @@ export const takeOut = (shapeId: string): Edit => ({ command: 'setParent', shape
 export const group = (shapeIds: string[], groupId: string): Edit => ({ command: 'group', values: { shapeIds, groupId } });
 export const ungroup = (groupId: string): Edit => ({ command: 'ungroup', values: { groupId } });
 export const reorder = (shapeId: string, to: Layer): Edit => ({ command: 'reorder', shapeId, values: { to } });
+/** Put a shape, with what is inside it, somewhere else in the order: just before a shape, or after a shape and what is inside it. */
+export const place = (shapeId: string, where: { before: string } | { after: string }): Edit => ({ command: 'place', shapeId, values: { ...where } });
 export const connect = (shapeId: string, definition: string, start: LineEndValue | undefined, end: LineEndValue | undefined, more: { bends?: Point[]; label?: string } = {}): Edit => ({ command: 'connect', shapeId, values: { definition, start, end, ...more } });
 export const attach = (shapeId: string, which: LineEnd, to: Connection): Edit => ({ command: 'setEnd', shapeId, values: { which, to } });
 export const free = (shapeId: string, which: LineEnd, at: Point): Edit => ({ command: 'setEnd', shapeId, values: { which, to: at } });

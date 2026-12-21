@@ -5,9 +5,15 @@ import { getSurface } from '../../store/viewport';
 import { hint } from '../../store/ui';
 import { geometry } from './geometry';
 import { useSeqUi } from './state';
-import { relabel, startLabel } from '../freeform/actions';
+import { attach, insert, putInside, remove, setLabel, setProperty, type Edit } from '../../core/edits';
+import { isLine, shapeById } from '../../core/model';
+import { participantShape, stepShape } from '../../kinds/sequence/convert';
+import { lifelinePlace, moveTo, movesWith, putIn, rowPlace } from '../../kinds/sequence/steps';
+import { removeNotes } from '../../notes/actions';
+import * as history from '../../store/history';
+import { apply, relabel, startLabel } from '../freeform/actions';
 import { nodeOf, openLinkedSystem } from './linked';
-import { seqDoc, changeSeq } from './lens';
+import { canvas, editParts, makeSequence, seqDoc } from './lens';
 import { primaryOf, selectedParts, selectedRows } from './selection';
 
 const seq = () => seqDoc();
@@ -32,19 +38,17 @@ export function addParticipant(name?: string, index?: number): Participant {
   const ps = seq().participants;
   const nm = name ?? `Participant ${ps.length + 1}`;
   const p: Participant = { id: slugId(nm, ps.map(x => x.id)), name: nm };
-  const after = selectedParts()[0], at = index ?? (after ? ps.findIndex(x => x.id === after) + 1 : ps.length);
-  changeSeq(d => { d.participants.splice(index !== undefined ? Math.min(index, d.participants.length) : at || d.participants.length, 0, p); });
+  const after = selectedParts()[0], at = index !== undefined ? Math.min(index, ps.length) : after ? ps.findIndex(x => x.id === after) + 1 : ps.length;
+  apply(putIn([participantShape(p)], lifelinePlace(canvas(), at)));
   selectOne('shape', p.id);
   requestAnimationFrame(() => { revealX(geometry(seq()).colX[p.id]); startLabel(p.id); });
   return p;
 }
 /** Move lifeline `pid` to index `to`. */
 export function moveParticipant(pid: string, to: number) {
-  changeSeq(d => {
-    const i = d.participants.findIndex(p => p.id === pid);
-    if (i < 0 || to === i || to < 0 || to >= d.participants.length) return;
-    const [p] = d.participants.splice(i, 1); d.participants.splice(to, 0, p);
-  });
+  const ps = seq().participants, i = ps.findIndex(p => p.id === pid);
+  if (i < 0 || to === i || to < 0 || to >= ps.length) return;
+  apply(...moveTo(canvas(), pid, lifelinePlace(canvas(), to, pid)));
 }
 /** Change a lifeline's id (the name code uses), carrying its messages and notes with it. */
 export function renameId(old: string, id: string, name?: string): boolean {
@@ -54,47 +58,54 @@ export function renameId(old: string, id: string, name?: string): boolean {
     hint(ps.some(x => x.id === id) ? `"${id}" is taken` : 'Ids are letters, digits, - _ . (no spaces)', 2000);
     return false;
   }
-  changeSeq(d => {
-    const p = d.participants.find(x => x.id === old); if (!p) return;
-    p.id = id; if (name) p.name = name;
-    for (const r of d.rows) {
-      if (r.t === 'msg') { if (r.from === old) r.from = id; if (r.to === old) r.to = id; }
-      else if (r.t === 'note') r.over = r.over.map(o => (o === old ? id : o));
-    }
-  });
+  const now = canvas(), shape = shapeById(now, old);
+  if (!shape) return true;
+  if (id === old) return apply(setLabel(old, name!));
+  // a shape's id is not something an edit changes: the lifeline is put on the canvas again under its new id, where
+  // it stood; everything that named the old one (a message's ends, a note over it) is pointed at the new; the old goes
+  const edits: Edit[] = [insert([{ ...shape, id, ...(name && { label: name }) }], undefined, old)];
+  for (const s of now.shapes) {
+    if (isLine(s)) { for (const which of ['start', 'end'] as const) { const end = s[which]; if (end?.shape === old) edits.push(attach(s.id, which, { ...end, shape: id })); } }
+    else if (s.definition === 'row-note' && Array.isArray(s.properties?.over) && (s.properties.over as string[]).includes(old)) edits.push(setProperty(s.id, 'over', (s.properties.over as string[]).map(o => (o === old ? id : o))));
+  }
+  if (!apply(...edits, remove(old))) return false;
   selectOne('shape', id);
   return true;
 }
 /** Link every unlinked lifeline to the component with its name (or id). */
 export function linkByName() {
   const sys = openLinkedSystem(); if (!sys) return;
-  changeSeq(d => {
-    for (const p of d.participants) {
-      if (nodeOf(p, sys)) continue;
-      const n = sys.doc.nodes.find(x => x.name.toLowerCase() === p.name.toLowerCase() || x.name.toLowerCase() === p.id.toLowerCase());
-      if (n) { p.ref = n.id; p.type = n.kind; }
-    }
-  });
+  editParts(seq().participants.flatMap(p => {
+    if (nodeOf(p, sys)) return [];
+    const n = sys.doc.nodes.find(x => x.name.toLowerCase() === p.name.toLowerCase() || x.name.toLowerCase() === p.id.toLowerCase());
+    return n ? [[p.id, (q: Participant) => { q.ref = n.id; q.type = n.kind; }] as const] : [];
+  }));
 }
 
 // ---------- rows ----------
 
+/** Put a new step on the canvas so that it is row `at`. */
+type Step = Exclude<Row, { t: 'close' }>;
+function addStep(row: Step, at: number): boolean {
+  const to = rowPlace(canvas(), at);
+  return apply(putIn([stepShape(row, to.parent)], to));
+}
 /** Insert a message at row index `at`, select it and start typing its label. */
 export function insertMessage(from: string, to: string, at: number, style: MsgStyle) {
-  const r: Row = { t: 'msg', id: rowId(), from, to, label: '', style: from === to ? 'sync' : style };
-  changeSeq(d => { d.rows.splice(at, 0, r); });
+  const r: Step = { t: 'msg', id: rowId(), from, to, label: '', style: from === to ? 'sync' : style };
+  addStep(r, at);
   selectOne('shape', r.id);
   requestAnimationFrame(() => startLabel(r.id));
 }
-/** Move `span` rows starting at `id` so they land before what is now at index `to`. Blocks stay well-formed. */
+/**
+ * Move the step `id` (the `span` rows from it: a block is its whole body) so it lands before what is now at row
+ * `to`. It goes inside the block or branch that row is in; what is inside it comes along.
+ */
 export function moveRows(id: string, span: number, to: number) {
-  const rows = seq().rows, from = rows.findIndex(r => r.id === id); if (from < 0) return;
-  const next = rows.slice(), chunk = next.splice(from, span);
-  const at = to > from ? to - span : to;
-  if (at === from) return;
-  next.splice(Math.max(0, Math.min(at, next.length)), 0, ...chunk);
-  if (!balanced(next)) { hint("Can't move it there: it would break up a block", 1800); return; }
-  changeSeq(d => { d.rows = next as typeof d.rows; });
+  const rows = seq().rows, from = rows.findIndex(r => r.id === id);
+  if (from < 0 || span < 1 || (to >= from && to <= from + span)) return;
+  const now = canvas();
+  apply(...moveTo(now, id, rowPlace(now, to, movesWith(now, id))));
 }
 /** The selected rows as a range of indexes (a selected block header takes its whole block). */
 function selectedRange(): [number, number] | null {
@@ -114,7 +125,7 @@ export function wrapInBlock(kind: BlockKind) {
   const next = seq().rows.slice();
   if (range) { next.splice(range[1] + 1, 0, close); next.splice(range[0], 0, open); } else next.push(open, close);
   if (!balanced(next)) { hint('Select whole messages or blocks to wrap — a block can\'t start inside another and end outside it', 2600); return; }
-  changeSeq(d => { d.rows = next as typeof d.rows; });
+  if (!makeSequence({ participants: seq().participants, rows: next })) return;
   selectOne('shape', open.id);
   requestAnimationFrame(() => startLabel(open.id));
 }
@@ -131,32 +142,37 @@ export function addNote() {
     at = r.t === 'open' ? blockEnd(rows, i) + 1 : i + 1;
     if (r.t === 'msg') over = r.from === r.to ? [r.from] : [r.from, r.to];
   }
-  const n: Row = { t: 'note', id: rowId(), over, text: '' };
-  changeSeq(dd => { dd.rows.splice(at, 0, n); });
+  const n: Step = { t: 'note', id: rowId(), over, text: '' };
+  addStep(n, at);
   selectOne('shape', n.id);
   requestAnimationFrame(() => startLabel(n.id));
 }
 /** The reply to a call, right after it. */
 export function addReply(callId: string) {
   const rows = seq().rows, i = rows.findIndex(x => x.id === callId), r = rows[i]; if (r?.t !== 'msg') return;
-  const rep: Row = { t: 'msg', id: rowId(), from: r.to, to: r.from, label: '', style: 'reply' };
-  changeSeq(d => { d.rows.splice(i + 1, 0, rep); });
+  const rep: Step = { t: 'msg', id: rowId(), from: r.to, to: r.from, label: '', style: 'reply' };
+  addStep(rep, i + 1);
   selectOne('shape', rep.id);
   requestAnimationFrame(() => startLabel(rep.id));
 }
-/** Rows from `rows` without block `openIndex`'s markers (its open, close and own branches); the body stays. */
-function unwrapped(rows: Row[], openIndex: number): Row[] {
-  const e = blockEnd(rows, openIndex), depth = depthOf(rows, openIndex) + 1;
-  return rows.filter((x, k) => k !== openIndex && k !== e && !(k > openIndex && k < e && x.t === 'else' && depthOf(rows, k) === depth));
-}
+/** Take a block away and keep what was in it: its branches go, and its steps stay where the block was. */
 export function unwrap(openId: string) {
-  changeSeq(d => { const i = d.rows.findIndex(x => x.id === openId); if (i >= 0) d.rows = unwrapped(d.rows as Row[], i) as typeof d.rows; });
+  const branches = canvas().shapes.filter(x => x.definition === 'branch' && x.parent === openId);
+  apply(...branches.map(b => remove(b.id)), remove(openId));
   select(null);
 }
+/** A new branch (an "else"), at the end of its block. */
 export function addBranch(openId: string) {
-  changeSeq(d => { const i = d.rows.findIndex(x => x.id === openId); if (i >= 0) d.rows.splice(blockEnd(d.rows as Row[], i), 0, { t: 'else', id: rowId(), guard: '' }); });
+  apply(insert([stepShape({ t: 'else', id: rowId(), guard: '' }, openId)], openId));
 }
-export const removeRow = (id: string) => changeSeq(d => { d.rows = d.rows.filter(x => x.id !== id); });
+/** Take one step away. What followed a branch joins what came before it: the branch before, or the block itself. */
+export function removeRow(id: string) {
+  const now = canvas(), shape = shapeById(now, id);
+  if (!shape) return;
+  if (shape.definition !== 'branch' || shape.parent === undefined) { apply(remove(id)); return; }
+  const before = now.shapes.slice(0, now.shapes.indexOf(shape)).reverse().find(x => x.definition === 'branch' && x.parent === shape.parent);
+  apply(...now.shapes.filter(x => x.parent === id).map(x => putInside(x.id, before?.id ?? shape.parent!)), remove(id));
+}
 
 // ---------- commands (Delete, ⌘D, ⌘A) ----------
 
@@ -171,7 +187,7 @@ export function seqTool(name: string) {
   if (name !== 'sync' && name !== 'async' && name !== 'reply') return;
   useSeqUi.setState({ tool: name });
   const id = selectedRows()[0], r = id ? seq().rows.find(x => x.id === id) : undefined;
-  if (r?.t === 'msg' && r.style !== name) changeSeq(d => { const m = d.rows.find(x => x.id === id); if (m?.t === 'msg') m.style = name; });
+  if (r?.t === 'msg' && r.style !== name) apply(setProperty(r.id, 'kind', name));
   else hint(`Drag from one lifeline to another to draw a${name === 'async' ? 'n async message' : name === 'reply' ? ' reply' : ' call'}`, 2000);
 }
 
@@ -190,13 +206,9 @@ export function pinSticky(note: { id: string; x: number; y: number; w: number; t
   // after the last row that starts above the sticky; rows inside a block keep it inside
   let at = 0;
   for (const r of g.rows) if (r.y + r.h / 2 <= note.y) at = r.i + 1;
-  const n: Row = { t: 'note', id: rowId(), over: [col.id], text: plainText(note.text) };
-  changeSeq(dd => {
-    dd.rows.splice(Math.min(at, dd.rows.length), 0, n);
-    const doc = dd as { notes?: { id: string }[] };
-    doc.notes = doc.notes?.filter(x => x.id !== note.id);
-    if (!doc.notes?.length) delete doc.notes;
-  });
+  const n: Step = { t: 'note', id: rowId(), over: [col.id], text: plainText(note.text) };
+  // the note joins the order and the sticky goes: one step to undo
+  if (!history.transaction(() => { const ok = addStep(n, at); if (ok) removeNotes([note.id]); return ok; })) return null;
   selectOne('shape', n.id);
   return n.id;
 }
