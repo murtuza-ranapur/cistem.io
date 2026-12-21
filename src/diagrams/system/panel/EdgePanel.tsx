@@ -7,7 +7,7 @@ import { fmt, fmtCalls } from '../../../lib/format';
 import { useLoadView } from '../../../store/loadView';
 import { Icon } from '../../../ui/Icon';
 import { removeShapes } from '../../freeform/actions';
-import { edit, findNode, resultsOf, useSysDoc } from '../state';
+import { editPart, findNode, resultsOf, useSysDoc } from '../state';
 import { NotesSection } from '../../../notes/ItemNotes';
 import { hasNotes } from '../../../domain/notes';
 import { CheckField, NumberField, TextAreaField } from './controls';
@@ -63,7 +63,7 @@ export function EdgePanel({ e }: { e: Edge }) {
   if (!a || !b) return null;
   const eps = detailOf(b) === 'endpoints' ? b.endpoints ?? [] : [];
   const behaviour = typeDef(a.kind).behaviour;
-  const set = (f: (x: Edge) => void) => edit(d => { const x = d.edges.find(y => y.id === e.id); if (x) f(x); });
+  const set = (f: (x: Edge) => void) => editPart(e.id, f);
   const styled = !!(e.line || e.color || e.width || e.arrows);
   // crossing an environment draws dashed unless a pattern is picked
   const lineDefault = resultsOf(doc).crossings?.[e.id] ? 'dashed' : 'solid';

@@ -345,16 +345,23 @@ next step.
 
 ### A system diagram is a canvas; its screen and the server's engine read it as components
 
-What is stored for a system diagram is a canvas of the system kind. Two things still work on the model of before
-(components, connections, environments, with positions beside them), and each reads the canvas as that:
+What is stored for a system diagram is a canvas of the system kind, and in the app it is the only thing that is
+edited: every tool says its change to the core as edits on shapes.
 
-- **The system screen** (`src/diagrams/system`). `state.ts` is the only place that reaches the document:
-  `sysDoc()` and `useSysDoc()` give the system the canvas holds (`src/kinds/system/merge.ts`), and `edit(recipe)`
-  writes back into the canvas. After an edit the screen is handed the very object the edit produced, so whatever
-  did not change is the same object as before and load is not worked out again while something is only dragged.
-- **The server.** A stored canvas is read as the model every system tool works on (`read`), and what a tool leaves
-  is stored as a canvas again (`storeSystem`), both by the app's own converters (`src/server/index.ts`). So no tool
-  changed, and `get_diagram` still answers in components and connections.
+- **Adding** is `insert` of one shape (`componentShape`, `environmentShape`, `linkShape` in
+  `src/kinds/system/convert.ts`); deleting is the screen's Delete.
+- **Changing a part** is `editPart(id, recipe)` in `src/diagrams/system/state.ts`. The recipe is handed the part
+  as the system reads it (a component with its type's fields, a connection, an environment, a link) and changes
+  it; what it changed is said as edits on the part's shape (`editsBetween`, `src/core/diff.ts`). What the canvas
+  alone knows about the shape (its group, a plain frame it is in, its other styles) is not touched. The panel's
+  fields, colours and tables all go this way; `editParts` changes several parts in one step (renaming a table
+  moves the foreign keys in every database that points at it).
+- **What reads the canvas as components and connections** (`sysOf`, `sysDoc()`): the load engine, the layout, and
+  for now the panel and the drawing. A part that did not change is the same object as before, so load is not
+  worked out again while something is only dragged. Nothing is written back through it.
+- **The server** still changes a system as components and connections: a stored canvas is read as that (`read`),
+  and what a tool leaves is merged back into the canvas (`storeSystem`, `withSystem`), by the app's own converters
+  (`src/server/index.ts`). So no MCP tool changed, and `get_diagram` still answers in components and connections.
 
 `toFile(doc)` still writes a file of before canvases: it is what the engine's fixtures are written in, and the app
 and the server both still open it. `sysToFile(canvas)` is what the app saves.
@@ -419,7 +426,6 @@ them: one selection (`{ type: 'shape' }`), the screen's move (into and out of en
 its resize handles, its selection box, its Delete. `src/diagrams/system/state.ts` says what a selected shape is to
 the system (`partOf`: a component, a connection, an environment), which is how the system's panel is chosen.
 
-The screen, the load engine and the layout still read the canvas as components and connections
+The drawing, the load engine and the layout read the canvas as components and connections
 (`src/kinds/system/merge.ts`): `sysOf(canvas)` gives that, with a part that did not change being the same object
-as before; `edit(recipe)` writes back, changing only what the system holds, so a shape keeps what only the canvas
-knows about it (its group, the plain frame it is in, its place in the drawing order).
+as before.

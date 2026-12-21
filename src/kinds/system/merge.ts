@@ -1,7 +1,10 @@
 /**
- * A system canvas read as the model the system screen, the load engine and the layout work on (components,
- * connections, environments, links), and that model written back into the canvas it came from. Everything on the
- * canvas that is not part of the system (text, a plain frame) is left as it was.
+ * A system canvas read as components, connections, environments and links (`sysOf`): what the load engine, the
+ * layout and the screen's drawing read. The app does not write through it: its tools say edits to the core.
+ *
+ * `withSystem` is the other way, and only the server uses it: its MCP tools still change a system as components
+ * and connections, and what they leave is merged back into the canvas it came from. Everything on the canvas
+ * that is not part of the system (text, a plain frame) is left as it was.
  */
 import { isLine, type ConnectorShape, type Shape } from '../../core/model';
 import { adapterFor } from '../../core/kind';
@@ -19,12 +22,6 @@ export function sysOf(canvas: SystemCanvas): Doc {
   if (!doc) views.set(canvas, doc = toDoc(canvas));
   return doc;
 }
-/**
- * Say that `canvas` was made from `doc`. The screen then sees that very object, so what did not change in an edit
- * is the same object as before the edit, and what is worked out from it (load, boxes) is not worked out again.
- */
-export const remember = (canvas: SystemCanvas, doc: Doc) => { views.set(canvas, doc); };
-
 /** The style fields the system itself reads and writes; any other a shape has (set from the style bar) is kept as it is. */
 const OWN_STYLE = new Set(['fillColor', 'fillMode', 'lineDash', 'lineColor', 'lineWidth', 'startMarker', 'endMarker']);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

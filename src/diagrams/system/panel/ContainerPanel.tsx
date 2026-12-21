@@ -1,20 +1,24 @@
 /** An environment's panel: name, kind, nesting, look, and links to other environments (with their latency). */
-import { CONTAINER_COLORS, CONTAINER_KINDS, CROSSING_DEFAULT_MS, LINK_TYPES, ancestry, type Container, type ContainerKind } from '../../../domain/model';
+import { CONTAINER_COLORS, CONTAINER_KINDS, CROSSING_DEFAULT_MS, LINK_TYPES, ancestry, type Container, type ContainerKind, type Link } from '../../../domain/model';
 import { capitalise } from '../../../lib/format';
 import { Icon } from '../../../ui/Icon';
 import { removeShapes } from '../../freeform/actions';
-import { edit, freshId, sysDoc, useSysDoc } from '../state';
+import { editPart, freshId, sysDoc, useSysDoc } from '../state';
+import { apply } from '../../freeform/actions';
+import { insert, remove } from '../../../core/edits';
+import { linkShape } from '../../../kinds/system/convert';
 import { AddButton, NumberField, RemoveButton, SelectField, TextField } from './controls';
-import { editItem, setPath } from './paths';
+import { editItem } from './paths';
 import { NotesSection } from '../../../notes/ItemNotes';
 import { KindIcon, containerOptions } from './NodePanel';
 
-/** Fields of a link live on the document, not on the environment. */
+/** A link is a line of its own between two environments: its fields are set on it ("links.<n>.<field>"), not on the environment. */
 function setLink(path: string, v: unknown) {
-  edit(d => {
-    setPath(d, path, v);
+  const [, n, field] = path.split('.'), link = sysDoc().links[+n]; if (!link) return;
+  editPart(link.id, (l: Link) => {
+    (l as unknown as Record<string, unknown>)[field] = v;
     // picking a link type sets its typical latency
-    if (path.endsWith('.type') && typeof v === 'string' && v in LINK_TYPES) d.links[+path.split('.')[1]].latencyMs = LINK_TYPES[v];
+    if (field === 'type' && typeof v === 'string' && v in LINK_TYPES) l.latencyMs = LINK_TYPES[v];
   });
 }
 const STYLE_DEFAULTS: Record<string, string> = { color: '', fill: 'tint', border: 'dashed' };
@@ -34,7 +38,7 @@ export function ContainerPanel({ c }: { c: Container }) {
     const d = sysDoc(), other = d.containers.find(x => x.id !== c.id && !ancestry(d, x.id).includes(c.id));
     if (!other) return;
     const id = freshId(d, 'l');
-    edit(dd => { dd.links.push({ id, from: c.id, to: other.id, type: 'privatelink', latencyMs: LINK_TYPES.privatelink }); });
+    apply(insert([linkShape({ id, from: c.id, to: other.id, type: 'privatelink', latencyMs: LINK_TYPES.privatelink })]));
   };
   return (
     <>
@@ -71,7 +75,7 @@ export function ContainerPanel({ c }: { c: Container }) {
                 <div className="row topic">
                   <SelectField path={`links.${i}.${end}`} label="To" value={other} options={opts.map(o => o.value)} labelOf={v => opts.find(o => o.value === v)?.label ?? v} onSave={setLink} />
                   <SelectField path={`links.${i}.type`} label="type" value={l.type} options={types} onSave={setLink} />
-                  <RemoveButton action={`rm-link:${i}`} onClick={() => edit(d => { d.links.splice(i, 1); })} />
+                  <RemoveButton action={`rm-link:${i}`} onClick={() => apply(remove(l.id))} />
                 </div>
                 <div className="row one">
                   <NumberField path={`links.${i}.latencyMs`} label="Added latency (ms)" value={l.latencyMs} min={0} onSave={setLink} />
