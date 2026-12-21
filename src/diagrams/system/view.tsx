@@ -14,7 +14,11 @@ import { editor } from '../../store/editor';
 import { ofTheSystem } from '../../kinds/system/merge';
 import { kindViews, type KindHit, type KindView } from '../freeform/kindView';
 import { toggleDetail } from './actions';
-import { edit, partOf, sysDoc } from './state';
+import { partOf, sysDoc } from './state';
+import { apply } from '../freeform/actions';
+import { findShape } from '../freeform/model';
+import type { FreeDoc } from '../../domain/freeform';
+import { resize } from '../../core/edits';
 import { DEFS, SysEmpty, SysLayer } from './Canvas';
 
 const data = (t: Element, attr: string) => t.closest<SVGElement>(`[data-${attr}]`)?.getAttribute(`data-${attr}`) ?? null;
@@ -50,7 +54,9 @@ export const systemView: KindView = {
     // a card's resize handle: back to the width its type gives it
     const one = editor().selection?.type === 'shape' && editor().selection!.ids.length === 1 ? editor().selection!.ids[0] : null;
     if (t.closest('[data-resize]') && one && partOf(sysDoc(), one) === 'node') {
-      edit(d => { const n = d.nodes.find(x => x.id === one); if (n) delete n.width; });
+      // a width of nothing is the width its type gives it
+      const shape = findShape(editor().open.doc as FreeDoc, one);
+      if (shape) apply(resize(one, 0, shape.size.height));
       return true;
     }
     // the arrow that opens a card is pressed, not renamed; anywhere else on a shape is the screen's (its text box)

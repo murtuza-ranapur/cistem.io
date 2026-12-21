@@ -12,7 +12,10 @@ import { centre } from '../../store/viewport';
 import { fitView } from '../../store/commands';
 import { hint } from '../../store/ui';
 import { computeFrames, containerAt, nodeBox, nodeH, nodeW, snap } from './geometry';
-import { edit, freshId, sysDoc } from './state';
+import { canvas, freshId, sysDoc } from './state';
+import { apply } from '../freeform/actions';
+import { clearProperty, insert, move, resize, setProperty, type Edit } from '../../core/edits';
+import { componentShape, environmentShape } from '../../kinds/system/convert';
 
 // ---------- adding ----------
 
@@ -34,7 +37,8 @@ export function addNode(kind: Kind, x?: number, y?: number): Node {
   const made = makeNode(kind, snap(x!), snap(y!));
   const n = { ...made, id: freshId(doc, 'n', made.id) };
   n.container = containerAt(doc, computeFrames(doc), n.x + nodeWidth(n) / 2, n.y + NODE_H / 2);
-  edit(d => { d.nodes.push(n); });
+  // a component is a shape: its type's fields are the shape's properties
+  apply(insert([componentShape(n)]));
   selectOne('shape', n.id);
   return n;
 }
@@ -47,34 +51,14 @@ export function addContainer(kind: ContainerKind = 'cloud', x?: number, y?: numb
   const c = { ...made, id: freshId(doc, 'c', made.id) };
   c.parent = containerAt(doc, computeFrames(doc), x + 130, y + 70);
   const frame = { x: snap(x), y: snap(y), w: 260, h: 140 };
-  edit(d => { d.containers.push(c); d.frames[c.id] = frame; });
+  // in front of the environments beside it and behind everything else: just after the last of them in the list
+  // (else just after the environment it is in, else first of all)
+  const shapes = canvas().shapes, siblings = doc.containers.filter(k => (k.parent ?? null) === (c.parent ?? null)).map(k => k.id);
+  const last = Math.max(...siblings.map(id => shapes.findIndex(s => s.id === id)), c.parent ? shapes.findIndex(s => s.id === c.parent) : -1);
+  apply(insert([environmentShape(c, frame, c.parent ?? undefined)], undefined, shapes[last + 1]?.id));
   selectOne('shape', c.id);
   return c;
 }
-
-// ---------- removing ----------
-
-export function deleteNodes(ids: string[]) {
-  const gone = new Set(ids);
-  edit(d => {
-    d.nodes = d.nodes.filter(n => !gone.has(n.id));
-    d.edges = d.edges.filter(e => !gone.has(e.from) && !gone.has(e.to));
-  });
-}
-export const deleteEdge = (id: string) => edit(d => { d.edges = d.edges.filter(e => e.id !== id); });
-/** Remove an environment; what was inside moves up to its parent. */
-export function deleteContainer(id: string) {
-  edit(d => {
-    const c = d.containers.find(x => x.id === id); if (!c) return;
-    const parent = c.parent ?? null;
-    d.nodes.forEach(n => { if ((n.container ?? null) === id) n.container = parent; });
-    d.containers.forEach(k => { if ((k.parent ?? null) === id) k.parent = parent; });
-    d.links = d.links.filter(l => l.from !== id && l.to !== id);
-    delete d.frames[id];
-    d.containers = d.containers.filter(x => x.id !== id);
-  });
-}
-// ---------- duplicate, move, select ----------
 
 // ---------- detail (expanded schemas) and making room ----------
 
@@ -83,59 +67,73 @@ interface Push { id: string; dx: number; dy: number; x: number; y: number }
 /** Where neighbours were pushed from, per grown node, so collapsing can put them back. */
 const pushes = new Map<string, Push[]>();
 
-/** Node `id` grew from (w0, h0): push the nodes below / to its right just enough to clear it. */
-function makeRoom(d: Doc, id: string, w0: number, h0: number) {
-  const n = d.nodes.find(x => x.id === id); if (!n) return;
-  const { w, h } = nodeBox(d, n);
-  const moved: Push[] = [];
-  const others = d.nodes.filter(o => o.id !== id);
-  if (h > h0) {
-    // the column below it: overlapping horizontally (with the new width) and starting below its old bottom
-    const below = others.filter(o => o.x < n.x + w + 8 && o.x + nodeW(d, o) > n.x - 8 && o.y >= n.y + h0 - 8);
-    const dy = below.length ? Math.max(0, n.y + h + ROOM_GAP - Math.min(...below.map(o => o.y))) : 0;
-    if (dy) below.forEach(o => { o.y += dy; moved.push({ id: o.id, dx: 0, dy, x: o.x, y: o.y }); });
+/**
+ * Opening and closing cards, worked out on the system as it is read and said to the core as edits: a card's
+ * detail is a property of its shape, and a neighbour that makes room is a shape that moves.
+ */
+class Detailing {
+  private at = new Map<string, { x: number; y: number }>();
+  private open: Doc['detail'];
+  readonly edits: Edit[] = [];
+  constructor(private doc: Doc) { this.open = { ...doc.detail }; }
+  /** The system as it stands after the edits so far. */
+  private now(): Doc { return { ...this.doc, detail: this.open, nodes: this.doc.nodes.map(n => { const p = this.at.get(n.id); return p ? { ...n, ...p } : n; }) }; }
+  private shift(o: Node, dx: number, dy: number) { this.at.set(o.id, { x: o.x + dx, y: o.y + dy }); this.edits.push(move(o.id, dx, dy, true)); }
+
+  expand(id: string) {
+    const before = this.now(), was = before.nodes.find(x => x.id === id); if (!was || this.open[id] === 'expanded') return;
+    const { w: w0, h: h0 } = nodeBox(before, was);
+    this.open = { ...this.open, [id]: 'expanded' };
+    this.edits.push(setProperty(id, 'detail', 'expanded'));
+    // it grew from (w0, h0): push the cards below and to its right just enough to clear it
+    const d = this.now(), n = d.nodes.find(x => x.id === id)!, { w, h } = nodeBox(d, n);
+    const moved: Push[] = [], others = d.nodes.filter(o => o.id !== id);
+    if (h > h0) {
+      // the column below it: overlapping horizontally (with the new width) and starting below its old bottom
+      const below = others.filter(o => o.x < n.x + w + 8 && o.x + nodeW(d, o) > n.x - 8 && o.y >= n.y + h0 - 8);
+      const dy = below.length ? Math.max(0, n.y + h + ROOM_GAP - Math.min(...below.map(o => o.y))) : 0;
+      if (dy) below.forEach(o => { this.shift(o, 0, dy); moved.push({ id: o.id, dx: 0, dy, x: o.x, y: o.y + dy }); });
+    }
+    if (w > w0) {
+      const right = others.filter(o => o.y < n.y + h + 8 && o.y + nodeH(d, o) > n.y - 8 && o.x >= n.x + w0 - 8 && !moved.some(m => m.id === o.id));
+      const dx = right.length ? Math.max(0, n.x + w + ROOM_GAP / 2 - Math.min(...right.map(o => o.x))) : 0;
+      if (dx) right.forEach(o => { this.shift(o, dx, 0); moved.push({ id: o.id, dx, dy: 0, x: o.x + dx, y: o.y }); });
+    }
+    if (moved.length) pushes.set(id, moved);
   }
-  if (w > w0) {
-    const right = others.filter(o => o.y < n.y + h + 8 && o.y + nodeH(d, o) > n.y - 8 && o.x >= n.x + w0 - 8 && !moved.some(m => m.id === o.id));
-    const dx = right.length ? Math.max(0, n.x + w + ROOM_GAP / 2 - Math.min(...right.map(o => o.x))) : 0;
-    if (dx) right.forEach(o => { o.x += dx; moved.push({ id: o.id, dx, dy: 0, x: o.x, y: o.y }); });
+
+  collapse(id: string) {
+    if (!this.open[id]) return;
+    const { [id]: _gone, ...rest } = this.open; this.open = rest;
+    this.edits.push(clearProperty(id, 'detail'));
+    // it shrank back: return what it pushed, if those cards haven't been moved by hand since
+    const list = pushes.get(id); if (!list) return;
+    pushes.delete(id);
+    const d = this.now();
+    for (const m of list) { const o = d.nodes.find(x => x.id === m.id); if (o && o.x === m.x && o.y === m.y) this.shift(o, -m.dx, -m.dy); }
   }
-  if (moved.length) pushes.set(id, moved);
-}
-/** Node `id` shrank back: return what it pushed, if those nodes haven't been moved by hand since. */
-function giveBackRoom(d: Doc, id: string) {
-  const list = pushes.get(id); if (!list) return;
-  pushes.delete(id);
-  for (const m of list) { const o = d.nodes.find(x => x.id === m.id); if (o && o.x === m.x && o.y === m.y) { o.x -= m.dx; o.y -= m.dy; } }
 }
 
 export function toggleDetail(id: string, to?: 'compact' | 'expanded') {
   const doc = sysDoc();
   const cur = doc.detail[id] ?? 'compact', next = to ?? (cur === 'expanded' ? 'compact' : 'expanded');
-  const n = doc.nodes.find(x => x.id === id);
-  if (next === cur || !n) return;
-  const { w: w0, h: h0 } = nodeBox(doc, n);
-  edit(d => {
-    if (next === 'compact') { delete d.detail[id]; giveBackRoom(d, id); }
-    else { d.detail[id] = next; makeRoom(d, id, w0, h0); }
-  });
+  if (next === cur || !doc.nodes.some(x => x.id === id)) return;
+  const d = new Detailing(doc);
+  if (next === 'compact') d.collapse(id); else d.expand(id);
+  apply(...d.edits);
 }
 const hasDetailToShow = (n: Node) => (detailOf(n) === 'tables' && !!n.tables?.length) || (detailOf(n) === 'endpoints' && !!n.endpoints?.length) || (hasSchemaDetail(n) && topicFields(n).length > 0);
 /** Expand or collapse every node that has something to show. */
 export function setAllDetail(to: 'compact' | 'expanded') {
-  edit(d => {
-    const ids = d.nodes.filter(hasDetailToShow).sort((a, b) => a.y - b.y || a.x - b.x).map(n => n.id);
-    if (to === 'expanded') {
-      for (const id of ids) {
-        if (d.detail[id] === 'expanded') continue;
-        const { w, h } = nodeBox(d, d.nodes.find(x => x.id === id)!);
-        d.detail[id] = 'expanded'; makeRoom(d, id, w, h);
-      }
-    } else {
-      for (const id of [...ids].reverse()) { if (!d.detail[id]) continue; delete d.detail[id]; giveBackRoom(d, id); }
-      d.detail = {};
-    }
-  });
+  const doc = sysDoc(), d = new Detailing(doc);
+  const ids = doc.nodes.filter(hasDetailToShow).sort((a, b) => a.y - b.y || a.x - b.x).map(n => n.id);
+  if (to === 'expanded') for (const id of ids) d.expand(id);
+  else {
+    for (const id of [...ids].reverse()) d.collapse(id);
+    // and any card left open that has nothing to show any more
+    for (const id of Object.keys(doc.detail)) d.collapse(id);
+  }
+  if (d.edits.length) apply(...d.edits);
 }
 
 /** The toolbar's expand-all state (⇧Space and the button share it). */
@@ -155,10 +153,15 @@ export function organise() {
   const from = Object.fromEntries(doc.nodes.map(n => [n.id, { x: n.x, y: n.y }]));
   history.begin();
   // empty environments have no members to follow; give them their computed frame
-  edit(d => {
-    for (const id in res.frames) if (!d.nodes.some(n => n.container === id) && !d.containers.some(c => c.parent === id)) d.frames[id] = res.frames[id];
-  });
-  animate(280, t => edit(d => {
-    for (const n of d.nodes) { const a = from[n.id], b = next[n.id] ?? a; if (a) { n.x = a.x + (b.x - a.x) * t; n.y = a.y + (b.y - a.y) * t; } }
-  }), () => { history.end(); fitView(); });
+  const empty = Object.keys(res.frames).filter(id => !doc.nodes.some(n => n.container === id) && !doc.containers.some(c => c.parent === id));
+  if (empty.length) apply(...empty.map(id => { const f = res.frames[id]; return resize(id, f.w, f.h, { x: f.x, y: f.y }); }));
+  // each frame of the animation moves every component a little further: by how far it still is from where it should be now
+  animate(280, t => {
+    const now = sysDoc();
+    apply(...now.nodes.flatMap(n => {
+      const a = from[n.id], b = next[n.id] ?? a; if (!a) return [];
+      const dx = a.x + (b.x - a.x) * t - n.x, dy = a.y + (b.y - a.y) * t - n.y;
+      return dx || dy ? [move(n.id, dx, dy, true)] : [];
+    }));
+  }, () => { history.end(); fitView(); });
 }

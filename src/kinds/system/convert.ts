@@ -23,6 +23,32 @@ const lineOf = (id: string, definition: string, from: string, to: string, more: 
 /** What of a node is the shape itself; the rest are its properties. */
 const OF_THE_SHAPE = new Set(['id', 'kind', 'name', 'container', 'notes', 'logo', 'border', 'color', 'width', 'x', 'y']);
 
+/** An environment as a shape: its frame is where the shape is, and how big. */
+export const environmentShape = (c: Container, frame: Frame | undefined, around: string | undefined): Shape => {
+  const f = frame ?? { x: 0, y: 0, w: 0, h: 0 };
+  return styled(kept({
+    id: c.id, definition: 'environment', location: { x: f.x, y: f.y }, size: { width: f.w, height: f.h }, label: c.name, parent: around, notes: c.notes,
+    properties: kept({ kind: c.kind, provider: c.provider, owner: c.owner, note: c.note }),
+    style: kept({ fillColor: c.color, fillMode: c.fill, lineDash: c.border }),
+  }));
+};
+/** A component as a shape: its type is the shape's definition, and what the type holds are its properties. */
+export const componentShape = (n: Node, detail?: Detail): Shape => {
+  const properties: Record<string, unknown> = Object.fromEntries(Object.entries(n).filter(([k, v]) => !OF_THE_SHAPE.has(k) && v !== undefined));
+  if (detail) properties.detail = detail;
+  return styled(kept({
+    id: n.id, definition: n.kind, location: { x: n.x, y: n.y }, size: { width: n.width ?? 0, height: 0 }, label: n.name, parent: n.container ?? undefined, notes: n.notes, logo: n.logo,
+    properties, style: kept({ fillColor: n.color, lineDash: n.border }),
+  }));
+};
+/** A connection as a line between two components. */
+export const callShape = (e: Edge): ConnectorShape => lineOf(e.id, 'call', e.from, e.to, {
+  label: e.label, notes: e.notes, properties: kept({ calls: e.calls, endpoints: e.endpoints, showNotes: e.showNotes }),
+  style: kept({ lineDash: e.line, lineColor: e.color, lineWidth: e.width, startMarker: e.arrows === 'both' ? 'arrow' : undefined, endMarker: e.arrows === 'none' ? 'none' : undefined }),
+});
+/** A link as a line between two environments. */
+export const linkShape = (l: Link): ConnectorShape => lineOf(l.id, 'link', l.from, l.to, { properties: kept({ type: l.type, latencyMs: l.latencyMs }) });
+
 export function toCanvas(doc: Doc, id: string): SystemCanvas {
   const shapes: Shape[] = [];
   // an environment is listed before what is inside it: the list is the drawing order
@@ -32,27 +58,12 @@ export function toCanvas(doc: Doc, id: string): SystemCanvas {
     listed.add(c.id);
     const around = c.parent ? doc.containers.find(x => x.id === c.parent) : undefined;
     if (around) list(around);
-    const f = doc.frames[c.id] ?? { x: 0, y: 0, w: 0, h: 0 };
-    shapes.push(styled(kept({
-      id: c.id, definition: 'environment', location: { x: f.x, y: f.y }, size: { width: f.w, height: f.h }, label: c.name, parent: around?.id, notes: c.notes,
-      properties: kept({ kind: c.kind, provider: c.provider, owner: c.owner, note: c.note }),
-      style: kept({ fillColor: c.color, fillMode: c.fill, lineDash: c.border }),
-    })));
+    shapes.push(environmentShape(c, doc.frames[c.id], around?.id));
   };
   doc.containers.forEach(list);
-  for (const n of doc.nodes) {
-    const properties: Record<string, unknown> = Object.fromEntries(Object.entries(n).filter(([k, v]) => !OF_THE_SHAPE.has(k) && v !== undefined));
-    if (doc.detail[n.id]) properties.detail = doc.detail[n.id];
-    shapes.push(styled(kept({
-      id: n.id, definition: n.kind, location: { x: n.x, y: n.y }, size: { width: n.width ?? 0, height: 0 }, label: n.name, parent: n.container ?? undefined, notes: n.notes, logo: n.logo,
-      properties, style: kept({ fillColor: n.color, lineDash: n.border }),
-    })));
-  }
-  for (const e of doc.edges) shapes.push(lineOf(e.id, 'call', e.from, e.to, {
-    label: e.label, notes: e.notes, properties: kept({ calls: e.calls, endpoints: e.endpoints, showNotes: e.showNotes }),
-    style: kept({ lineDash: e.line, lineColor: e.color, lineWidth: e.width, startMarker: e.arrows === 'both' ? 'arrow' : undefined, endMarker: e.arrows === 'none' ? 'none' : undefined }),
-  }));
-  for (const l of doc.links) shapes.push(lineOf(l.id, 'link', l.from, l.to, { properties: kept({ type: l.type, latencyMs: l.latencyMs }) }));
+  for (const n of doc.nodes) shapes.push(componentShape(n, doc.detail[n.id]));
+  for (const e of doc.edges) shapes.push(callShape(e));
+  for (const l of doc.links) shapes.push(linkShape(l));
   return { id, formatVersion: FORMAT_VERSION, kind: system.id, shapes, ...(doc.notes && { notes: doc.notes }) };
 }
 

@@ -1,9 +1,8 @@
 /** An environment's panel: name, kind, nesting, look, and links to other environments (with their latency). */
 import { CONTAINER_COLORS, CONTAINER_KINDS, CROSSING_DEFAULT_MS, LINK_TYPES, ancestry, type Container, type ContainerKind } from '../../../domain/model';
 import { capitalise } from '../../../lib/format';
-import { select } from '../../../store/editor';
 import { Icon } from '../../../ui/Icon';
-import { deleteContainer } from '../actions';
+import { removeShapes } from '../../freeform/actions';
 import { edit, freshId, sysDoc, useSysDoc } from '../state';
 import { AddButton, NumberField, RemoveButton, SelectField, TextField } from './controls';
 import { editItem, setPath } from './paths';
@@ -42,7 +41,7 @@ export function ContainerPanel({ c }: { c: Container }) {
       <div className="head">
         <span className="k" style={{ color: colour }}><KindIcon kind="container" colour={colour} />{kind.label}</span>
         <strong>{c.name}</strong><span className="spacer" />
-        <button type="button" className="icon danger" data-action="delete-container" title="Delete (members stay)" aria-label="Delete" onClick={() => { deleteContainer(c.id); select(null); }}>
+        <button type="button" className="icon danger" data-action="delete-container" title="Delete (members stay)" aria-label="Delete" onClick={() => removeShapes([c.id])}>
           <Icon name="ic-trash" />
         </button>
       </div>

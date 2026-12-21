@@ -105,6 +105,11 @@ Feature: Copying shapes
       And I paste it after "Orders" in the order
       Then the shapes are in the order "Zone, Orders, copy of Paid?, Ship, Paid?, flow, check"
 
+    Scenario: Just before a shape
+      When I copy "Paid?"
+      And I paste it before "Ship" in the order
+      Then the shapes are in the order "Zone, Orders, copy of Paid?, Ship, Paid?, flow, check"
+
     Scenario: After a container means after everything inside it
       When I copy "Paid?"
       And I paste it after "Zone" in the order

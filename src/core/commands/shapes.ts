@@ -76,16 +76,24 @@ export const setParent = command({
 
 /**
  * Put whole shapes on the canvas: copies being pasted. They are given complete (see `copies` in ../clipboard.ts),
- * so nothing here decides what a copy is like. `after`: where in the list they go, when the list is an order
- * that means something (a sequence's steps); without it, on top.
+ * so nothing here decides what a copy is like. Where in the list they go, when the list is an order that means
+ * something (a sequence's steps, what is drawn behind what): `after` a shape and everything inside it, or just
+ * `before` a shape; without either, on top.
  */
 export const insert = command({
   name: 'insert', about: 'nothing', does: 'put copied shapes on the canvas',
-  values: z.object({ shapes: z.array(z.looseObject({ id: z.string(), definition: z.string() })), after: z.string().optional() }),
-  apply(canvas, { shapes, after }) {
+  values: z.object({ shapes: z.array(z.looseObject({ id: z.string(), definition: z.string() })), after: z.string().optional(), before: z.string().optional() }),
+  apply(canvas, { shapes, after, before }) {
     const taken = new Set(canvas.shapes.map(s => s.id));
     for (const s of shapes) { if (taken.has(s.id)) throw new Refused(`there is already a shape called "${s.id}"`); taken.add(s.id); }
     const made = shapes.map(s => structuredClone(s) as unknown as Shape);
+    if (after !== undefined && before !== undefined) throw new Refused('shapes go after one shape or before another, not both');
+    if (before !== undefined) {
+      const at = canvas.shapes.findIndex(s => s.id === before);
+      if (at < 0) throw new Refused(`there is no shape called "${before}"`);
+      canvas.shapes.splice(at, 0, ...made);
+      return;
+    }
     if (after === undefined) { canvas.shapes.push(...made); return; }
     // after `after` and everything inside it
     const at = canvas.shapes.findIndex(s => s.id === after);

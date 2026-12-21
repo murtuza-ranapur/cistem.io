@@ -7,14 +7,16 @@ import { detailOf, type Column, type Doc, type Node, type Table } from '../../..
 import { parseDbml, quickColumn, toDbml, PG_TYPE_LIST } from '../../../domain/dbml';
 import { CodeEditor } from '../../../editor/CodeEditor';
 import { Icon } from '../../../ui/Icon';
-import { edit, sysDoc, useSysDoc } from '../state';
+import { sysDoc, useSysDoc } from '../state';
+import { apply } from '../../freeform/actions';
+import { setProperty } from '../../../core/edits';
 import { AddButton, DataList } from './controls';
 import { setField } from './controls';
 import { editItem, getPath, refLabel, refResolver, setPath } from './paths';
 import { focusInPanel, panelUi, setDraft, setPanelUi, usePanelUi } from './ui';
 
 /** Replace a database's tables (by node id, so the large editor can use it too). */
-const setTables = (nodeId: string, tables: Table[]) => edit(d => { const n = d.nodes.find(x => x.id === nodeId); if (n) n.tables = tables; });
+const setTables = (nodeId: string, tables: Table[]) => apply(setProperty(nodeId, 'tables', tables));
 
 /** The DBML editor's options (the panel's and the large one's). */
 export function mountTables(nodeId: string, big = false) {
