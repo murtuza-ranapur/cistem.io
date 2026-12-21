@@ -4,7 +4,7 @@ import { fmt, fmtMs } from '../../../lib/format';
 import { activate, peek, tabs, useTabs } from '../../../store/tabs';
 import { Icon } from '../../../ui/Icon';
 import { removeShapes } from '../../freeform/actions';
-import { edit, resultsOf, selectedNodeIds, useSysDoc } from '../state';
+import { editParts, resultsOf, selectedNodeIds, useSysDoc } from '../state';
 import { CheckField, NumberField, SelectField, TextField, setField } from './controls';
 import { usePanelUi, setPanelUi } from './ui';
 import { ItemNotes, NotesLabel } from '../../../notes/ItemNotes';
@@ -103,7 +103,7 @@ function CapacityTab({ n }: { n: Node }) {
 /** Card style: a colour instead of the type's, and a dashed border (e.g. for something you don't run). Applies to every selected component. */
 function NodeStyle({ n }: { n: Node }) {
   const targets = () => { const ids = selectedNodeIds(); return ids.includes(n.id) ? ids : [n.id]; };
-  const apply = (f: (x: Node) => void) => { const ids = targets(); edit(d => { for (const x of d.nodes) if (ids.includes(x.id)) f(x); }); };
+  const apply = (f: (x: Node) => void) => { editParts(targets().map(id => [id, f] as const)); };
   return (
     <>
       <StyleRow label="Colour">

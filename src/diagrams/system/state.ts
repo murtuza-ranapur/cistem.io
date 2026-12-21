@@ -1,33 +1,59 @@
 /** Access to the open system diagram: the document, its capacity results and the selected items. */
 import { compute, type Results } from '../../domain/engine';
-import { nextId, type Doc, type Node } from '../../domain/model';
+import { nextId, type Container, type Doc, type Edge, type Link, type Node } from '../../domain/model';
 import { produce } from 'immer';
-import { change, editor, useEditor, type Selection } from '../../store/editor';
-import { remember, sysOf, withSystem } from '../../kinds/system/merge';
-import type { SystemCanvas } from '../../kinds/system/convert';
+import { editor, useEditor, type Selection } from '../../store/editor';
+import { sysOf } from '../../kinds/system/merge';
+import { callShape, componentShape, environmentShape, linkShape, type SystemCanvas } from '../../kinds/system/convert';
+import { editsBetween } from '../../core/diff';
+import { resize, type Edit } from '../../core/edits';
+import type { Shape } from '../../core/model';
+import { apply } from '../freeform/actions';
 
 /**
- * What is stored for a system diagram is a canvas (src/kinds/system). This screen, the load engine and the layout
- * work on components and connections, so they read the canvas as that, and write back through `edit`.
+ * What is stored for a system diagram is a canvas (src/kinds/system), and it is the only thing that is edited:
+ * every change here is said to the core as edits on shapes. The load engine, the layout and (for now) the panel
+ * and the drawing read the canvas as components and connections (`sysDoc`); nothing is written back through that.
  */
 const canvasNow = () => editor().open.doc as SystemCanvas;
 /** The open system diagram as it is: a canvas of shapes. */
 export const canvas = canvasNow;
 export const sysDoc = (): Doc => sysOf(canvasNow());
 export const useSysDoc = (): Doc => sysOf(useEditor(s => s.open.doc) as SystemCanvas);
-/** Change the system diagram (an undo step, or part of the transaction in progress). */
-export function edit(recipe: (doc: Doc) => void) {
-  const canvas = canvasNow(), before = sysOf(canvas), after = produce(before, recipe);
-  if (after === before) return;
-  const next = withSystem(canvas, after);
-  change('system', d => {
-    d.shapes = next.shapes as typeof d.shapes;
-    const draft = d as { notes?: unknown };
-    if (next.notes !== canvas.notes) { if (next.notes) draft.notes = next.notes; else delete draft.notes; }
-  });
-  // the canvas now open came from `after`: let the screen see that very object
-  if (canvasNow() !== canvas) remember(canvasNow(), after);
+/** What a shape of the system is read as: a component, a connection, an environment, or a link between environments. */
+type Found = { is: 'node'; part: Node } | { is: 'edge'; part: Edge } | { is: 'container'; part: Container } | { is: 'link'; part: Link };
+function find(doc: Doc, id: string): Found | null {
+  const node = doc.nodes.find(x => x.id === id); if (node) return { is: 'node', part: node };
+  const edge = doc.edges.find(x => x.id === id); if (edge) return { is: 'edge', part: edge };
+  const container = doc.containers.find(x => x.id === id); if (container) return { is: 'container', part: container };
+  const link = doc.links.find(x => x.id === id); return link ? { is: 'link', part: link } : null;
 }
+const shapeOf = (doc: Doc, f: Found): Shape =>
+  f.is === 'node' ? componentShape(f.part, doc.detail[f.part.id]) : f.is === 'edge' ? callShape(f.part)
+  : f.is === 'container' ? environmentShape(f.part, doc.frames[f.part.id], f.part.parent ?? undefined) : linkShape(f.part);
+
+/**
+ * The edits that change one part of the system. `recipe` is handed the part as the system reads it (a component
+ * with its type's fields, a connection, an environment, a link) and changes it; what it changed is said to the
+ * core as edits on the part's shape. Only that: what the canvas alone knows about the shape (its group, a plain
+ * frame it is in, how tall it is drawn, its other styles) is not touched.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function partEdits(id: string, recipe: (part: any) => void): Edit[] {
+  const now = canvasNow(), doc = sysOf(now), was = find(doc, id), shape = now.shapes.find(s => s.id === id);
+  if (!was || !shape) return [];
+  const part = produce(was.part, recipe);
+  if (part === was.part) return [];
+  const edits = editsBetween(shapeOf(doc, was), shapeOf(doc, { ...was, part } as Found));
+  // a component's shape is as wide as the component says and as tall as the canvas has it
+  return edits.map(e => (e.command === 'resize' && was.is === 'node' ? resize(id, (e.values as { width: number }).width, shape.size.height) : e));
+}
+/** Change one part of the system: one undo step (or part of the transaction in progress). False when the core refuses it. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const editPart = (id: string, recipe: (part: any) => void): boolean => apply(...partEdits(id, recipe));
+/** Change several parts of the system as one step. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const editParts = (changes: Iterable<readonly [string, (part: any) => void]>): boolean => apply(...[...changes].flatMap(([id, recipe]) => partEdits(id, recipe)));
 
 /**
  * Capacity results, computed once per document version — and not at all when only positions changed

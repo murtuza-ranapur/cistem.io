@@ -5,15 +5,19 @@
 import { useState } from 'react';
 import { qty } from '../../../domain/model';
 import { capitalise } from '../../../lib/format';
-import { editItem, renamedRefTarget, retargetRefs, setPath } from './paths';
+import { produce } from 'immer';
+import type { Node } from '../../../domain/model';
+import { editParts, sysDoc } from '../state';
+import { currentItem, editItem, renamedRefTarget, retargetRefs, setPath } from './paths';
 
 /** Save a field of the selected item; renaming a table or column moves the foreign keys that point at it. */
 export function setField(path: string, value: unknown) {
-  editItem((item, doc) => {
-    const old = renamedRefTarget(item, path);
-    setPath(item, path, value);
-    if (old) retargetRefs(doc, item, old, renamedRefTarget(item, path)!);
-  });
+  const doc = sysDoc(), item = currentItem(doc)?.item; if (!item) return;
+  const old = renamedRefTarget(item as Node, path);
+  if (!old) { editItem(it => setPath(it, path, value)); return; }
+  // a table or a column was renamed: every database that points at it follows, this one included
+  const renamed = produce(item as Node, it => { setPath(it, path, value); }), to = renamedRefTarget(renamed, path)!;
+  editParts(doc.nodes.filter(d => d.tables?.length).map(d => [d.id, (it: Node) => { if (it.id === item.id) setPath(it, path, value); retargetRefs(it, item.id, old, to); }] as const));
 }
 
 interface Common { path: string; label: string; wide?: boolean }

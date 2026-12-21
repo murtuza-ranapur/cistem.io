@@ -1,8 +1,9 @@
 /** A component's schema tab: endpoints (with headers and bodies), tables, a topic or a message. */
-import { METHODS, detailOf, edgeCalls, type Node } from '../../../domain/model';
+import { METHODS, detailOf, edgeCalls, type Edge, type Node } from '../../../domain/model';
 import { parseAvro, COMMON_HEADERS, HEADER_VALUES } from '../../../domain/fields';
 import { AddButton, DataList, NumberField, RemoveButton, SelectField, TextField } from './controls';
 import { editItem } from './paths';
+import { editParts, sysDoc } from '../state';
 import { FieldEditor } from './FieldEditor';
 import { TablesEditor } from './TablesEditor';
 
@@ -25,13 +26,13 @@ function Endpoints({ n }: { n: Node }) {
   const eps = n.endpoints || [];
   const add = () => editItem(it => { (it.endpoints ??= []).push({ method: 'GET', path: '/v1/', headers: [], req: '', res: '' }); });
   // removing an endpoint renumbers the edges that call the ones after it
-  const remove = (i: number) => editItem((it, d) => {
-    it.endpoints.splice(i, 1);
-    for (const e of d.edges) if (e.to === it.id && e.endpoints?.length) {
-      e.endpoints = e.endpoints.filter(x => x.i !== i).map(x => (x.i > i ? { ...x, i: x.i - 1 } : x));
-      if (!e.endpoints.length) delete e.endpoints; else e.calls = edgeCalls(e);
-    }
-  });
+  const remove = (i: number) => editParts([
+    [n.id, (it: Node) => { it.endpoints!.splice(i, 1); }] as const,
+    ...sysDoc().edges.filter(e => e.to === n.id && e.endpoints?.length).map(e => [e.id, (x: Edge) => {
+      x.endpoints = x.endpoints!.filter(y => y.i !== i).map(y => (y.i > i ? { ...y, i: y.i - 1 } : y));
+      if (!x.endpoints.length) delete x.endpoints; else x.calls = edgeCalls(x);
+    }] as const),
+  ]);
   return (
     <section className="list">
       <h3>Endpoints <span className="spacer" /><AddButton action="add-endpoint" label="endpoint" onClick={add} /></h3>

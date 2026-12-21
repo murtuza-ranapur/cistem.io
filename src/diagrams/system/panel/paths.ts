@@ -6,7 +6,7 @@ import { detailOf, hasSchemaDetail, type Doc, type Node } from '../../../domain/
 import { parseAvro } from '../../../domain/fields';
 import type { RefResolver } from '../../../domain/dbml';
 import { editor } from '../../../store/editor';
-import { edit, primaryPart } from '../state';
+import { editPart, primaryPart, sysDoc } from '../state';
 
 /** What the panel is showing: the selected node, edge or environment (null: nothing). */
 export function currentItem(doc: Doc): { type: 'node'; item: Node } | { type: 'edge'; item: Doc['edges'][number] } | { type: 'container'; item: Doc['containers'][number] } | null {
@@ -16,9 +16,9 @@ export function currentItem(doc: Doc): { type: 'node'; item: Node } | { type: 'e
   const item = doc.containers.find(c => c.id === p.id); return item ? { type: 'container', item } : null;
 }
 
-/** Change the selected item (and anything else in the document). */
-export function editItem(fn: (item: any, doc: Doc) => void) {
-  edit(d => { const c = currentItem(d); if (c) fn(c.item, d); });
+/** Change the selected item: the part of the system the panel is showing. */
+export function editItem(fn: (item: any) => void) {
+  const c = currentItem(sysDoc()); if (c) editPart(c.item.id, fn);
 }
 
 export function getPath(obj: unknown, path: string): any { return path.split('.').reduce((o: any, k) => o?.[k], obj); }
@@ -40,18 +40,19 @@ export function renamedRefTarget(n: Node, path: string): { table: string; col?: 
   if (m) { const t = n.tables?.[+m[1]], c = t?.columns[+m[2]]; return t && c ? { table: t.name, col: c.name } : null; }
   return null;
 }
-export function retargetRefs(doc: Doc, n: Node, from: { table: string; col?: string }, to: { table: string; col?: string }) {
+/** Move the references in database `d` that point at `from` in the database `owner`, to `to`. */
+export function retargetRefs(d: Node, owner: string, from: { table: string; col?: string }, to: { table: string; col?: string }) {
   if (from.table === to.table && from.col === to.col) return;
   const move = (ref: string) => {
     const [t, c] = ref.split('.');
     if (t !== from.table || (from.col !== undefined && c !== from.col)) return ref;
     return `${to.table}.${from.col !== undefined ? to.col : c}`;
   };
-  for (const d of doc.nodes) for (const tb of d.tables ?? []) for (const c of tb.columns) {
+  for (const tb of d.tables ?? []) for (const c of tb.columns) {
     if (!c.references) continue;
     const m = /^([^:]+):(.+)$/.exec(c.references);
-    if (m) { if (m[1] === n.id) c.references = `${m[1]}:${move(m[2])}`; }
-    else if (d.id === n.id) c.references = move(c.references);
+    if (m) { if (m[1] === owner) c.references = `${m[1]}:${move(m[2])}`; }
+    else if (d.id === owner) c.references = move(c.references);
   }
 }
 

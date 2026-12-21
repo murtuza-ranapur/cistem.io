@@ -101,12 +101,13 @@ export function toDoc(canvas: SystemCanvas): Doc {
       // an environment that has not been laid out yet has no size here, and no frame there
       if (s.size.width || s.size.height) frames[s.id] = { x: s.location.x, y: s.location.y, w: s.size.width, h: s.size.height };
       const around = environmentOf(s);
-      containers.push(once(s, around, () => ({ ...kept({ id: s.id, kind: p.kind, name: s.label, provider: p.provider, owner: p.owner, note: p.note, notes: s.notes, color: style.fillColor, fill: style.fillMode, border: style.lineDash }), parent: around ?? null } as Container)));
+      containers.push(once(s, around, () => ({ ...kept({ id: s.id, kind: p.kind, name: s.label ?? '', provider: p.provider, owner: p.owner, note: p.note, notes: s.notes, color: style.fillColor, fill: style.fillMode, border: style.lineDash }), parent: around ?? null } as Container)));
     } else if (is(s, 'carries')) {
       const { detail: d, ...rest } = p;
       if (d) detail[s.id] = d as Detail;
       const around = environmentOf(s);
-      nodes.push(once(s, around, () => kept({ id: s.id, kind: s.definition, x: s.location.x, y: s.location.y, name: s.label, container: around, notes: s.notes, logo: s.logo, border: style.lineDash, color: style.fillColor, width: s.size.width || undefined, ...rest }) as unknown as Node));
+      // a shape with no label is a component with an empty name: a name is always text
+      nodes.push(once(s, around, () => kept({ id: s.id, kind: s.definition, x: s.location.x, y: s.location.y, name: s.label ?? '', container: around, notes: s.notes, logo: s.logo, border: style.lineDash, color: style.fillColor, width: s.size.width || undefined, ...rest }) as unknown as Node));
     }
   }
   return { nodes, edges, containers, links, frames, detail, ...(canvas.notes && { notes: canvas.notes }) };
