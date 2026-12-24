@@ -229,8 +229,10 @@ When('I add an arrow from the palette and drop its end on {string}', async funct
 });
 
 Then('{string} has the canvas\'s resize handles round it', async function (this: AppWorld, label: string) {
-  const handles = await this.page.locator('.ff-resize rect').all();
+  // the one grip that shows, and the edges that drag unseen: all of them the shared canvas's
+  const handles = await this.page.locator('.ff-resize [data-resize]').all();
   assert.ok(handles.length >= 2, `handles drawn by the canvas screen: ${handles.length}`);
+  assert.equal(await this.page.locator('.ff-resize .ff-grip').count(), 1, 'one grip shows');
   const b = await boxOf(this, label), h = (await handles[0].boundingBox())!;
   assert.ok(h.x > b.x - 16 && h.x < b.x + b.width + 16 && h.y > b.y - 16 && h.y < b.y + b.height + 16, 'the handles are on this shape');
 });

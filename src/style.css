@@ -111,8 +111,9 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 /* the band across the top of a card, and the chips its summary is shown as */
 .node path.band{fill:color-mix(in srgb,var(--kc) 14%,var(--node));transition:fill var(--t) var(--ease)}   /* a tint of the kind's colour, or of the colour the component was given */
 .node.crit path.band{fill:var(--crit-soft)}
-.node rect.chip{fill:color-mix(in srgb,var(--fg) 7%,var(--node))}
-.node .sum text{font-family:var(--mono);font-size:10px;fill:color-mix(in srgb,var(--fg) 72%,var(--node))}
+/* the summary's chips: pills in a tint of the card's colour, so they read as chips and not as loose text */
+.node rect.sumchip{fill:color-mix(in srgb,var(--kc) 11%,var(--node));stroke:color-mix(in srgb,var(--kc) 30%,var(--node));stroke-width:1}
+.node .sum text{font-family:var(--font);font-size:10.5px;font-weight:500;fill:color-mix(in srgb,var(--fg) 82%,var(--node))}
 .node rect.bar{fill:var(--line-2)}
 .node rect.fill{transition:width 320ms var(--ease),fill var(--t) var(--ease)}
 .node rect.fill.ok{fill:var(--ok)}.node rect.fill.warn{fill:var(--warn)}.node rect.fill.crit{fill:var(--crit)}
@@ -897,7 +898,11 @@ body.pal-dragging,body.pal-dragging *{cursor:grabbing!important;user-select:none
 .ff-handles circle{stroke:var(--sel);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .ff-end,.ff-bend{fill:var(--panel);cursor:move}
 .ff-add-bend{fill:var(--sel);fill-opacity:.35;cursor:copy}
-.ff-resize rect{fill:var(--panel);stroke:var(--sel);stroke-width:1.5;vector-effect:non-scaling-stroke}
+/* one grip shows, at the bottom-right corner. The other edges and corners still drag (the pointer says so) but draw nothing */
+.ff-resize rect{fill:transparent;stroke:none}
+.ff-grip circle{fill:var(--sel);stroke:var(--panel);stroke-width:2;vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 2px rgba(15,17,46,.25));transition:r var(--t) var(--ease)}
+.ff-grip path{fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+.ff-grip:hover circle{r:var(--grip-r-on)}
 .ff-resize .h-nw,.ff-resize .h-se{cursor:nwse-resize}.ff-resize .h-ne,.ff-resize .h-sw{cursor:nesw-resize}
 .ff-resize .h-n,.ff-resize .h-s{cursor:ns-resize}.ff-resize .h-e,.ff-resize .h-w{cursor:ew-resize}
 .ff-shape.holds.target .ff-body{fill:var(--sel-soft);stroke:var(--sel);stroke-dasharray:none}
