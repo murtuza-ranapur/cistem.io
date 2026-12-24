@@ -86,6 +86,32 @@ export interface PropertyDefinition {
   step?: number;
   /** The field takes the whole width of the panel. */
   wide?: boolean;
+  /**
+   * How the property is said in a few words, where a shape is summed up (a chip on a component's card). A property
+   * without it is not said. What sums a shape up reads this; it knows no property by name.
+   */
+  said?: Said;
+}
+/** How a property is said in a few words. */
+export interface Said {
+  /** What the value is called, shown beside it ("key", "userId"). Without one the value stands alone. */
+  label?: string;
+  /** A number is a count of these: one of them, and several ("partition", "partitions"). None of them is not said. */
+  unit?: [one: string, many: string];
+  /** A number from 0 to 1 is said as a percentage. */
+  percent?: boolean;
+  /** What a yes-no property says when it is on, and when it is off. */
+  yes?: string; no?: string;
+  /** What a value is called, where that is not the value itself ("web" is "Web"). */
+  names?: Record<string, string>;
+  /** Of a list: how each item is said, from its own fields. `keepEnd`: cut short, it keeps its end (a path). */
+  each?: { label?: string; value: string; keepEnd?: boolean };
+  /** Of a list: every item is said after the count. Otherwise an item is said only when it is the only one, in place of the count. */
+  all?: boolean;
+  /** Said only while another, yes-no, property of the shape is on (a queue's group means something only when it is FIFO). */
+  when?: string;
+  /** Said only while the canvas shows the load its shapes carry, and then before the rest. */
+  underLoad?: boolean;
 }
 /** How a property is offered for editing: the part of its definition a panel reads. */
 export type PropertyField = Pick<PropertyDefinition, 'label' | 'options' | 'optionLabels' | 'placeholder' | 'min' | 'max' | 'step' | 'wide'>;

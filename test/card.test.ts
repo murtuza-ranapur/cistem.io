@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { chipsExtra, chipsOf, fitList, nodeHeight, placeChips } from '../src/domain/card';
+import { chipsExtra, chipsOf, placeChips } from '../src/kinds/system/chips';
+import { componentProperties } from '../src/kinds/system/index';
+import { fitList, nodeHeight } from '../src/domain/cardSize';
 import { EXP, NODE_H, TYPES, makeNode, nodeWidthFor, type Kind } from '../src/domain/model';
 import { layoutDetail } from '../src/diagrams/system/detail';
 
@@ -30,6 +32,15 @@ assert.deepEqual(said('lb', {}, load), []);
 // ---- open, a card does not repeat its list ----
 assert.deepEqual(said('db', { tables: [table('payments'), table('refunds')] }, { open: true }), ['2 tables']);
 assert.deepEqual(said('service', { endpoints: [ep('POST', '/refunds')] }, { open: true }), ['1 endpoint']);
+// ---- which chips there are is said where a component is defined, not here ----
+{
+  const said = (kind: Kind) => componentProperties(kind).filter(p => p.said).map(p => p.name);
+  assert.deepEqual(said('queue'), ['partitions', 'key', 'cluster']);
+  assert.deepEqual(said('sqs'), ['fifo', 'key']);
+  assert.deepEqual(said('service'), ['endpoints', 'instances']);
+  assert.equal(componentProperties('sqs').find(p => p.name === 'key')!.said!.label, 'group', 'a type can say a property its own way');
+  assert.ok(Object.keys(TYPES).every(k => componentProperties(k).filter(p => p.said?.underLoad).length <= 1), 'one number explains a load bar');
+}
 console.log('card: what each kind says');
 
 // ---- fitting ----

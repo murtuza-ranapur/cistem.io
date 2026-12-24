@@ -1,6 +1,6 @@
 /** Where a system's environments are drawn: each is as big as what is inside it. Pure. */
 import { FRAME_HEAD, FRAME_PAD, ancestry, nodeWidthFor, type Doc, type Frame, type Node } from './model';
-import { nodeHeight } from './card';
+import { nodeHeight } from './cardSize';
 
 type Point = { x: number; y: number };
 

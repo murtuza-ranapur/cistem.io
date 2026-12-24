@@ -11,7 +11,7 @@ import { WIDTH_MAX, WIDTH_MIN, type Behaviour } from '../../domain/model';
 import { capabilities } from '../../capabilities';
 import { styles } from '../../styles';
 import { plainShapes } from '../../shapes/plain';
-import { componentTypes, fieldOf, property, systemShapes, type ComponentType } from './blueprints';
+import { componentTypes, fieldOf, property, saidOf, systemShapes, type ComponentType } from './blueprints';
 
 /** What a system canvas needs of a shape that takes part. One of these, by what the shape is there. */
 export type SystemBehaviour =
@@ -26,9 +26,21 @@ function loadFields(id: string, t: ComponentType, own: Set<string>): PropertyDef
   const declared = new Map(t.fields.map(f => [f.key, f.type]));
   // in the order the type lists its fields: that is the order a panel shows them in
   const names = [...new Set([...declared.keys(), ...Object.keys(t.defaults)])].filter(k => k !== 'name' && !own.has(k));
-  return names.map(k => property(k, capability(t.defaults[k], declared.get(k)), t.defaults[k], fieldOf(t, k)));
+  return names.map(k => ({ ...property(k, capability(t.defaults[k], declared.get(k)), t.defaults[k], fieldOf(t, k)), ...saidOf(id, k) }));
 }
 const blueprints: Definitions = Object.fromEntries([...plainShapes, ...systemShapes].map(d => [d.id, d]));
+
+const componentProps = new Map<string, PropertyDefinition[]>();
+/** Every property of a component type on a system canvas: what it is, then its numbers under load. */
+export function componentProperties(id: string): PropertyDefinition[] {
+  let all = componentProps.get(id);
+  if (!all) {
+    const own = blueprints[id]?.properties ?? [], t = componentTypes[id];
+    all = t ? [...own, ...loadFields(id, t, new Set(own.map(p => p.name)))] : own;
+    componentProps.set(id, all);
+  }
+  return all;
+}
 
 const GROUPS = [...new Set(Object.values(componentTypes).map(t => t.group))];
 const heading = (g: string) => g.charAt(0).toUpperCase() + g.slice(1);

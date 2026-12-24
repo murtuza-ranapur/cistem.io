@@ -7,7 +7,7 @@ import type { Box, Canvas, ConnectorShape, Point, Surface } from '../../core/mod
 import type { DrawnEnd } from '../../core/geometry';
 import type { Arranged } from '../../core/kind';
 import { NODE_H, nodeWidthFor } from '../../domain/model';
-import { nodeHeight } from '../../domain/card';
+import { nodeHeight } from '../../domain/cardSize';
 import { computeFrames } from '../../domain/frames';
 import type { SystemCanvas } from './convert';
 import { sysOf } from './merge';

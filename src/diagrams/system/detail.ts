@@ -3,7 +3,8 @@
  * laid out in node-local coordinates. Pure: the node view draws it and the foreign-key lines aim at its rows.
  */
 import { NODE_H, EXP, detailOf, topicFields, foreignKeys, pathCols, wrapPath, type Doc, type Node } from '../../domain/model';
-import { MORE_H, chipsExtra, fitList } from '../../domain/card';
+import { chipsExtra } from '../../kinds/system/chips';
+import { MORE_H, fitList } from '../../domain/cardSize';
 import { trunc } from '../../lib/format';
 import { nodeW } from './geometry';
 

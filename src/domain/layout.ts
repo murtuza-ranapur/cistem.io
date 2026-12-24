@@ -1,5 +1,5 @@
 import { isSource, FRAME_PAD, FRAME_HEAD, nodeWidthFor, ancestry, type Doc, type Frame } from './model';
-import { nodeHeight } from './card';
+import { nodeHeight } from './cardSize';
 
 const COL_GAP = 120;   // horizontal space between columns (beyond node width)
 const ROW_GAP = 40;    // vertical space between nodes in a column

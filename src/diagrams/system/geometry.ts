@@ -3,7 +3,7 @@ import {
   NODE_H, nodeWidthFor, ancestry, typeDef,
   type Doc, type Node, type Frame,
 } from '../../domain/model';
-import { nodeHeight } from '../../domain/card';
+import { nodeHeight } from '../../domain/cardSize';
 import type { Box, Point } from '../../store/viewport';
 
 export type Side = 'n' | 'e' | 's' | 'w';

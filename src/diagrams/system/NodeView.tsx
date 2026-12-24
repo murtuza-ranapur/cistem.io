@@ -1,7 +1,8 @@
 /** A component on the canvas: its card (a band in its kind's colour, then name, summary chips, load bar), expanded detail and connection ports. */
 import { memo, useState } from 'react';
 import { NODE_H, qty, typeDef, kindLabel, paletteCss, isSource, detailOf, nodeWidthFor, type Node } from '../../domain/model';
-import { CHIP_LINE, chipRoom, chipsExtra, chipsOf, nodeHeight, placeChips, type PlacedChip } from '../../domain/card';
+import { CHIP_LINE, chipRoom, chipsExtra, chipsOf, placeChips, type PlacedChip } from '../../kinds/system/chips';
+import { nodeHeight } from '../../domain/cardSize';
 import type { NodeResult } from '../../domain/engine';
 import { fmt, fmtMs, trunc } from '../../lib/format';
 import { kindColour } from './geometry';

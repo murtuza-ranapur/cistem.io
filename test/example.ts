@@ -3,7 +3,7 @@
  * balancer, an API with endpoints, a cache, a database with tables, a topic and a worker, in two accounts.
  */
 import { makeNode, makeContainer, resetIds, type Doc } from '../src/domain/model';
-import { nodeHeight } from '../src/domain/card';
+import { nodeHeight } from '../src/domain/cardSize';
 import { toFile } from '../src/domain/document';
 
 export function exampleDoc(): Doc {

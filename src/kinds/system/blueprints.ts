@@ -5,7 +5,7 @@
  * A blueprint here says what the thing is wherever it is drawn: a Postgres has tables, a topic has partitions.
  * How it carries load is not here. That is what the system kind adds (see ./index.ts).
  */
-import type { PropertyDefinition, PropertyField, ShapeDefinition } from '../../core/model';
+import type { PropertyDefinition, PropertyField, Said, ShapeDefinition } from '../../core/model';
 import { arrow, frame, rectangle } from '../../shapes/plain';
 import { common, ends, fill, run } from '../../styles/fields';
 import types from '../../../shared/component-types.json';
@@ -13,6 +13,33 @@ import { CONTAINER_KINDS, type Behaviour } from '../../domain/model';
 
 export const property = (name: string, type: string, defaultValue?: unknown, field?: PropertyField): PropertyDefinition => ({ name, type, many: false, fields: [], ...(defaultValue !== undefined && { defaultValue }), ...field });
 const many = (p: PropertyDefinition): PropertyDefinition => ({ ...p, many: true });
+
+/**
+ * How a component's properties are said on its card, by the property's name: a chip is for something decided
+ * about the component (its key, its tables). The numbers the load model assumes stay off the card; the one that
+ * explains a component's load bar is said while load is shown.
+ */
+const SAID: Record<string, Said> = {
+  platforms: { names: { web: 'Web', app: 'App' } },
+  endpoints: { unit: ['endpoint', 'endpoints'], each: { label: 'method', value: 'path', keepEnd: true } },
+  tables: { unit: ['table', 'tables'], each: { value: 'name' }, all: true },
+  partitions: { unit: ['partition', 'partitions'] },
+  key: { label: 'key' },
+  cluster: { label: 'cluster' },
+  fifo: { yes: 'FIFO', no: 'standard' },
+  eviction: { label: 'eviction' },
+  instances: { unit: ['instance', 'instances'], underLoad: true },
+  replicas: { unit: ['replica', 'replicas'], underLoad: true },
+  hitRatio: { label: 'hits', percent: true, underLoad: true },
+};
+/** Where a type says one of them its own way. */
+const SAID_BY: Record<string, Record<string, Said>> = {
+  sqs: { key: { label: 'group', when: 'fifo' } },
+  flink: { instances: { unit: ['slot', 'slots'], underLoad: true } },
+  mongodb: { replicas: { unit: ['secondary', 'secondaries'], underLoad: true } },
+};
+/** How a property of a component type is said on its card, if it is. */
+export const saidOf = (type: string, name: string): { said?: Said } => { const said = SAID_BY[type]?.[name] ?? SAID[name]; return said ? { said } : {}; };
 const group = (name: string, fields: PropertyDefinition[]): PropertyDefinition => ({ name, type: 'group', many: false, fields });
 
 /** A field of a component type as the shared file lists it: which value, what it is called, and what it can be. */
@@ -37,7 +64,7 @@ const DETAIL: Record<string, PropertyDefinition[]> = {
   endpoints: [many(endpoint)],
   tables: [many(table)],
   topic: [property('partitions', 'number'), property('schema', 'text'), property('key', 'text'), property('cluster', 'text')],
-  message: [property('schema', 'text'), property('key', 'text'), property('fifo', 'yes-no')],
+  message: [property('schema', 'text'), property('fifo', 'yes-no'), property('key', 'text')],
 };
 /** What a type is, beyond its detail. */
 const OWN: Record<string, PropertyDefinition[]> = { entry: [many(property('platforms', 'text'))], service: [property('variant', 'text')] };
@@ -46,7 +73,7 @@ const withDefault = (p: PropertyDefinition, defaults: Record<string, unknown>): 
 const component = (id: string, t: ComponentType): ShapeDefinition => ({
   // its card (its type, name, what it holds, the load it carries) is drawn by the "component" renderer
   ...rectangle, id, version: 1, name: t.label, about: `${t.label}: ${t.group}`, aliases: [], canHaveLogo: true, renderer: 'component',
-  properties: [...(OWN[id] ?? []), ...(t.detail ? DETAIL[t.detail] : [])].map(p => ({ ...withDefault(p, t.defaults), ...fieldOf(t, p.name) })),
+  properties: [...(OWN[id] ?? []), ...(t.detail ? DETAIL[t.detail] : [])].map(p => ({ ...withDefault(p, t.defaults), ...fieldOf(t, p.name), ...saidOf(id, p.name) })),
   style: { ...common, ...fill },
   // what a converter may ask of it, without knowing which component it is
   ...(t.behaviour === 'async' && { traits: ['delivers-asynchronously'] }),
