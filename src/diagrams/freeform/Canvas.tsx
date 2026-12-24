@@ -9,7 +9,7 @@ import { placeOn, textMark, type TextMark, type TextPlace } from './textMarks';
 import { picturesIn } from './pictures';
 import { pointer } from './ui';
 import { toWorld } from '../../store/viewport';
-import { kindDrawn, handlingFor, boxesOf, canvasStyleOf, definitionOf, dotSides, findShape, pointsOf, styleOf } from './model';
+import { kindDrawn, layerDrawn, handlingFor, boxesOf, canvasStyleOf, definitionOf, dotSides, findShape, pointsOf, styleOf } from './model';
 import { routeMiddle } from './route';
 import { drawnLine } from './routes';
 import { backgroundOf } from './look';
@@ -27,7 +27,7 @@ export function Canvas() {
   // a kind that draws its own shapes its own way (a sequence, a system) gives a layer and says what presses on it mean
   const view = kindViews[d.kind];
   const intents = useMemo(() => (view ? withKind(freeformIntents, view) : freeformIntents), [view]);
-  const own = kindDrawn(d);
+  const own = kindDrawn(d), layer = layerDrawn(d);
   const resizeOf = (s: Shape) => handlingFor(d, s).resize;
   const selection = useEditor(s => s.selection);
   const k = useEditor(s => s.view.k);
@@ -50,6 +50,8 @@ export function Canvas() {
     return { x, y, width: Math.max(...members.map(b => b.x + b.width)) - x, height: Math.max(...members.map(b => b.y + b.height)) - y };
   }, [d, boxes, selection]);
 
+  // the one shape the kind wants over the others
+  const top = (view?.onTop?.(selection?.type === 'shape' ? selection.ids[0] ?? null : null) ?? null);
   /** A plain frame on a canvas whose kind draws its own layer: drawn before the layer. */
   const behind = (s: Shape) => !isLine(s) && !!definitionOf(s)?.canContain && !own.has(s.id);
   const drawShape = (s: Shape) => {
@@ -70,10 +72,12 @@ export function Canvas() {
         {/* the list is the drawing order: the last shape is on top */}
         {d.shapes.map(s => {
           // the kind's layer has drawn its own
-          if (own.has(s.id)) return null;
+          if (layer.has(s.id) || s.id === top) return null;
           if (view && behind(s)) return null;
           return drawShape(s);
         })}
+        {top && findShape(d, top) && drawShape(findShape(d, top)!)}
+        {view?.Top && <view.Top />}
         {!drawing && [...new Set([hover, picked && !isLine(picked) ? picked.id : null])].map(id => {
           const s = id ? findShape(d, id) : undefined, box = s && boxes.get(s.id);
           // every shape that can be joined, whichever layer draws it

@@ -44,7 +44,8 @@ const OWN: Record<string, PropertyDefinition[]> = { entry: [many(property('platf
 
 const withDefault = (p: PropertyDefinition, defaults: Record<string, unknown>): PropertyDefinition => p.name in defaults ? { ...p, defaultValue: defaults[p.name] } : p;
 const component = (id: string, t: ComponentType): ShapeDefinition => ({
-  ...rectangle, id, version: 1, name: t.label, about: `${t.label}: ${t.group}`, aliases: [], canHaveLogo: true,
+  // its card (its type, name, what it holds, the load it carries) is drawn by the "component" renderer
+  ...rectangle, id, version: 1, name: t.label, about: `${t.label}: ${t.group}`, aliases: [], canHaveLogo: true, renderer: 'component',
   properties: [...(OWN[id] ?? []), ...(t.detail ? DETAIL[t.detail] : [])].map(p => ({ ...withDefault(p, t.defaults), ...fieldOf(t, p.name) })),
   style: { ...common, ...fill },
   // what a converter may ask of it, without knowing which component it is

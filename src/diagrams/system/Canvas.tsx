@@ -4,7 +4,7 @@
  * on it means is in view.tsx. Also here: dropping a component or a logo onto the canvas.
  */
 import { useEffect, useMemo, useRef } from 'react';
-import { ancestry, typeDef, TYPES, NODE_H, qty, paletteCss, edgeCalls, CONTAINER_COLORS, type ContainerColor, type Doc, type Kind } from '../../domain/model';
+import { ancestry, typeDef, TYPES, NODE_H, paletteCss, edgeCalls, CONTAINER_COLORS, type ContainerColor, type Doc, type Kind } from '../../domain/model';
 import { hasNotes, notePreview } from '../../domain/notes';
 import { fmt, fmtCalls } from '../../lib/format';
 import { useEditor, isSelected } from '../../store/editor';
@@ -20,7 +20,7 @@ import { fkPaths } from './detail';
 import { addContainer, addNode } from './actions';
 import { findNode, resultsOf, selectedNodeIds, useSysDoc, primaryPart } from './state';
 import { FrameView } from './FrameView';
-import { NodeView, type EndpointCalls } from './NodeView';
+import { cardsDrawn } from './Card';
 import { EdgeLabel, EdgeLine, labelBox, wrap, type LabelLines } from './EdgeView';
 
 export const DEFS = <>
@@ -40,17 +40,13 @@ export const DEFS = <>
 export function SysLayer() {
   const doc = useSysDoc();
   const selection = useEditor(s => s.selection);
-  const results = resultsOf(doc);
   const load = useLoadView(st => st.on);
   const picked = primaryPart(doc, selection);
   const selectedEdgeId = picked?.part === 'edge' ? picked.id : null;
-  const epCalls = useMemo(() => endpointCalls(doc, results, selectedEdgeId, load), [doc, results, selectedEdgeId, load]);
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; }, []);
   // while components are dragged, an environment is drawn round where they were: it does not chase one pulled out of it
   const moving = useFreeUi(s => s.moving), dropInto = useFreeUi(s => s.dropInto);
-  // the component a connection being drawn would be let go on: the canvas screen's drag says which
-  const joining = useFreeUi(s => s.drawing?.over ?? null);
   const pinned = useMemo(() => {
     if (!moving) return null;
     // a component whose environment is being moved goes with it: only one moved on its own is held where it was
@@ -63,13 +59,9 @@ export function SysLayer() {
 
   // ---------- drawing ----------
   const ordered = useMemo(() => [...doc.containers].sort((a, b) => ancestry(doc, a.id).length - ancestry(doc, b.id).length), [doc]);
-  const primary = picked?.part === 'node' ? picked.id : null;
-  // the primary selected node is drawn last, so it sits on top
-  const nodes = primary ? [...doc.nodes.filter(n => n.id !== primary), ...doc.nodes.filter(n => n.id === primary)] : doc.nodes;
-  const animate = mounted.current;
   const edges = useMemo(() => edgeItems(doc), [doc]);
-  const selectedEdge = selectedEdgeId;
-  const fks = useMemo(() => fkPaths(doc), [doc]);
+  // the components' cards are drawn by the canvas screen, each as its shape; a card added from now on glides in
+  useEffect(() => { cardsDrawn(true); return () => cardsDrawn(false); }, []);
   return (
     <g id="sysLayer">
       <g id="frames">
@@ -78,16 +70,23 @@ export function SysLayer() {
             selected={isSelected(selection, 'shape', c.id)} target={dropInto === c.id} />
         ))}
       </g>
-      <EdgeLines doc={doc} items={edges} selected={selectedEdge} animate={animate} load={load} />
-      <g id="nodes">
-        {nodes.map(n => (
-          <NodeView key={n.id + ':' + n.kind} n={n} expanded={doc.detail?.[n.id] === 'expanded'} r={results.nodes[n.id]} load={load}
-            selected={isSelected(selection, 'shape', n.id)} dragging={!!moving?.has(n.id)}
-            target={joining === n.id} animate={animate} calls={epCalls[n.id]} />
-        ))}
-      </g>
+      <EdgeLines doc={doc} items={edges} selected={selectedEdgeId} animate={mounted.current} load={load} />
+    </g>
+  );
+}
+
+/** Over the cards: the foreign keys between tables, and what each connection says. */
+export function SysTop() {
+  const doc = useSysDoc();
+  const selection = useEditor(s => s.selection);
+  const load = useLoadView(st => st.on);
+  const picked = primaryPart(doc, selection);
+  const edges = useMemo(() => edgeItems(doc), [doc]);
+  const fks = useMemo(() => fkPaths(doc), [doc]);
+  return (
+    <g id="sysTop">
       <g id="fks">{fks.map((d, i) => <path key={i} className="fk" d={d} markerEnd="url(#crow)" />)}</g>
-      <EdgeLabels doc={doc} items={edges} selected={selectedEdge} load={load} />
+      <EdgeLabels doc={doc} items={edges} selected={picked?.part === 'edge' ? picked.id : null} load={load} />
     </g>
   );
 }
@@ -191,26 +190,4 @@ function endpointLabels(doc: Doc, e: Doc['edges'][number]): string[] {
   return eps.length > 2 ? [`${eps.length} endpoints`] : eps.map(ep => `${ep.method} ${ep.path}`);
 }
 
-/**
- * For each expanded service: the endpoints the selected connection calls (highlighted), and with the load view
- * on, the rps each endpoint receives from all its callers (a connection's rps split by its per-endpoint calls).
- */
-function endpointCalls(doc: Doc, results: ReturnType<typeof resultsOf>, selectedEdge: string | null, load: boolean): Record<string, EndpointCalls> {
-  const out: Record<string, EndpointCalls> = {};
-  for (const n of doc.nodes) {
-    if (doc.detail?.[n.id] !== 'expanded' || !n.endpoints?.length) continue;
-    const sel = selectedEdge ? doc.edges.find(e => e.id === selectedEdge && e.to === n.id) : undefined;
-    let rps: number[] | null = null;
-    if (load) {
-      rps = n.endpoints.map(() => 0);
-      for (const e of doc.edges) {
-        if (e.to !== n.id || !e.endpoints?.length) continue;
-        const total = edgeCalls(e), carried = results.edges[e.id] || 0;
-        if (total > 0) for (const x of e.endpoints) if (x.i < rps.length) rps[x.i] += carried * qty(x.calls) / total;
-      }
-    }
-    out[n.id] = { hot: sel?.endpoints?.map(x => x.i) ?? [], rps };
-  }
-  return out;
-}
 

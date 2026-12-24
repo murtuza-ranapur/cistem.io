@@ -77,6 +77,15 @@ const once = <T>(s: Shape, inside: string | undefined, make: () => T): T => {
   return made;
 };
 
+/**
+ * One component, read from its shape: what its card shows and what the load engine reads. `around`: the
+ * environment it is in. A shape with no label is a component with an empty name: a name is always text.
+ */
+export function componentOf(s: Shape, around?: string): Node {
+  const style = s.style ?? {}, { detail: _detail, ...rest } = s.properties ?? {};
+  return kept({ id: s.id, kind: s.definition, x: s.location.x, y: s.location.y, name: s.label ?? '', container: around, notes: s.notes, logo: s.logo, border: style.lineDash, color: style.fillColor, width: s.size.width || undefined, ...rest }) as unknown as Node;
+}
+
 export function toDoc(canvas: SystemCanvas): Doc {
   const what = (s: Shape) => adapterFor(system, s.definition)?.behaviour, is = (s: Shape, w: string) => { const b = what(s); return !!b && w in b; };
   const frames: Record<string, Frame> = {}, detail: Record<string, Detail> = {};
@@ -103,11 +112,9 @@ export function toDoc(canvas: SystemCanvas): Doc {
       const around = environmentOf(s);
       containers.push(once(s, around, () => ({ ...kept({ id: s.id, kind: p.kind, name: s.label ?? '', provider: p.provider, owner: p.owner, note: p.note, notes: s.notes, color: style.fillColor, fill: style.fillMode, border: style.lineDash }), parent: around ?? null } as Container)));
     } else if (is(s, 'carries')) {
-      const { detail: d, ...rest } = p;
-      if (d) detail[s.id] = d as Detail;
+      if (p.detail) detail[s.id] = p.detail as Detail;
       const around = environmentOf(s);
-      // a shape with no label is a component with an empty name: a name is always text
-      nodes.push(once(s, around, () => kept({ id: s.id, kind: s.definition, x: s.location.x, y: s.location.y, name: s.label ?? '', container: around, notes: s.notes, logo: s.logo, border: style.lineDash, color: style.fillColor, width: s.size.width || undefined, ...rest }) as unknown as Node));
+      nodes.push(once(s, around, () => componentOf(s, around)));
     }
   }
   return { nodes, edges, containers, links, frames, detail, ...(canvas.notes && { notes: canvas.notes }) };

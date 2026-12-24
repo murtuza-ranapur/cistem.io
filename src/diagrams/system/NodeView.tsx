@@ -7,8 +7,7 @@ import { kindColour, summary } from './geometry';
 import { NoteBadge } from '../../notes/NoteBadge';
 import { layoutDetail, type DetailItem, type Tag } from './detail';
 
-/** For an expanded service: the endpoints the selected connection calls, and (load view) each endpoint's rps. */
-export interface EndpointCalls { hot: number[]; rps: number[] | null }
+import type { EndpointCalls } from './endpointCalls';
 
 interface Props {
   n: Node; expanded: boolean; r: NodeResult | undefined; load: boolean;
@@ -26,7 +25,7 @@ function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animat
   const util = r ? Math.min(1, Number.isFinite(r.util) ? r.util : 1) : 0;
   const cls = ['node', `k-${n.kind}`, `b-${t.behaviour}`, selected && 'sel', expanded && 'expanded', n.border === 'dashed' && 'dashed', paletteCss(n.color) && 'tinted', load && r?.status === 'crit' && 'crit', entering && 'enter', dragging && 'dragging', target && 'target'].filter(Boolean).join(' ');
   return (
-    <g className={cls} data-node={n.id} data-shape={n.id} transform={`translate(${n.x} ${n.y})`}
+    <g className={cls} data-node={n.id} transform={`translate(${n.x} ${n.y})`}
       style={{ '--kc': paletteCss(n.color) ?? kindColour(n.kind), '--nx': n.x + 'px', '--ny': n.y + 'px' } as React.CSSProperties}
       onAnimationEnd={e => { if (e.target === e.currentTarget) setEntering(false); }}>
       <title>{n.name}</title>
