@@ -1,7 +1,7 @@
 /* cistem.dev — desktop-first three-pane shell; stacks on narrow screens. */
 :root{--insp-w:384px;
-  --shade:#000; --bg:#f5f6f7; --panel:#ffffff; --panel-2:#fafbfb; --fg:#1b1f24; --muted:#687079; --line:#e1e4e8; --line-2:#eef0f2; --grid:#cfd4d9;
-  --accent:#b86a12; --node:#ffffff; --node-line:#c9ced4; --edge:#9aa3ad; --sel:#2b6cb0; --sel-soft:rgba(43,108,176,.14);
+  --shade:#000; --bg:#f4efe8; --panel:#ffffff; --panel-2:#f8f6f2; --fg:#0f112e; --muted:#62657f; --line:#e3ded6; --line-2:#f0ece5; --grid:#d9d1c4;
+  --accent:#4f46e5; --node:#ffffff; --node-line:#cfcddd; --edge:#7c80a8; --sel:#4f46e5; --sel-soft:rgba(79,70,229,.14);
   --ok:#2f8f5b; --warn:#d08a0e; --crit:#c73a3a; --ok-soft:#dff1e6; --warn-soft:#fbeccc; --crit-soft:#f9dede;
   --c-entry:#b86a12; --c-lb:#5b6b7c; --c-service:#2b6cb0; --c-cache:#c0392b; --c-db:#2f6f9f; --c-queue:#2a2f35; --pal-l:46%; --solid-l:80%;
   --fk:#8a6d3b; --pk:#b86a12; --uq:#2f8f5b; --ix:#5b6b7c;
@@ -9,7 +9,7 @@
   --syn-key:#1f5f99; --syn-str:#2f7a4d; --syn-num:#a35a0c; --syn-kw:#8a3fa8;
   --font:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
   --ease:cubic-bezier(.2,.7,.2,1); --t:200ms;
-  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px -12px rgba(16,24,40,.18);
+  --shadow:0 1px 2px rgba(15,17,46,.06),0 8px 24px -12px rgba(15,17,46,.18);
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -100,6 +100,8 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 .node rect.body{fill:var(--node);stroke:var(--node-line);stroke-width:1;transition:stroke var(--t) var(--ease),stroke-width var(--t) var(--ease),filter var(--t) var(--ease)}
 .node:hover rect.body{stroke:var(--edge)}
 .node.sel rect.body{stroke:var(--sel);stroke-width:1.5}
+/* whatever is selected has a soft glow round it, on every canvas (a card being dragged shows its lift instead: the next rule) */
+.node.sel rect.body,.ff-shape.on .ff-body,.sq-head.on rect{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--sel) 45%,transparent))}
 .node.dragging rect.body{filter:url(#lift)}
 .node.crit rect.body{stroke:var(--crit)}
 .node text{font-family:var(--font);fill:var(--fg);pointer-events:none}
