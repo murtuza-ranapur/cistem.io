@@ -26,7 +26,12 @@ When('I double-click the component {string} and type {string}', async function (
   await this.page.waitForSelector('#ffEdit'); await this.page.fill('#ffEdit', text); await this.page.keyboard.press('Enter'); await this.settle();
 });
 When('I draw a box across the whole system with Shift held', async function (this: AppWorld) {
-  const b = (await this.page.locator('#sysLayer #nodes').boundingBox())!;
+  // round all the cards
+  const b = await this.page.evaluate(() => {
+    const r = [...document.querySelectorAll('[data-node]')].map(e => e.getBoundingClientRect());
+    const x = Math.min(...r.map(q => q.left)), y = Math.min(...r.map(q => q.top));
+    return { x, y, width: Math.max(...r.map(q => q.right)) - x, height: Math.max(...r.map(q => q.bottom)) - y };
+  });
   await this.page.keyboard.down('Shift');
   await mouseDrag(this, { x: b.x - 20, y: b.y - 20 }, { x: b.x + b.width + 20, y: b.y + b.height + 20 });
   await this.page.keyboard.up('Shift');
@@ -39,7 +44,8 @@ Then('the system is drawn on the canvas screen', async function (this: AppWorld)
   assert.equal(await this.page.locator('#ffSvg [data-container]').count() > 0, true);
   // each part is on the canvas once, as the shape it is: the screen draws none of them a second time
   assert.equal(await this.page.locator('#ffSvg .ff-body').count(), 0);
-  assert.equal(await this.page.locator('#ffSvg [data-node][data-shape]').count(), 3);
+  // a card is the screen's shape, with the system's card drawn in it
+  assert.equal(await this.page.locator('#ffSvg [data-shape] > [data-node]').count(), 3);
 });
 Then('the frame is drawn before the system', async function (this: AppWorld) {
   const order = await this.page.evaluate(() => { const all = [...document.querySelectorAll('#ffWorld > *')]; return { frame: all.findIndex(e => e.matches('[data-shape]')), layer: all.findIndex(e => e.id === 'sysLayer') }; });
@@ -63,4 +69,22 @@ Then('the component {string} is selected', async function (this: AppWorld, name:
 Then('the component {string} has moved', async function (this: AppWorld, name: string) {
   const n = toDoc((await this.stored()).model).nodes.find(x => x.name === name)!;
   assert.ok(n.x > 40, `moved right (x ${n.x})`);
+});
+
+Then("the cards are drawn after the system's lines and before its labels", async function (this: AppWorld) {
+  const order = await this.page.evaluate(() => {
+    const all = [...document.querySelectorAll('#ffWorld > *')];
+    const cards = all.map((e, i) => (e.querySelector(':scope > [data-node]') ? i : -1)).filter(i => i >= 0);
+    return { layer: all.findIndex(e => e.id === 'sysLayer'), first: Math.min(...cards), last: Math.max(...cards), top: all.findIndex(e => e.id === 'sysTop'), cards: cards.length };
+  });
+  assert.equal(order.cards, 3);
+  assert.ok(order.layer >= 0 && order.layer < order.first && order.last < order.top, JSON.stringify(order));
+});
+Then('the card of {string} is the last one drawn', async function (this: AppWorld, name: string) {
+  const last = await this.page.evaluate(() => [...document.querySelectorAll('#ffWorld > [data-shape] > [data-node]')].at(-1)?.querySelector('title')?.textContent);
+  assert.equal(last, name);
+});
+When('I click the component {string}', async function (this: AppWorld, name: string) {
+  const b = await card(this, name);
+  await this.page.mouse.click(b.x + b.width / 2, b.y + 10); await this.settle();
 });

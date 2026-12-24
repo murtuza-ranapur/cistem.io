@@ -383,6 +383,21 @@ field in the details panel; one without is edited some other way (a database's t
   value.)
 - To give a new kind of shape fields on every canvas: give its properties labels. No panel code.
 
+### A component's card is drawn by the screen, as a shape
+
+A component's blueprint names the "component" renderer (`src/diagrams/system/Card.tsx`), so the canvas screen
+draws each card as it draws any shape: in its place in the drawing order, in the box the kind's `arrange` gives it.
+
+- What the card shows is read from its own shape (`componentOf` in `src/kinds/system/convert.ts`), not from the
+  whole canvas read as a system. What the system adds is asked for by the card: the load it carries, whether a
+  connection is being drawn onto it, which endpoints the selected connection calls (`endpointCalls.ts`).
+- A renderer that `paintsBody` paints the whole shape; the screen keeps the outline, unseen, to press and measure.
+- `layerDrawn` (`src/diagrams/freeform/model.ts`) is what a kind's layer itself paints: what the kind draws, less
+  the shapes a renderer draws. The system's layer now paints environments and connections only.
+- A kind's view can give a `Top` layer, drawn over the screen's shapes (a connection's label, foreign keys), and
+  name one shape to draw last (`onTop`: the selected card, so an opened one is not covered).
+- Since a card is in the drawing order, a plain shape made before it is under it, as on any canvas.
+
 ### A class diagram is a canvas; its tools say their edits to the core
 
 As for a sequence and a system, every change the class tools make is said as edits (`src/diagrams/class/lens.ts`,

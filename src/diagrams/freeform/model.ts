@@ -130,6 +130,19 @@ export function kindDrawn(doc: FreeDoc): ReadonlySet<string> {
   ownByDoc.set(doc, own);
   return own;
 }
+const layerByDoc = new WeakMap<FreeDoc, Set<string>>();
+/**
+ * The shapes the kind's layer itself paints. A shape whose blueprint names a renderer is not one of them, though
+ * its kind arranges it: the screen draws it, in its place in the order, like any shape (a component's card).
+ */
+export function layerDrawn(doc: FreeDoc): ReadonlySet<string> {
+  let own = layerByDoc.get(doc);
+  if (own) return own;
+  const all = kindDrawn(doc);
+  own = new Set(doc.shapes.filter(s => all.has(s.id) && !(definitionOf(s)?.renderer && renderers[definitionOf(s)!.renderer!])).map(s => s.id));
+  layerByDoc.set(doc, own);
+  return own;
+}
 const handledByDoc = new WeakMap<FreeDoc, Set<string>>();
 /**
  * The shapes the open canvas's kind places by their order (a sequence's lifelines and steps): a drag on one changes

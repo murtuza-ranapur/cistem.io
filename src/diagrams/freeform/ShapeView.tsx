@@ -34,7 +34,8 @@ export const ShapeView = memo(function ShapeView({ shape, definition, box, style
     <g className={cls} data-shape={shape.id}>
       {/* An outline of several pieces (a cylinder's body and the front of its rim) is filled by its first piece,
           the silhouette, so where the pieces overlap isn't left see-through; the lines are drawn over it. */}
-      {isSketch(style)
+      {renderer?.paintsBody ? <path className="ff-hit" d={outline} fill="transparent" stroke="none" />
+        : isSketch(style)
         // by hand: the same outline, roughened; the clean outline stays, unseen, to be clicked and to show selection
         ? <>
             {sketch(outline, seedOf(shape.id), { stroke: linePaint(style), strokeWidth: width, fill: sketchFillPaint(style), fillStyle: style.fillStyle as string, dash: lineDash(style, width) })

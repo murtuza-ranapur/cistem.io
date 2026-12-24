@@ -19,7 +19,7 @@ import { apply } from '../freeform/actions';
 import { findShape } from '../freeform/model';
 import type { FreeDoc } from '../../domain/freeform';
 import { resize } from '../../core/edits';
-import { DEFS, SysEmpty, SysLayer } from './Canvas';
+import { DEFS, SysEmpty, SysLayer, SysTop } from './Canvas';
 
 const data = (t: Element, attr: string) => t.closest<SVGElement>(`[data-${attr}]`)?.getAttribute(`data-${attr}`) ?? null;
 
@@ -28,6 +28,9 @@ type SysHit = KindHit & { act: 'toggle'; id: string };
 
 export const systemView: KindView = {
   Layer: SysLayer,
+  Top: SysTop,
+  // the selected card is drawn over the others, so an opened one is not covered by its neighbours
+  onTop: selected => (selected && partOf(sysDoc(), selected) === 'node' ? selected : null),
   defs: DEFS,
   Empty: SysEmpty,
   draws: ofTheSystem,

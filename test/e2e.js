@@ -1048,7 +1048,7 @@ abstract class Entity { protected long version; }`;
     const n0 = (await t.doc()).model.nodes.length;
     await t.page.click('[data-add="service"]'); await t.page.waitForTimeout(250);
     eq((await t.doc()).model.nodes.length, n0 + 1, 'still editable');
-    eq(await t.page.$$eval('#nodes g.node', e => e.length), n0 + 1, 'drawing matches the model');
+    eq(await t.page.$$eval('g.node', e => e.length), n0 + 1, 'drawing matches the model');
   });
 
   await test('regression: ⌘A then drag moves everything; Delete or undo mid-drag waits', async t => {
@@ -1653,8 +1653,8 @@ abstract class Entity { protected long version; }`;
     await t.page.evaluate(() => localStorage.removeItem('cistem.loadView')); await t.page.reload(); await t.page.waitForTimeout(700);
     eq(await t.page.$('#totalRps'), null, 'no load total');
     eq(await t.page.$('#verdictWrap'), null, 'no verdict');
-    eq(await t.page.$$eval('#nodes .stat', e => e.length), 0, 'no rps on the cards');
-    eq(await t.page.$$eval('#nodes rect.fill', e => e.length), 0, 'no load bars');
+    eq(await t.page.$$eval('.node .stat', e => e.length), 0, 'no rps on the cards');
+    eq(await t.page.$$eval('.node rect.fill', e => e.length), 0, 'no load bars');
     eq(await t.page.$$eval('#labels .edge-label', e => e.filter(x => /rps/.test(x.textContent)).length), 0, 'no rps on connections');
     const svc = (await t.doc()).model.nodes.find(n => n.kind === 'service');
     await t.clickNode(svc.id);
@@ -1664,7 +1664,7 @@ abstract class Entity { protected long version; }`;
     await t.page.keyboard.press('Escape'); await t.page.keyboard.press('Escape');
     await t.page.keyboard.press('l'); await t.page.waitForTimeout(250);
     assert(await t.page.$('#totalRps'), 'load total back'); assert(await t.page.$('#verdictWrap'), 'verdict back');
-    assert(await t.page.$$eval('#nodes rect.fill', e => e.length) > 0, 'bars back');
+    assert(await t.page.$$eval('.node rect.fill', e => e.length) > 0, 'bars back');
     await t.page.reload(); await t.page.waitForTimeout(700);
     assert(await t.page.$('#totalRps'), 'remembered across a reload');
     await t.page.click('#loadToggle'); await t.page.waitForTimeout(200);
@@ -1830,7 +1830,7 @@ abstract class Entity { protected long version; }`;
       const bmp = await createImageBitmap(await it.getType('image/png')); return { w: bmp.width, h: bmp.height };
     });
     assert(clip && clip.w > 1000 && clip.h > 500, 'a 2x PNG of the whole diagram: ' + JSON.stringify(clip));
-    eq(await t.page.evaluate(() => document.querySelector('#nodes .node.sel') !== null), true, 'the selection comes back afterwards');
+    eq(await t.page.evaluate(() => document.querySelector('.node.sel') !== null), true, 'the selection comes back afterwards');
     // the SVG: framed on the drawing, no grid, fonts embedded, icons carried along
     await t.page.click('#ioBtn');
     const [dl] = await Promise.all([t.page.waitForEvent('download'), t.page.click('#downloadSvg')]);

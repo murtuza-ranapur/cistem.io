@@ -5,6 +5,7 @@
 import type { ReactNode } from 'react';
 import type { Box, Shape, Size } from '../../core/model';
 import { classBox } from '../class/classBox';
+import { componentCard } from '../system/Card';
 
 export interface Renderer {
   /** What is drawn inside the outline. */
@@ -13,6 +14,11 @@ export interface Renderer {
   size?(shape: Shape): Size;
   /** It writes the shape's label itself (a class's name in its header), so the usual label is left out. */
   writesLabel?: boolean;
+  /**
+   * It paints the shape's body itself (a component's card): the outline is not painted, only kept, unseen, to be
+   * pressed and measured by.
+   */
+  paintsBody?: boolean;
 }
 
 export const renderers: Record<string, Renderer> = {
@@ -27,4 +33,6 @@ export const renderers: Record<string, Renderer> = {
   },
   /** A class: its name, then its fields, then its methods. */
   class: classBox,
+  /** A component of a system: its card. */
+  component: componentCard,
 };

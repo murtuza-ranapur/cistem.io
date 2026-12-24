@@ -55,6 +55,13 @@ Feature: A system diagram drawn on the canvas screen
       Given I add a frame from the palette
       Then the frame is drawn before the system
 
+    Scenario: A card is drawn by the screen, between the system's lines and its labels
+      Then the cards are drawn after the system's lines and before its labels
+
+    Scenario: The selected card is drawn over the others
+      When I click the component "Clients"
+      Then the card of "Clients" is the last one drawn
+
     Scenario: A box drawn across the system takes its components and the frame beside them
       Given I add a frame from the palette
       When I draw a box across the whole system with Shift held

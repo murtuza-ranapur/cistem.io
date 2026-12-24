@@ -16,7 +16,7 @@ When('I open this system file:', async function (this: AppWorld, text: string) {
 When('I drag the component {string} by {int}, {int}', async function (this: AppWorld, name: string, dx: number, dy: number) {
   const id = (await system(this)).nodes.find(n => n.name === name)!.id;
   // how far a pixel of the mouse is on the canvas: the zoom of the group the components are drawn in
-  const k = await this.page.evaluate(() => Number(/scale\(([\d.]+)\)/.exec(document.querySelector('#nodes')?.closest('[transform*="scale"]')?.getAttribute('transform') ?? '')?.[1] ?? 1));
+  const k = await this.page.evaluate(() => Number(/scale\(([\d.]+)\)/.exec(document.querySelector('#sysLayer')?.closest('[transform*="scale"]')?.getAttribute('transform') ?? '')?.[1] ?? 1));
   const b = (await this.page.locator(`[data-node="${id}"] rect.body`).boundingBox())!, x = b.x + b.width / 2, y = b.y + 12;
   await this.page.mouse.move(x, y); await this.page.mouse.down();
   await this.page.mouse.move(x + 6, y + 6); await this.page.mouse.move(x + dx * k, y + dy * k, { steps: 10 });
