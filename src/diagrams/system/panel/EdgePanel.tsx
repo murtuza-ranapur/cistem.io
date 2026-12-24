@@ -10,7 +10,9 @@ import { removeShapes } from '../../freeform/actions';
 import { editPart, findNode, resultsOf, useSysDoc } from '../state';
 import { NotesSection } from '../../../notes/ItemNotes';
 import { hasNotes } from '../../../domain/notes';
-import { CheckField, NumberField, TextAreaField } from './controls';
+import { CheckField, TextAreaField } from './controls';
+import { PropertyFields } from '../../freeform/Properties';
+import { useDoc } from '../../shared';
 import { Seg, StyleRow, Swatches } from './StyleControls';
 
 const LineIcon = ({ dash, cap }: { dash?: string; cap?: boolean }) =>
@@ -59,6 +61,7 @@ function EndpointPicker({ e, eps, target, load, set }: { e: Edge; eps: { method:
 export function EdgePanel({ e }: { e: Edge }) {
   const doc = useSysDoc();
   const load = useLoadView(s => s.on);
+  const shape = useDoc('system').shapes.find(s => s.id === e.id);
   const a = findNode(doc, e.from), b = findNode(doc, e.to);
   if (!a || !b) return null;
   const eps = detailOf(b) === 'endpoints' ? b.endpoints ?? [] : [];
@@ -71,7 +74,7 @@ export function EdgePanel({ e }: { e: Edge }) {
   // with endpoints ticked, calls are per endpoint and the connection's are their sum
   const calls = listed
     ? <div className="wide calls-total" id="callsTotal">Calls per incoming request <b>{fmtCalls(edgeCalls(e))}</b> <span className="muted">· the sum over its endpoints</span></div>
-    : <NumberField path="calls" label="Calls per incoming request" wide value={e.calls} min={0} />;
+    : shape && <PropertyFields shape={shape} />;
   const notes = (
     <>
       {behaviour === 'cache' && <p className="note">Only cache misses travel down this edge.</p>}

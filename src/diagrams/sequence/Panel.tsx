@@ -13,6 +13,8 @@ import { Icon } from '../../ui/Icon';
 import { useSeqUi } from './state';
 import { useLinkedSystem, nodeOf, labelSuggestions, REPLY_LABELS, type LinkedSystem } from './linked';
 import { NotesSection } from '../../notes/ItemNotes';
+import { PropertySection } from '../freeform/Properties';
+import { useDoc } from '../shared';
 import { addBranch, addReply, depthOf, linkByName, moveParticipant, moveRows, nameOf, removeRow, renameId, spanOf, unwrap } from './actions';
 import { Seg, StyleRow, Swatches } from '../system/panel/StyleControls';
 import { geometry } from './geometry';
@@ -50,6 +52,7 @@ function SequencePanel() {
   const first = primaryOf(d, sel);
   const row = first?.what === 'row' ? d.rows.find(r => r.id === first.id) : undefined;
   const part = first?.what === 'part' ? d.participants.find(p => p.id === first.id) : undefined;
+  const shape = useDoc('sequence').shapes.find(s => s.id === (row ?? part)?.id);
   const itemName = row ? ITEM[row.t] : part ? 'Participant' : 'Diagram';
   const heading = row?.t === 'msg' ? row.label || `${nameOf(d, row.from)} → ${nameOf(d, row.to)}` : row?.t === 'note' ? (row.pos === 'left' ? 'left of ' : row.pos === 'right' ? 'right of ' : 'over ') + row.over.map(o => nameOf(d, o)).join(', ') : part ? part.name : title;
   const setTab = (t: 'item' | 'code') => useSeqUi.setState({ tab: t, draft: null });
@@ -69,6 +72,7 @@ function SequencePanel() {
         : row ? <BlockFields d={d} r={row} />
         : part ? <ParticipantFields d={d} p={part} sys={sys} />
         : <DiagramFields d={d} sys={sys} />}
+      {tab !== 'code' && shape && <PropertySection key={'p' + shape.id} shape={shape} />}
       {tab !== 'code' && part && <NotesSection type="shape" id={part.id} value={part.notes ?? ''} />}
     </>
   );

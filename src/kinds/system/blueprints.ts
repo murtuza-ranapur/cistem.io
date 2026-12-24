@@ -9,7 +9,7 @@ import type { PropertyDefinition, PropertyField, ShapeDefinition } from '../../c
 import { arrow, frame, rectangle } from '../../shapes/plain';
 import { common, ends, fill, run } from '../../styles/fields';
 import types from '../../../shared/component-types.json';
-import type { Behaviour } from '../../domain/model';
+import { CONTAINER_KINDS, type Behaviour } from '../../domain/model';
 
 export const property = (name: string, type: string, defaultValue?: unknown, field?: PropertyField): PropertyDefinition => ({ name, type, many: false, fields: [], ...(defaultValue !== undefined && { defaultValue }), ...field });
 const many = (p: PropertyDefinition): PropertyDefinition => ({ ...p, many: true });
@@ -56,7 +56,12 @@ export const components: ShapeDefinition[] = Object.entries(componentTypes).map(
 /** A boundary components live in: a cloud, an account, a VPC. */
 export const environment: ShapeDefinition = {
   ...frame, id: 'environment', version: 1, name: 'Environment', about: 'A cloud, account, VPC, region, data centre or team', aliases: ['cloud', 'account', 'vpc', 'region', 'datacentre', 'team', 'boundary'],
-  properties: [property('kind', 'text'), property('provider', 'text'), property('owner', 'text'), property('note', 'text')],
+  properties: [
+    property('kind', 'text', undefined, { label: 'Kind', options: Object.keys(CONTAINER_KINDS), optionLabels: Object.fromEntries(Object.entries(CONTAINER_KINDS).map(([k, v]) => [k, v.label])) }),
+    property('provider', 'text', undefined, { label: 'Provider', placeholder: 'aws · ibm · gcp · on-prem' }),
+    property('owner', 'text', undefined, { label: 'Owner', placeholder: 'team or company' }),
+    property('note', 'text', undefined, { label: 'Note', wide: true }),
+  ],
 };
 const lineOf = (id: string, name: string, about: string, properties: PropertyDefinition[]): ShapeDefinition =>
   ({ ...arrow, id, version: 1, connection: true, name, about, aliases: [], properties, style: { ...common, ...ends, ...run } });

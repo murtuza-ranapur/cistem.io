@@ -42,3 +42,11 @@ Then('the field {string} of a(n) {string} is a tick box', function (this: CoreWo
 
 Then('on a system canvas the fields of a(n) {string} are {string}', function (id: string, list: string) { assert.equal(labels(onSystem(id)), list); });
 Then('on a system canvas the field {string} of a(n) {string} is a number from {float}', function (label: string, id: string, min: number) { assert.equal(field(onSystem(id), label).min, min); });
+Then('on a system canvas the choice {string} of a(n) {string} is shown as {string}', function (label: string, id: string, list: string) {
+  const p = field(onSystem(id), label);
+  assert.equal(p.options?.map(o => p.optionLabels?.[o] ?? o).join(', '), list);
+});
+Given('the options of {string} of {string} are named', function (this: CoreWorld, name: string, id: string) {
+  const d = this.definitions[id];
+  this.definitions = { ...this.definitions, [id]: { ...d, properties: d.properties.map(p => (p.name === name ? { ...p, optionLabels: { a: 'A' } } : p)) } };
+});

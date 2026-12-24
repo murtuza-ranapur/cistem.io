@@ -75,8 +75,11 @@ export interface PropertyDefinition {
    * database's tables) or not at all.
    */
   label?: string;
-  /** The values text can take, for a property that is a choice. */
+  /** The values text can take, for a property that is a choice; and what each is called, where that is not the value itself. */
   options?: string[];
+  optionLabels?: Record<string, string>;
+  /** What an empty text field shows as a hint. */
+  placeholder?: string;
   /** The least and the most a number can be, and how far one step of its field goes. */
   min?: number;
   max?: number;
@@ -85,7 +88,7 @@ export interface PropertyDefinition {
   wide?: boolean;
 }
 /** How a property is offered for editing: the part of its definition a panel reads. */
-export type PropertyField = Pick<PropertyDefinition, 'label' | 'options' | 'min' | 'max' | 'step' | 'wide'>;
+export type PropertyField = Pick<PropertyDefinition, 'label' | 'options' | 'optionLabels' | 'placeholder' | 'min' | 'max' | 'step' | 'wide'>;
 
 /** One KIND of shape (rectangle, Kafka topic, class box). Data, so a new kind needs no new code. */
 export interface ShapeDefinition {
