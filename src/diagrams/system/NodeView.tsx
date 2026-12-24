@@ -21,7 +21,7 @@ const BAND = 24, MARK = 16, KIND_X = 9 + MARK + 6;
 /** The band's outline: the card's top corners, inside its border. */
 const band = (w: number) => `M.75 ${BAND}V9A8.25 8.25 0 0 1 9 .75H${w - 9}A8.25 8.25 0 0 1 ${w - .75} 9V${BAND}Z`;
 
-const CHIP_CHAR = 6.1, CHIP_PAD = 6, CHIP_GAP = 4;
+const CHIP_CHAR = 5.7, CHIP_PAD = 7, CHIP_GAP = 5;
 /** The summary as chips, one per part: as many as fit across `room`, and the first cut short if even that does not. */
 function chips(text: string, room: number): { label: string; x: number; w: number }[] {
   const out: { label: string; x: number; w: number }[] = [];
@@ -59,8 +59,9 @@ function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animat
       <g className="sum" transform={`translate(12 ${load ? 46 : 54})`}>
         {chips(summary(n), w - 24).map(c => (
           <g key={c.x}>
-            <rect className="chip" x={c.x} y={0} width={c.w} height={load ? 14 : 16} rx={4} />
-            <text x={c.x + CHIP_PAD} y={load ? 10.5 : 11.5}>{c.label}</text>
+            <rect className="sumchip" x={c.x + .5} y={.5} width={c.w - 1} height={load ? 14 : 16} rx={load ? 7 : 8} />
+            {/* centred, so a label a little narrower or wider than reckoned still sits evenly in its pill */}
+            <text x={c.x + c.w / 2} y={load ? 10.8 : 11.8} textAnchor="middle">{c.label}</text>
           </g>
         ))}
       </g>

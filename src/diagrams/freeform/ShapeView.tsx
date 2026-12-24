@@ -98,15 +98,24 @@ export function Ports({ id, box, k, sides }: { id: string; box: Box; k: number; 
 /** The eight handles a selected shape is resized by. Their names are compass points: nw is the top-left corner. */
 export const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const;
 export type Handle = typeof HANDLES[number];
-/** `only` "width": the two on its sides, for a shape whose height is not the user's to set. */
+/**
+ * What a selected shape is resized by. One grip shows, a disc at the bottom-right corner; the other edges and corners
+ * are still there to drag, unseen. `only` "width": a shape whose height is not the user's to set has its two sides,
+ * and its grip pulls the right one.
+ */
 export function ResizeHandles({ box, k, only = 'both' }: { box: Box; k: number; only?: 'both' | 'width' }) {
-  const size = 8 / k;
+  const size = 8 / k, r = (FINGER ? 13 : 9) / k, grip: Handle = only === 'both' ? 'se' : 'e';
+  const gx = box.x + box.width, gy = box.y + box.height, u = r / 6;   // the arrow is drawn in a 12-unit square
   return (
     <g className="ff-resize">
-      {HANDLES.filter(h => only === 'both' || h === 'e' || h === 'w').map(h => {
+      {HANDLES.filter(h => h !== grip && (only === 'both' || h === 'w')).map(h => {
         const x = box.x + box.width * (h.includes('w') ? 0 : h.includes('e') ? 1 : 0.5), y = box.y + box.height * (h.includes('n') ? 0 : h.includes('s') ? 1 : 0.5);
         return <rect key={h} data-resize={h} className={'h-' + h} x={x - size / 2} y={y - size / 2} width={size} height={size} />;
       })}
+      <g data-resize={grip} className={'ff-grip h-' + grip} style={{ '--grip-r-on': `${r * 1.2}px` } as React.CSSProperties}>
+        <circle cx={gx} cy={gy} r={r} />
+        <path transform={`translate(${gx - r} ${gy - r}) scale(${u})`} d={grip === 'se' ? 'M4.2 4.2 7.8 7.8M5.4 7.8h2.4V5.4M6.6 4.2H4.2v2.4' : 'M3 6h6M4.6 4.2 3 6l1.6 1.8M7.4 4.2 9 6 7.4 7.8'} />
+      </g>
     </g>
   );
 }
