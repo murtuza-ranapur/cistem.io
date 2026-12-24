@@ -52,8 +52,8 @@ export function Canvas() {
 
   // the one shape the kind wants over the others
   const top = (view?.onTop?.(selection?.type === 'shape' ? selection.ids[0] ?? null : null) ?? null);
-  /** A plain frame on a canvas whose kind draws its own layer: drawn before the layer. */
-  const behind = (s: Shape) => !isLine(s) && !!definitionOf(s)?.canContain && !own.has(s.id);
+  /** A frame the screen draws, on a canvas whose kind draws its own layer: drawn before the layer, so the kind's lines run over it. */
+  const behind = (s: Shape) => !isLine(s) && !!definitionOf(s)?.canContain && !layer.has(s.id);
   const drawShape = (s: Shape) => {
     const on = isSelected(selection, 'shape', s.id);
     if (isLine(s)) return <LineView key={s.id} line={s} points={drawnLine(d, s, boxes).points} style={styleOf(d, s)} on={on} />;

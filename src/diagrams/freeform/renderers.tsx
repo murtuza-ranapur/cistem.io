@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import type { Box, Shape, Size } from '../../core/model';
 import { classBox } from '../class/classBox';
 import { componentCard } from '../system/Card';
+import { environmentFrame } from '../system/Environment';
 
 export interface Renderer {
   /** What is drawn inside the outline. */
@@ -35,4 +36,6 @@ export const renderers: Record<string, Renderer> = {
   class: classBox,
   /** A component of a system: its card. */
   component: componentCard,
+  /** An environment of a system: its frame. */
+  environment: environmentFrame,
 };

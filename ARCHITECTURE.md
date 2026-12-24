@@ -397,6 +397,11 @@ draws each card as it draws any shape: in its place in the drawing order, in the
 - A kind's view can give a `Top` layer, drawn over the screen's shapes (a connection's label, foreign keys), and
   name one shape to draw last (`onTop`: the selected card, so an opened one is not covered).
 - Since a card is in the drawing order, a plain shape made before it is under it, as on any canvas.
+- An environment is drawn the same way (the "environment" renderer, `src/diagrams/system/Environment.tsx`): what
+  its frame says is read from its own shape (`containerOf`); where it is drawn is asked of the system, because
+  while components are dragged a frame stays round where they were. Like every frame the screen draws on a
+  kind's canvas, it is drawn before the kind's layer, so connections run over it.
+- The system's layer paints connection lines only.
 
 ### A class diagram is a canvas; its tools say their edits to the core
 

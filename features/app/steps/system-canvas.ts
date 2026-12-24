@@ -38,7 +38,7 @@ When('I draw a box across the whole system with Shift held', async function (thi
 });
 
 Then('the system is drawn on the canvas screen', async function (this: AppWorld) {
-  await this.page.waitForSelector('#ffSvg #sysLayer');
+  await this.page.waitForSelector('#ffSvg #sysLayer', { state: 'attached' });   // one level line has no height to be seen by
   assert.equal(await this.page.locator('#ffSvg [data-node]').count(), 3);
   assert.equal(await this.page.locator('#ffSvg #edges [data-edge]').count(), 1);
   assert.equal(await this.page.locator('#ffSvg [data-container]').count() > 0, true);
