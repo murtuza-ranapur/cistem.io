@@ -150,9 +150,9 @@ class T {
     assert(!(await t.node('n5')), 'db should be gone');
   });
 
-  await test('inspector trash button removes the node', async t => {
+  await test('Delete in the panel\'s more menu removes the node', async t => {
     await t.clickNode('n6');
-    await t.page.click('#sheetBody [data-action="delete-node"]'); await t.page.waitForTimeout(200);
+    await t.page.click('#sheetBody [data-action="node-more"]'); await t.page.click('[data-menu="n-delete"]'); await t.page.waitForTimeout(200);   // Delete is under the panel's "more"; ⌫ is the quick way
     assert(!(await t.node('n6')), 'queue should be gone');
   });
 
@@ -522,7 +522,8 @@ class T {
 
   await test('labels are sentence case and fields look editable', async t => {
     await t.clickNode('n3');
-    const upper = await t.page.evaluate(() => [...document.querySelectorAll('#inspector *')].filter(e => getComputedStyle(e).textTransform === 'uppercase').map(e => e.className).slice(0, 5));
+    // field labels and values are never forced to capitals. The kind over the name and a group's heading are small caps, like the kind on a card
+    const upper = await t.page.evaluate(() => [...document.querySelectorAll('#inspector *')].filter(e => getComputedStyle(e).textTransform === 'uppercase' && !e.closest('.nh-text .k, .pgroup > h5')).map(e => e.className).slice(0, 5));
     eq(upper.length, 0, 'nothing forced to uppercase: ' + upper);
     const lower = await t.page.$$eval('#sheetBody label', ls => ls.map(l => (l.childNodes[0]?.textContent || '').trim()).filter(x => x && /^[a-z]/.test(x)));
     eq(lower.join(','), '', 'labels start with a capital');
@@ -567,9 +568,9 @@ class T {
     await t.page.click('#panelBtn'); await t.page.waitForTimeout(250); assert(!(await panelOpen(t)), 'toolbar button hides');
   });
 
-  await test('clients have a delete button in the panel', async t => {
+  await test('clients can be deleted from the panel', async t => {
     await t.clickNode('n1');
-    await t.page.click('#sheetBody [data-action="delete-node"]'); await t.page.waitForTimeout(200);
+    await t.page.click('#sheetBody [data-action="node-more"]'); await t.page.click('[data-menu="n-delete"]'); await t.page.waitForTimeout(200);   // Delete is under the panel's "more"; ⌫ is the quick way
     assert(!(await t.node('n1')), 'client deleted');
   });
 
@@ -1674,6 +1675,7 @@ abstract class Entity { protected long version; }`;
   await test('component style: a dashed border, from the panel', async t => {
     const svc = (await t.doc()).model.nodes.find(n => n.kind === 'service');
     await t.clickNode(svc.id);
+    await t.page.click('#sheetBody [data-tab="style"]');   // how the card looks has a tab of its own
     await t.page.click('[data-style="border:dashed"]'); await t.page.waitForTimeout(200);
     eq((await t.node(svc.id)).border, 'dashed');
     const dash = await t.page.$eval(`[data-node="${svc.id}"] rect.body`, r => getComputedStyle(r).strokeDasharray);
@@ -1726,6 +1728,7 @@ abstract class Entity { protected long version; }`;
   await test('component colour: applies to every selected component, Default restores the type colour', async t => {
     const nodes = (await t.doc()).model.nodes.filter(n => n.kind !== 'entry').slice(0, 2);
     await t.clickNode(nodes[0].id); await t.clickNode(nodes[1].id, ['Shift']);
+    await t.page.click('#sheetBody [data-tab="style"]');
     await t.page.click('[data-style="color:amber"]'); await t.page.waitForTimeout(200);
     const after = (await t.doc()).model.nodes.filter(n => nodes.some(m => m.id === n.id)).map(n => n.color);
     eq(after.join(), 'amber,amber', 'both recoloured');
@@ -1806,7 +1809,9 @@ abstract class Entity { protected long version; }`;
     const logo = (await t.node(svc.id)).logo;
     assert(/^data:image\/png;base64,/.test(logo || ''), 'stored as a small data URL');
     assert(await t.page.$(`[data-node="${svc.id}"] image.nlogo`), 'drawn on the card');
-    assert(await t.page.$('#logoField img'), 'shown in the panel');
+    await t.page.click('#sheetBody [data-tab="style"]');
+    assert(await t.page.$('#logoField img'), 'shown in the panel, under Style');
+    assert(await t.page.$('#sheetBody .nh-tile img'), 'and as its picture in the heading');
     await t.page.click('#logoRemove'); await t.page.waitForTimeout(200);
     eq((await t.node(svc.id)).logo, undefined, 'removed');
     await t.page.keyboard.press('Control+z'); await t.page.waitForTimeout(200);

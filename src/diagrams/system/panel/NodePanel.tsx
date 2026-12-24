@@ -1,9 +1,11 @@
-/** A component's panel: Capacity (its fields and live load numbers) and, for types with detail, its schema. */
+/** A component's panel: Details (what it is, and its load model), its schema for types with detail, its notes, and Style (how its card looks). */
 import { CONTAINER_KINDS, LOAD_FIELDS, kindLabel, ancestry, detailOf, isAsync, isSource, qty, totalRps, typeDef, type Doc, type Node } from '../../../domain/model';
 import { fmt, fmtMs } from '../../../lib/format';
 import { activate, peek, tabs, useTabs } from '../../../store/tabs';
-import { Icon } from '../../../ui/Icon';
+import { openMenu } from '../../../ui/Menu';
+import { duplicateSelection } from '../../../store/commands';
 import { removeShapes } from '../../freeform/actions';
+import { KindArtIcon } from '../KindArt';
 import { editParts, resultsOf, selectedNodeIds, useSysDoc } from '../state';
 import { PropertyFields } from '../../freeform/Properties';
 import { useDoc } from '../../shared';
@@ -26,23 +28,39 @@ export function NodePanel({ n }: { n: Node }) {
   const load = useLoadView(st => st.on);
   return (
     <>
-      <div className="head">
-        <span className="k" style={{ color: `var(--c-${kind})` }}><KindIcon kind={kind} />{kindLabel(n)}</span>
-        <strong>{n.name}</strong><span className="spacer" />
-        <button type="button" className="icon danger" data-action="delete-node" title="Delete (⌫)" aria-label="Delete" onClick={() => removeShapes([n.id])}>
-          <Icon name="ic-trash" />
+      <div className="head nhead">
+        <span className="nh-tile" style={{ '--kc': `var(--c-${kind})` } as React.CSSProperties}>{n.logo ? <img src={n.logo} alt="" /> : <KindArtIcon kind={n.kind} />}</span>
+        <span className="nh-text"><span className="k" style={{ color: `var(--c-${kind})` }}>{kindLabel(n)}</span><strong>{n.name}</strong></span>
+        <span className="spacer" />
+        {/* what is done to the whole component, out of the way of its fields */}
+        <button type="button" className="icon" data-action="node-more" aria-haspopup="menu" aria-label="More" title="More"
+          onClick={e => openMenu(e.currentTarget, n.name, [
+            { label: 'Duplicate', id: 'n-duplicate', run: () => { duplicateSelection(); } },
+            { label: 'Delete', id: 'n-delete', danger: true, sep: true, run: () => removeShapes([n.id]) },
+          ])}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg>
         </button>
       </div>
       <div className="tabs">
         <button type="button" data-tab="capacity" className={tab === 'capacity' ? 'on' : ''} onClick={() => setPanelUi({ tab: 'capacity' })}>{load ? 'Capacity' : 'Details'}</button>
-        {dk && <button type="button" data-tab="schema" className={tab === 'schema' ? 'on' : ''} onClick={() => setPanelUi({ tab: 'schema' })}>{SCHEMA_LABEL[dk] ?? 'Detail'}</button>}
+        {dk && <button type="button" data-tab="schema" className={tab === 'schema' ? 'on' : ''} onClick={() => setPanelUi({ tab: 'schema' })}>{SCHEMA_LABEL[dk] ?? 'Detail'}{count(n, dk) > 0 && <span className="tab-n">{count(n, dk)}</span>}</button>}
         <button type="button" data-tab="notes" className={tab === 'notes' ? 'on' : ''} onClick={() => setPanelUi({ tab: 'notes' })}><NotesLabel value={n.notes ?? ''} /></button>
+        <button type="button" data-tab="style" className={tab === 'style' ? 'on' : ''} onClick={() => setPanelUi({ tab: 'style' })}>Style</button>
       </div>
       {tab === 'notes' ? <ItemNotes type="shape" id={n.id} value={n.notes ?? ''} />
-        : tab === 'schema' && dk ? <SchemaTab n={n} /> : <CapacityTab n={n} />}
+        : tab === 'schema' && dk ? <SchemaTab n={n} />
+        : tab === 'style' ? <StyleTab n={n} /> : <CapacityTab n={n} />}
       <AppearsIn nodeId={n.id} />
     </>
   );
+}
+
+/** How many endpoints or tables it has, for the tab that lists them. */
+const count = (n: Node, detail: string) => (detail === 'endpoints' ? n.endpoints?.length : detail === 'tables' ? n.tables?.length : 0) ?? 0;
+
+/** One group of fields in the panel, under a small heading. */
+function Group({ title, aside, id, rows, children }: { title: string; aside?: string; id?: string; rows?: boolean; children: React.ReactNode }) {
+  return <section className={'pgroup' + (rows ? ' rows' : '')} id={id}><h5>{title}{aside && <span>{aside}</span>}</h5>{children}</section>;
 }
 
 export const KindIcon = ({ kind, colour }: { kind: string; colour?: string }) => (
@@ -68,6 +86,7 @@ function CapacityTab({ n }: { n: Node }) {
   const load = useLoadView(st => st.on);
   const opts = containerOptions(doc);
   const label = (v: string) => opts.find(o => o.value === v)?.label ?? v;
+  const cap = resultsOf(doc).nodes[n.id]?.cap;
   // its fields are its shape's properties, as the shape's definition on this canvas offers them
   const shape = useDoc('system').shapes.find(s => s.id === n.id);
   const underLoad = (p: { name: string }) => LOAD_FIELDS.has(p.name), other = (p: { name: string }) => !LOAD_FIELDS.has(p.name);
@@ -77,21 +96,38 @@ function CapacityTab({ n }: { n: Node }) {
     : <Stats doc={doc} id={n.id} />;
   return (
     <div className="tab">
-      <div className="props">
-        <TextField path="name" label="name" wide value={n.name} required />
-        <SelectField path="container" label="Environment" wide value={n.container ?? ''} empty="No environment" options={opts.map(o => o.value)} labelOf={label} />
-        {shape && <PropertyFields shape={shape} only={load ? undefined : other} />}
-        {isSource(n) && <Platforms n={n} />}
-        <LogoField n={n} />
-        <NodeStyle n={n} />
-      </div>
-      {load ? numbers : hasLoadFields && shape && (
-        <details className="loadsec" id="loadSection">
-          <summary>Load model <span className="muted">· hidden on the canvas</span></summary>
-          <div className="props"><PropertyFields shape={shape} only={underLoad} /></div>
-          <p className="note">These feed the load simulation. Turn it on with the gauge in the top bar (L) to see rps, capacity and utilisation.</p>
-        </details>
+      <Group title="Identity" rows>
+        <div className="props">
+          <TextField path="name" label="name" wide value={n.name} required />
+          {shape && <PropertyFields shape={shape} only={other} />}
+          <div className="wide env-field">
+            <SelectField path="container" label="Environment" wide value={n.container ?? ''} empty="No environment" options={opts.map(o => o.value)} labelOf={label} />
+            {/* closed, the field reads as where it is: the path of names, then the kind. Open, the list is the indented tree */}
+            <span className="env-shown" aria-hidden="true">{n.container ? <><span className="env-path">{envPath(doc, n.container)}</span><span className="env-kind">{CONTAINER_KINDS[doc.containers.find(c => c.id === n.container)!.kind].label}</span></> : <span className="env-path">No environment</span>}</span>
+          </div>
+          {isSource(n) && <Platforms n={n} />}
+        </div>
+      </Group>
+      {hasLoadFields && shape && (
+        <Group title="Load model" aside={load ? undefined : 'hidden on the canvas'} id="loadSection">
+          <div className="props load-props"><PropertyFields shape={shape} only={underLoad} /></div>
+          {!load && <p className="note">{cap !== undefined && Number.isFinite(cap) && !isSource(n) && <>Handles up to <b>{fmt(cap)} rps</b>. </>}Turn on load with the gauge in the top bar (L) to see it on the canvas.</p>}
+        </Group>
       )}
+      {load && numbers}
+    </div>
+  );
+}
+
+/** The names from the outermost environment down to this one: "AWS › acq-edge". */
+const envPath = (doc: Doc, id: string) => ancestry(doc, id).reverse().map(c => doc.containers.find(x => x.id === c)?.name ?? c).join(' › ');
+
+/** How its card looks: a logo, a colour, the border. */
+function StyleTab({ n }: { n: Node }) {
+  return (
+    <div className="tab">
+      <Group title="Logo"><div className="props"><LogoField n={n} /></div></Group>
+      <Group title="Card"><div className="props"><NodeStyle n={n} /></div></Group>
     </div>
   );
 }

@@ -211,6 +211,35 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 .head .k{font-size:12px;display:inline-flex;align-items:center;gap:5px;font-weight:500;white-space:nowrap}
 .head .k svg{width:16px;height:16px;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .head .spacer{flex:1}
+/* a component's heading: its picture in a tile, then its kind over its name */
+.head.nhead{gap:10px}
+.nh-tile{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:10px;background:color-mix(in srgb,var(--kc) 10%,var(--panel))}
+.nh-tile img,.nh-tile svg{width:20px;height:20px}
+.nh-tile .art-line{fill:none;stroke:var(--kc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nh-text{display:flex;flex-direction:column;min-width:0}
+.head .nh-text .k{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;line-height:14px}
+.head .nh-text strong{font-size:15px;line-height:20px}
+.tabs .tab-n{margin-left:6px;padding:0 5px;border-radius:999px;background:var(--line-2);font:10.5px var(--mono);color:var(--muted)}
+/* the panel's fields come in groups, each on a faint card under a small heading */
+.tab:has(>.pgroup){display:flex;flex-direction:column;gap:10px}
+.pgroup{background:var(--panel-2);border-radius:12px;padding:10px 12px 12px}
+.pgroup>h5{margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pgroup>h5 span{font-weight:400;letter-spacing:0;text-transform:none;font-size:12px}
+.pgroup .note{margin:8px 0 0}
+/* in rows: each field beside its name */
+.pgroup.rows .props{grid-template-columns:minmax(0,1fr);gap:8px}
+.pgroup.rows .props>label,.pgroup.rows .env-field>label{grid-column:1/-1;display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px;font-size:13px}
+/* the load model's numbers, three across */
+.pgroup .load-props{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
+/* the environment: closed, it reads as the path to it and its kind, drawn over the select (whose own text is hidden) */
+.env-field{position:relative}
+#sheetBody .env-field select,.env-field select{color:transparent!important}
+#sheetBody .env-field select option,.env-field select option{color:var(--fg)!important}
+.env-shown{position:absolute;left:115px;right:28px;top:0;bottom:0;display:flex;align-items:center;gap:8px;pointer-events:none;font:12.5px var(--mono);color:var(--fg);white-space:nowrap;overflow:hidden}
+.env-path{overflow:hidden;text-overflow:ellipsis}
+.env-field::after{content:'';position:absolute;right:12px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid var(--fg);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);pointer-events:none}
+.pgroup .lf-label{display:none}
+.env-kind{margin-left:auto;flex:none;font:11.5px var(--font);color:var(--muted)}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 -16px 12px;padding:0 16px}
 .tabs button{border:none;background:transparent;border-radius:0;padding:6px 10px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs button:hover{background:transparent;color:var(--fg)}
