@@ -1,10 +1,10 @@
 /**
- * How tall a component's card is, and how much of its list fits when it is opened. Here, beside what lays a
- * system out (frames, Organise), because they need a card's size; what the card says is the kind's
- * (src/kinds/system/chips.ts). Deterministic (no font metrics), so what lays cards out agrees with what is drawn.
+ * How tall a component's card is, and how much of its list fits when it is opened. It depends on what the card
+ * says (./chips.ts), so it is the kind's; what lays a system out (frames, Organise) is told it (./layout.ts).
+ * Deterministic (no font metrics), so what lays cards out agrees with what is drawn.
  */
-import { chipsExtra, type CardNode } from '../kinds/system/chips';
-import { EXP, NODE_H, detailOf, endpointRowH, nodeWidthFor, topicFields, type Detail, type Table } from './model';
+import { chipsExtra, type CardNode } from './chips';
+import { EXP, NODE_H, detailOf, endpointRowH, nodeWidthFor, topicFields, type Detail, type Table } from '../../domain/model';
 
 /** The line that ends a list too long for its card. */
 export const MORE_H = 24;

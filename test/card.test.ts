@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chipsExtra, chipsOf, placeChips } from '../src/kinds/system/chips';
 import { componentProperties } from '../src/kinds/system/index';
-import { fitList, nodeHeight } from '../src/domain/cardSize';
+import { fitList, nodeHeight } from '../src/kinds/system/cardSize';
 import { EXP, NODE_H, TYPES, makeNode, nodeWidthFor, type Kind } from '../src/domain/model';
 import { layoutDetail } from '../src/diagrams/system/detail';
 

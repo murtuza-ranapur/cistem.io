@@ -3,7 +3,7 @@ import {
   NODE_H, CONTAINER_KINDS, makeNode, makeContainer, typeDef, detailOf, hasSchemaDetail, topicFields, nodeWidth,
   type Doc, type Kind, type ContainerKind, type Node,
 } from '../../domain/model';
-import { layeredLayout } from '../../domain/layout';
+import { layeredLayout } from '../../kinds/system/layout';
 import { create } from 'zustand';
 import { animate } from '../../lib/browser';
 import { selectOne } from '../../store/editor';

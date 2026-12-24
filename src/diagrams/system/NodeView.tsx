@@ -2,7 +2,7 @@
 import { memo, useState } from 'react';
 import { NODE_H, qty, typeDef, kindLabel, paletteCss, isSource, detailOf, nodeWidthFor, type Node } from '../../domain/model';
 import { CHIP_LINE, chipRoom, chipsExtra, chipsOf, placeChips, type PlacedChip } from '../../kinds/system/chips';
-import { nodeHeight } from '../../domain/cardSize';
+import { nodeHeight } from '../../kinds/system/cardSize';
 import type { NodeResult } from '../../domain/engine';
 import { fmt, fmtMs, trunc } from '../../lib/format';
 import { kindColour } from './geometry';

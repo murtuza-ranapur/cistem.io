@@ -3,7 +3,7 @@ import {
   NODE_H, nodeWidthFor, ancestry, typeDef,
   type Doc, type Node, type Frame,
 } from '../../domain/model';
-import { nodeHeight } from '../../domain/cardSize';
+import { nodeHeight } from '../../kinds/system/cardSize';
 import type { Box, Point } from '../../store/viewport';
 
 export type Side = 'n' | 'e' | 's' | 'w';
@@ -62,8 +62,8 @@ export const kindColour = (kind: string) => `var(--c-${kind}, ${typeDef(kind).co
 
 // ---------- environment frames ----------
 
-export { computeFrames } from '../../domain/frames';
-import { computeFrames } from '../../domain/frames';
+export { computeFrames } from '../../kinds/system/layout';
+import { computeFrames } from '../../kinds/system/layout';
 
 /** Deepest environment whose frame contains the point, ignoring `skip` and what's inside it. */
 export function containerAt(doc: Doc, frames: Record<string, Frame>, x: number, y: number, skip: string | null = null): string | null {

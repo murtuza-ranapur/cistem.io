@@ -433,8 +433,9 @@ load is shown.
   component type and no property by name.
 - What each property says is in `src/kinds/system/blueprints.ts` (`SAID`, and `SAID_BY` where one type says a
   property its own way: an SQS queue's key is its "group"). A new type or property gets its chip there.
-- A card's height, and how much of an opened list fits, are in `src/domain/cardSize.ts`, beside the frames and
-  Organise that need them.
+- A card's height, and how much of an opened list fits, depend on its chips, so they are the kind's too
+  (`src/kinds/system/cardSize.ts`). Frames and Organise (`src/domain/frames.ts`, `layout.ts`) are told how tall
+  a card is; `src/kinds/system/layout.ts` hands it to them.
 
 ### A class diagram is a canvas; its tools say their edits to the core
 

@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { makeNode, perPartition } from '../src/domain/model';
 import { exampleDoc } from './example';
 import { compute } from '../src/domain/engine';
-import { layeredLayout } from '../src/domain/layout';
+import { layeredLayout } from '../src/kinds/system/layout';
 import { fromFile, toFile, v3to4 } from '../src/domain/document';
 
 const res = '/home/claude/cistem.io/backend/src/test/resources/'.replace('/home/claude/cistem.io/', new URL('..', import.meta.url).pathname);

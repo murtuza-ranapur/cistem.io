@@ -4,7 +4,7 @@
  */
 import { NODE_H, EXP, detailOf, topicFields, foreignKeys, pathCols, wrapPath, type Doc, type Node } from '../../domain/model';
 import { chipsExtra } from '../../kinds/system/chips';
-import { MORE_H, fitList } from '../../domain/cardSize';
+import { MORE_H, fitList } from '../../kinds/system/cardSize';
 import { trunc } from '../../lib/format';
 import { nodeW } from './geometry';
 
