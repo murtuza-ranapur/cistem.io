@@ -1,10 +1,11 @@
-/** A component on the canvas: its card (a band with its kind, then name, summary chips, load bar), expanded detail and connection ports. */
+/** A component on the canvas: its card (a band in its kind's colour, then name, summary chips, load bar), expanded detail and connection ports. */
 import { memo, useState } from 'react';
 import { NODE_H, qty, typeDef, kindLabel, paletteCss, isSource, detailOf, nodeWidthFor, nodeHeight, type Node } from '../../domain/model';
 import type { NodeResult } from '../../domain/engine';
 import { fmt, fmtMs, trunc } from '../../lib/format';
 import { kindColour, summary } from './geometry';
 import { NoteBadge } from '../../notes/NoteBadge';
+import { KindArt } from './KindArt';
 import { layoutDetail, type DetailItem, type Tag } from './detail';
 
 import type { EndpointCalls } from './endpointCalls';
@@ -51,7 +52,7 @@ function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animat
       <rect className="body" width={w} height={h} rx={9} />
       <path className="band" d={band(w)} />
       {n.logo ? <image className="nlogo" href={n.logo} x={8} y={(BAND - MARK - 2) / 2} width={MARK + 2} height={MARK + 2} preserveAspectRatio="xMidYMid meet" />
-        : <use href={'#' + t.icon} className="glyph" x={9} y={(BAND - MARK) / 2} width={MARK} height={MARK} />}
+        : <KindArt kind={n.kind} x={9} y={(BAND - MARK) / 2} size={MARK} />}
       <text className="kind" x={KIND_X} y={16}>{kindLabel(n)}</text>
       {/* without the load model, the name and the chips spread over the card */}
       <text className="name" data-text="label" data-text-required x={12} y={load ? 40 : 43}>{trunc(n.name || '', (w - 24) / 7.2)}</text>

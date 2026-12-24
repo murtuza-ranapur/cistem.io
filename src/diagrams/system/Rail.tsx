@@ -1,7 +1,7 @@
 /** The system palette, built from shared/component-types.json: click to add, drag onto the canvas, or search. */
 import { usePalette as useShapes } from '../freeform/Rail';
 import { NODE_H, TYPES, typeDef } from '../../domain/model';
-import { Icon } from '../../ui/Icon';
+import { KindArtIcon } from './KindArt';
 import { addContainer, addNode } from './actions';
 import { computeFrames, containerAt, kindColour, nodeH, nodeW } from './geometry';
 import { sysDoc } from './state';
@@ -58,7 +58,7 @@ export function usePalette(): PaletteSection[] {
       const t = typeDef(k);
       return {
         key: k, label: t.label, about: t.about, aliases: t.aliases,
-        icon: <span className="pal-ic" style={{ '--kc': kindColour(k) } as React.CSSProperties}><Icon name={t.icon} /></span>,
+        icon: <span className="pal-ic" style={{ '--kc': kindColour(k) } as React.CSSProperties}><KindArtIcon kind={k} /></span>,
         attrs: { 'data-add': k },
         place: { w: t.w, h: NODE_H, preview: (at: Point) => landing(at, t.w, NODE_H), drop: (at: Point) => addNode(k, at.x, at.y) },
         add: (at?: Point) => { if (at) addNode(k, at.x - t.w / 2, at.y - NODE_H / 2); else addNode(k); },
@@ -67,7 +67,7 @@ export function usePalette(): PaletteSection[] {
   }));
   sections.push({ title: 'Canvas', items: [{
     key: 'environment', label: 'Environment', about: 'A box around components: an account, a VPC, a cluster', aliases: ['container', 'vpc', 'account', 'cluster', 'region', 'group'],
-    icon: <span className="pal-ic" style={{ '--kc': 'var(--muted)' } as React.CSSProperties}><Icon name="ic-container" /></span>,
+    icon: <span className="pal-ic" style={{ '--kc': 'var(--muted)' } as React.CSSProperties}><KindArtIcon kind="environment" /></span>,
     attrs: { 'data-add-container': '1' },
     place: { w: 260, h: 140, preview: (at: Point) => landing(at, 260, 140, true), drop: (at: Point) => addContainer('cloud', at.x, at.y) },
     add: at => { if (at) addContainer('cloud', at.x - 130, at.y - 70); else addContainer(); },

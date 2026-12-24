@@ -5,7 +5,8 @@ import { textWidth } from '../../lib/browser';
 import { trunc } from '../../lib/format';
 
 const FONT = '"IBM Plex Sans", system-ui, sans-serif';
-const titleW = (s: string) => textWidth(s, `600 12.5px ${FONT}`);
+/** The title is drawn in small capitals, spaced out (style.css): measured as it is drawn. */
+const titleW = (s: string) => textWidth(s.toUpperCase(), `600 10.5px ${FONT}`) + s.length * 1.26;
 const kindW = (s: string) => textWidth(s, `10.5px ${FONT}`) + s.length * 0.42;
 const metaW = (s: string) => textWidth(s, '10.5px "IBM Plex Mono", monospace');
 

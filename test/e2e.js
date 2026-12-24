@@ -1835,7 +1835,7 @@ abstract class Entity { protected long version; }`;
     await t.page.click('#ioBtn');
     const [dl] = await Promise.all([t.page.waitForEvent('download'), t.page.click('#downloadSvg')]);
     const svg = require('fs').readFileSync(await dl.path(), 'utf8');
-    assert(!/<pattern/.test(svg), 'no grid'); assert(/@font-face/.test(svg), 'fonts embedded'); assert(/<symbol id="ic-service"/.test(svg), 'icons included');
+    assert(!/<pattern/.test(svg), 'no grid'); assert(/@font-face/.test(svg), 'fonts embedded'); assert(/<symbol id="ic-db"/.test(svg), 'icons included');   // a line icon (a microservice's picture is drawn in place now, with no symbol to carry)
     assert(!/class="hit"/.test(svg) && !/\.hit/.test(svg.slice(0, 200)), 'no hit areas');
     // sequence and class diagrams export too
     for (const kind of ['sequence', 'class']) {
