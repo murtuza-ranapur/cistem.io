@@ -1,7 +1,6 @@
 /* cistem.dev — desktop-first three-pane shell; stacks on narrow screens. */
 :root{--insp-w:384px;
   --shade:#000; --bg:#f4efe8; --panel:#ffffff; --panel-2:#f8f6f2; --fg:#0f112e; --muted:#62657f; --line:#e3ded6; --line-2:#f0ece5; --grid:#d9d1c4;
-  --band:#eef2ff; --band-ink:#3730a3;
   --accent:#4f46e5; --node:#ffffff; --node-line:#cfcddd; --edge:#7c80a8; --sel:#4f46e5; --sel-soft:rgba(79,70,229,.14);
   --ok:#2f8f5b; --warn:#d08a0e; --crit:#c73a3a; --ok-soft:#dff1e6; --warn-soft:#fbeccc; --crit-soft:#f9dede;
   --c-entry:#b86a12; --c-lb:#5b6b7c; --c-service:#2b6cb0; --c-cache:#c0392b; --c-db:#2f6f9f; --c-queue:#2a2f35; --pal-l:46%; --solid-l:80%;
@@ -15,7 +14,6 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --shade:#fff; --bg:#121417; --panel:#1a1d21; --panel-2:#1f2328; --fg:#e7e9ec; --muted:#98a1ab; --line:#2b3138; --line-2:#242930; --grid:#262a31;
-  --band:color-mix(in srgb,var(--sel) 16%,var(--node)); --band-ink:#c7d2fe;
   --accent:#6aa3e8; --node:#1f2328; --node-line:#4a5059; --edge:#9198a1; --sel:#6aa3e8; --sel-soft:rgba(106,163,232,.18);
   --ok:#4fbf7f; --warn:#e8a93a; --crit:#e46a6a; --ok-soft:#1b3326; --warn-soft:#3a2d12; --crit-soft:#3f1d1d;
   --c-entry:#e0952f; --c-lb:#9aa8b6; --c-service:#6aa3e8; --c-cache:#6cc5b6; --c-db:#5cc3d6; --c-apigw:#98a2f0; --c-queue:#d8dce0; --c-flink:#f06fa5; --pal-l:66%; --solid-l:30%;
@@ -26,7 +24,6 @@
   color-scheme:dark}}
 :root[data-theme="dark"]{
   --shade:#fff; --bg:#121417; --panel:#1a1d21; --panel-2:#1f2328; --fg:#e7e9ec; --muted:#98a1ab; --line:#2b3138; --line-2:#242930; --grid:#262a31;
-  --band:color-mix(in srgb,var(--sel) 16%,var(--node)); --band-ink:#c7d2fe;
   --accent:#6aa3e8; --node:#1f2328; --node-line:#4a5059; --edge:#9198a1; --sel:#6aa3e8; --sel-soft:rgba(106,163,232,.18);
   --ok:#4fbf7f; --warn:#e8a93a; --crit:#e46a6a; --ok-soft:#1b3326; --warn-soft:#3a2d12; --crit-soft:#3f1d1d;
   --c-entry:#e0952f; --c-lb:#9aa8b6; --c-service:#6aa3e8; --c-cache:#6cc5b6; --c-db:#5cc3d6; --c-apigw:#98a2f0; --c-queue:#d8dce0; --c-flink:#f06fa5; --pal-l:66%; --solid-l:30%;
@@ -112,8 +109,7 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 .node .name{font-size:13px;font-weight:600}
 .node .stat{font-family:var(--mono);font-size:10.5px;fill:var(--muted)}
 /* the band across the top of a card, and the chips its summary is shown as */
-.node path.band{fill:var(--band);transition:fill var(--t) var(--ease)}
-.node.tinted path.band{fill:color-mix(in srgb,var(--kc) 16%,var(--node))}
+.node path.band{fill:color-mix(in srgb,var(--kc) 14%,var(--node));transition:fill var(--t) var(--ease)}   /* a tint of the kind's colour, or of the colour the component was given */
 .node.crit path.band{fill:var(--crit-soft)}
 .node rect.chip{fill:color-mix(in srgb,var(--fg) 7%,var(--node))}
 .node .sum text{font-family:var(--mono);font-size:10px;fill:color-mix(in srgb,var(--fg) 72%,var(--node))}
@@ -123,9 +119,8 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 .node .glyph{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .node .glyph{stroke:var(--kc);fill:var(--kc)}
 .node .glyph{fill:none!important}
-.node .kind{fill:var(--band-ink)}
+.node .kind{fill:color-mix(in srgb,var(--kc) 80%,var(--fg))}
 .node.crit .kind{fill:var(--crit)}
-.node.tinted .kind{fill:color-mix(in srgb,var(--kc) 80%,var(--fg))}
 .node.enter{animation:nodeIn 260ms var(--ease) both}
 @keyframes nodeIn{from{opacity:0;transform:translate(var(--nx),var(--ny)) scale(.9)}to{opacity:1;transform:translate(var(--nx),var(--ny)) scale(1)}}
 .node.exit{animation:nodeOut 180ms var(--ease) both}
@@ -184,7 +179,8 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 /* ---- container frames ---- */
 .frame{cursor:grab}
 .frame{--s:45%}
-.frame rect.fbody{fill:hsl(var(--h) var(--s) 55% / calc(.06 + var(--depth) * .03));stroke:hsl(var(--h) var(--s) 55% / .6);stroke-width:1;stroke-dasharray:6 4;transition:fill var(--t) var(--ease),stroke var(--t) var(--ease)}
+/* an environment as it comes: a dashed outline in a quiet shade of its colour over a faint wash, with no band behind its title */
+.frame rect.fbody{fill:color-mix(in srgb,var(--panel) 38%,transparent);stroke:hsl(var(--h) calc(var(--s) * .55) 62% / .95);stroke-width:1.5;stroke-dasharray:6 4;transition:fill var(--t) var(--ease),stroke var(--t) var(--ease)}
 .frame:hover rect.fbody{stroke:hsl(var(--h) var(--s) 45%)}
 /* fill styles: tint (default, translucent) · solid (opaque, nested frames read as layers) · outline (border only) */
 .frame.fill-solid rect.fbody{fill:hsl(var(--h) var(--s) var(--frame-solid-l));stroke:hsl(var(--h) var(--s) 50% / .7)}
@@ -194,10 +190,10 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 .frame.border-solid rect.fbody{stroke-dasharray:none}
 .frame.sel rect.fbody{stroke:var(--sel);stroke-width:1.5;stroke-dasharray:none}
 .frame.target rect.fbody{stroke:var(--sel);stroke-width:2;fill:var(--sel-soft);stroke-dasharray:none}
-.frame rect.fhead{fill:hsl(var(--h) var(--s) 55% / .10)}
+.frame rect.fhead{fill:transparent}
 .frame .ficon{fill:none;stroke:hsl(var(--h) var(--s) 42%);stroke-width:1.6;stroke-linecap:round}
 .frame text{font-family:var(--font);pointer-events:none}
-.frame .ftitle{font-size:12.5px;font-weight:600;fill:var(--fg)}
+.frame .ftitle{font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;fill:color-mix(in srgb,var(--fg) 72%,var(--bg))}
 .frame .fkind{font-size:10.5px;fill:var(--muted);letter-spacing:.04em}
 .frame .fmeta{font-family:var(--mono);font-size:10.5px;fill:var(--muted)}
 .rail-group{display:flex;flex-direction:column;align-items:center;gap:2px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--line-2)}
@@ -780,16 +776,23 @@ button.link:hover{text-decoration:underline}
 .pal-clear{all:unset;cursor:pointer;color:var(--muted);font-size:16px;padding:0 2px}
 .pal-body{overflow-y:auto;padding:0 10px 10px;scrollbar-width:thin}
 .pal-sec h4{margin:12px 2px 6px;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.pal-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .pal-grid.compact{grid-template-columns:repeat(4,1fr)}
 .pal-tile.compact{justify-content:center;padding:6px 4px}
-.pal-tile{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:40px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);font-size:12px;line-height:1.2;color:var(--fg);cursor:pointer}
+.pal-tile{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);font-size:12px;line-height:1.2;color:var(--fg);cursor:pointer}
 .pal-tile[draggable=true],.pal-pbtn[draggable=true]{cursor:grab;-webkit-user-drag:element}
 .pal-tile:hover,.pal-tile:focus-visible{border-color:color-mix(in srgb,var(--sel) 45%,var(--line));background:var(--line-2)}
 .pal-tile.active{border-color:var(--sel);background:var(--sel-soft);color:var(--sel)}
 .pal-tile.sticky,.pal-row.sticky .pal-sticky{--st:var(--note-yellow)}
 .pal-tile.sticky{background:var(--note-yellow);border-color:var(--note-yellow-line);color:var(--sticky-ink)}
-.pal-ic{display:grid;place-items:center;flex:none}
+.pal-ic{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,var(--fg) 5%,var(--panel))}
+/* the picture a kind is known by (KindArt): two-tone drawings in the kind's colour, a product's logo as it comes */
+.pal-ic .art{stroke:none}
+.art .t1{fill:color-mix(in srgb,var(--kc) 30%,var(--panel))}
+.art .t2{fill:color-mix(in srgb,var(--kc) 62%,var(--panel))}
+.art .t3{fill:var(--kc)}
+.art .ln{fill:none;stroke:color-mix(in srgb,var(--kc) 62%,var(--panel));stroke-width:1.8;stroke-linecap:round}
+.pal-ic .art-line{fill:none;stroke:var(--kc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .pal-ic svg,.pal-tile>svg,.pal-row>svg,.pal-pbtn .pal-ic svg{width:19px;height:19px;fill:none;stroke:var(--kc,currentColor);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pal-tile .sq-kw,.pal-row .sq-kw,.pal-pbtn .sq-kw{font:600 10.5px var(--mono);color:#9b6fd8;min-width:19px;text-align:center}
 .pal-tile .cl-kw,.pal-row .cl-kw,.pal-pbtn .cl-kw{width:19px;height:19px;flex:none;display:grid;place-items:center;border-radius:5px;font:700 11px var(--mono);color:#fff;background:var(--kc)}
