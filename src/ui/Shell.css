@@ -32,6 +32,10 @@
   /* the details panel: as tall as what it holds, up to the window */
   #inspector{position:absolute;top:var(--shell-under-bar);right:var(--float);max-height:calc(100% - var(--shell-under-bar) - var(--float));border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
   #inspector.closed{border-color:transparent;box-shadow:none;pointer-events:none}
+  /* pin and close sit in its top corner, beside the heading of what is selected, with no bar of their own */
+  #inspBar{position:absolute;z-index:3;top:16px;right:10px;width:auto;padding:0;border:0;background:none}
+  #inspBar>span{display:none}
+  #inspector #sheetBody .head{padding-right:58px;min-height:36px}
   /* while it is open, the tabs and the zoom buttons stop short of it */
   #app:has(#inspector:not(.closed)) #tabs,#app:has(#inspector:not(.closed)) #stage .zoom{right:calc(var(--insp-w) + var(--float) * 2)}
 
