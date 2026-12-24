@@ -5,7 +5,7 @@
 import { memo } from 'react';
 import type { Box, ConnectorShape, Point, Shape, ShapeDefinition, Surface } from '../../core/model';
 import { labelLines, labelSize, wrapWidth } from './model';
-import { labelSpot, routePath, runOf } from './route';
+import { aims, labelSpot, routePath, runOf, type Sides } from './route';
 import { renderers } from './renderers';
 import { measure, outlinePathData, outlinePieces } from '../../core/outline';
 import type { Style } from '../../core/style';
@@ -112,18 +112,20 @@ export function ResizeHandles({ box, k, only = 'both' }: { box: Box; k: number; 
 }
 
 /** A line through the points it is drawn through: straight, curved or in elbow runs, with a mark at each end and its label halfway along. */
-export const LineView = memo(function LineView({ line, points, style, on }: { line: ConnectorShape; points: Point[]; style: Style; on: boolean }) {
+export const LineView = memo(function LineView({ line, points, style, on, sides }: { line: ConnectorShape; points: Point[]; style: Style; on: boolean; sides?: Sides }) {
   if (points.length < 2) return null;
   const width = lineWidth(style, true), paint = linePaint(style, true), last = points.length - 1;
-  const start = endMark(style.startMarker, points[0], points[1], width), end = endMark(style.endMarker, points[last], points[last - 1], width);
+  // a mark points along the line where it ends: toward the next point, or along a smooth line's sweep
+  const run = runOf(style), aim = aims(points, run, sides);
+  const start = endMark(style.startMarker, points[0], aim.start, width), end = endMark(style.endMarker, points[last], aim.end, width);
   // the line stops short of a filled or closed mark, so it doesn't show through it
   const pulled = (p: Point, toward: Point, back: number) => { const l = Math.hypot(p.x - toward.x, p.y - toward.y); return back && l > back ? { x: p.x + (toward.x - p.x) * back / l, y: p.y + (toward.y - p.y) * back / l } : p; };
-  const drawn = points.map((p, i) => i === 0 && start ? pulled(p, points[1], start.back) : i === last && end ? pulled(p, points[last - 1], end.back) : p);
-  const run = runOf(style), d = routePath(drawn, run);
-  const mid = line.label ? labelSpot(points, run, style.labelPosition, labelSize(line.label, style), width) : points[0];
+  const drawn = points.map((p, i) => i === 0 && start ? pulled(p, aim.start, start.back) : i === last && end ? pulled(p, aim.end, end.back) : p);
+  const d = routePath(drawn, run, sides);
+  const mid = line.label ? labelSpot(points, run, style.labelPosition, labelSize(line.label, style), width, sides) : points[0];
   return (
     <g className={'ff-line' + (on ? ' on' : '')} data-shape={line.id}>
-      <path className="ff-hit" d={routePath(points, run)} fill="none" />
+      <path className="ff-hit" d={routePath(points, run, sides)} fill="none" />
       {isSketch(style)
         ? <>
             {sketchLine(d, seedOf(line.id), { stroke: paint, strokeWidth: width, dash: lineDash(style, width) }).map((p, i) => <path key={i} className="ff-stroke ff-sketch" d={p.d} stroke={p.stroke} strokeWidth={p.strokeWidth} fill="none" />)}
@@ -137,8 +139,8 @@ export const LineView = memo(function LineView({ line, points, style, on }: { li
               fill={(m[1] as { filled: boolean }).filled ? paint : 'var(--bg)'} stroke={paint} strokeWidth={width} strokeLinejoin="round" />)}
           </>}
       {line.label && <LineLabel text={line.label} at={mid} style={style} />}
-      {line.startLabel && <EndLabel text={line.startLabel} which="start" spot={endLabelSpot(points[0], points[1], markLength(style.startMarker, width))} />}
-      {line.endLabel && <EndLabel text={line.endLabel} which="end" spot={endLabelSpot(points[last], points[last - 1], markLength(style.endMarker, width))} />}
+      {line.startLabel && <EndLabel text={line.startLabel} which="start" spot={endLabelSpot(points[0], aim.start, markLength(style.startMarker, width))} />}
+      {line.endLabel && <EndLabel text={line.endLabel} which="end" spot={endLabelSpot(points[last], aim.end, markLength(style.endMarker, width))} />}
     </g>
   );
 });

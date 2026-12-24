@@ -3,7 +3,7 @@
  * connections and components, foreign keys, connection labels, and what a gesture shows while it lasts. What a press
  * on it means is in view.tsx. Also here: dropping a component or a logo onto the canvas.
  */
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { typeDef, TYPES, NODE_H, paletteCss, edgeCalls, CONTAINER_COLORS, type ContainerColor, type Doc, type Kind } from '../../domain/model';
 import { hasNotes, notePreview } from '../../domain/notes';
 import { fmt, fmtCalls } from '../../lib/format';
@@ -14,12 +14,18 @@ import { isTyping } from '../../lib/browser';
 import { useLoadView } from '../../store/loadView';
 import { appFromLogo, logoOnto } from './logo';
 import { hint } from '../../store/ui';
-import { cachedEdgeGeometry, overlapsNode, type EdgeGeometry } from './geometry';
+import { overlapsNode } from './geometry';
+import { isLine } from '../../core/model';
+import type { FreeDoc } from '../../domain/freeform';
+import { boxesOf, findShape } from '../freeform/model';
+import { routeLength, routeMiddle } from '../freeform/route';
+import { drawnLine } from '../freeform/routes';
+import { useDoc } from '../shared';
 import { fkPaths } from './detail';
 import { addContainer, addNode } from './actions';
 import { findNode, resultsOf, selectedNodeIds, useSysDoc, primaryPart } from './state';
 import { cardsDrawn } from './Card';
-import { EdgeLabel, EdgeLine, labelBox, wrap, type LabelLines } from './EdgeView';
+import { EdgeLabel, labelBox, wrap, type LabelLines } from './EdgeView';
 
 export const DEFS = <>
   <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--edge)" /></marker>
@@ -34,26 +40,15 @@ export const DEFS = <>
 
 /** Rename a component in place (Enter on a selected component, or a double click). */
 
-/** What a system diagram draws under the canvas screen's own shapes: its connections. (The screen draws the cards and the environments, each as its shape.) */
+/**
+ * The system's own layer under the canvas screen's shapes. Nothing is painted in it now: the screen draws the
+ * cards, the environments and the connections, each as its shape. It is where dropping onto the canvas is heard.
+ */
 export function SysLayer() {
-  const doc = useSysDoc();
-  const selection = useEditor(s => s.selection);
-  const load = useLoadView(st => st.on);
-  const picked = primaryPart(doc, selection);
-  const selectedEdgeId = picked?.part === 'edge' ? picked.id : null;
-  const mounted = useRef(false);
-  useEffect(() => { mounted.current = true; }, []);
   useDrops();
-
-  // ---------- drawing ----------
-  const edges = useMemo(() => edgeItems(doc), [doc]);
-  // the components' cards are drawn by the canvas screen, each as its shape; a card added from now on glides in
+  // a card or a connection added from now on glides in; those drawn with the diagram do not
   useEffect(() => { cardsDrawn(true); return () => cardsDrawn(false); }, []);
-  return (
-    <g id="sysLayer">
-      <EdgeLines doc={doc} items={edges} selected={selectedEdgeId} animate={mounted.current} load={load} />
-    </g>
-  );
+  return <g id="sysLayer" />;
 }
 
 /** Over the cards: the foreign keys between tables, and what each connection says. */
@@ -62,7 +57,8 @@ export function SysTop() {
   const selection = useEditor(s => s.selection);
   const load = useLoadView(st => st.on);
   const picked = primaryPart(doc, selection);
-  const edges = useMemo(() => edgeItems(doc), [doc]);
+  const canvas = useDoc('system') as unknown as FreeDoc;
+  const edges = useMemo(() => edgeItems(doc, canvas), [doc, canvas]);
   const fks = useMemo(() => fkPaths(doc), [doc]);
   return (
     <g id="sysTop">
@@ -123,21 +119,16 @@ function useDrops() {
   }, []);
 }
 
-interface EdgeItem { e: Doc['edges'][number]; geo: EdgeGeometry }
-function edgeItems(doc: Doc): EdgeItem[] {
+/** A connection and where the canvas screen has routed its line: the point halfway along, and how long it is. */
+interface EdgeItem { e: Doc['edges'][number]; geo: { mid: { x: number; y: number }; len: number } }
+function edgeItems(doc: Doc, canvas: FreeDoc): EdgeItem[] {
+  const boxes = boxesOf(canvas);
   return doc.edges.flatMap(e => {
-    const a = findNode(doc, e.from), b = findNode(doc, e.to);
-    return a && b ? [{ e, geo: cachedEdgeGeometry(doc, a, b) }] : [];
+    const line = findShape(canvas, e.id);
+    if (!line || !isLine(line) || !findNode(doc, e.from) || !findNode(doc, e.to)) return [];
+    const l = drawnLine(canvas, line, boxes);
+    return l.points.length < 2 ? [] : [{ e, geo: { mid: routeMiddle(l.points, l.run, l.sides), len: routeLength(l.points, l.run, l.sides) } }];
   });
-}
-
-/** Connection curves (drawn under the nodes). */
-function EdgeLines({ doc, items, selected, animate, load }: { doc: Doc; items: EdgeItem[]; selected: string | null; animate: boolean; load: boolean }) {
-  const results = resultsOf(doc);
-  return <g id="edges">{items.map(({ e, geo }) => (
-    <EdgeLine key={e.id} id={e.id} geo={geo} selected={selected === e.id} crit={load && results.nodes[e.to]?.status === 'crit'} cross={!!results.crossings?.[e.id]} animate={animate}
-      style={{ line: e.line, color: e.color, width: e.width, arrows: e.arrows }} />
-  ))}</g>;
 }
 
 /**

@@ -19,6 +19,7 @@ import { partOf, resultsOf } from './state';
 /** Whether the system's drawing is already up: a card added after that glides in; those drawn with it do not. */
 let drawn = false;
 export const cardsDrawn = (yes: boolean) => { drawn = yes; };
+export const cardsAreDrawn = () => drawn;
 
 function ComponentCard({ shape, box }: { shape: Shape; box: Box }) {
   // the card is drawn where its box is (a card being dragged is where the drag has it)

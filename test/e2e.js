@@ -1695,7 +1695,7 @@ abstract class Entity { protected long version; }`;
     await t.page.waitForTimeout(200);
     const saved = (await t.doc()).model.edges.find(x => x.id === e.id);
     eq([saved.line, saved.color, saved.width, saved.arrows].join(), 'dotted,violet,thick,both');
-    const g = await t.page.$eval(`#edges [data-edge="${e.id}"]`, el => ({ cls: el.getAttribute('class'), dash: getComputedStyle(el.querySelector('path.line')).strokeDasharray, w: getComputedStyle(el.querySelector('path.line')).strokeWidth, start: el.querySelector('path.line').getAttribute('marker-start') }));
+    const g = await t.page.$eval(`g.edge[data-edge="${e.id}"]`, el => ({ cls: el.getAttribute('class'), dash: getComputedStyle(el.querySelector('path.line')).strokeDasharray, w: getComputedStyle(el.querySelector('path.line')).strokeWidth, start: el.querySelector('path.line').getAttribute('marker-start') }));
     assert(/tinted/.test(g.cls) && /dotted/.test(g.cls), g.cls);
     assert(g.dash.startsWith('0.1'), 'dotted: ' + g.dash);
     assert(/arrow-violet/.test(g.start || ''), 'arrow at the start, in violet: ' + g.start);

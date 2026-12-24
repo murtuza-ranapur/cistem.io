@@ -25,6 +25,8 @@ export interface KindView {
   Top?: ComponentType;
   /** The shape drawn last, over the others, whatever its place in the order (the selected card, so nothing covers it). */
   onTop?(selected: string | null): string | null;
+  /** Lines the screen draws under every shape but a frame, whatever their place in the order (a system's calls run under its cards). */
+  under?(shape: Shape): boolean;
   /** Shapes the layer draws though the kind does not arrange them: they stay where they are stored. */
   draws?(shape: Shape): boolean;
   /** Pictures pasted or dropped onto the canvas are the kind's, not new picture shapes (a system makes them a logo). */

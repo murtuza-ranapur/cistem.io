@@ -1,5 +1,5 @@
 /** The free-form canvas: every shape drawn from the core model, lines and their handles, the empty state, typing a label in place. */
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { isLine, type Shape } from '../../core/model';
 import { useEditor, isSelected } from '../../store/editor';
 import { Surface } from '../../ui/Surface';
@@ -10,7 +10,8 @@ import { picturesIn } from './pictures';
 import { pointer } from './ui';
 import { toWorld } from '../../store/viewport';
 import { kindDrawn, layerDrawn, handlingFor, boxesOf, canvasStyleOf, definitionOf, dotSides, findShape, pointsOf, styleOf } from './model';
-import { routeMiddle } from './route';
+import { routeLength, routeMiddle, routePath } from './route';
+import { lineRenderers } from './renderers';
 import { drawnLine } from './routes';
 import { backgroundOf } from './look';
 import { FreeMarkers, LineHandles, LineView, Ports, ResizeHandles, ShapeView } from './ShapeView';
@@ -54,9 +55,16 @@ export function Canvas() {
   const top = (view?.onTop?.(selection?.type === 'shape' ? selection.ids[0] ?? null : null) ?? null);
   /** A frame the screen draws, on a canvas whose kind draws its own layer: drawn before the layer, so the kind's lines run over it. */
   const behind = (s: Shape) => !isLine(s) && !!definitionOf(s)?.canContain && !layer.has(s.id);
+  /** A line the kind wants under its shapes. */
+  const below = (s: Shape) => isLine(s) && !layer.has(s.id) && !!view?.under?.(s);
   const drawShape = (s: Shape) => {
     const on = isSelected(selection, 'shape', s.id);
-    if (isLine(s)) return <LineView key={s.id} line={s} points={drawnLine(d, s, boxes).points} style={styleOf(d, s)} on={on} />;
+    if (isLine(s)) {
+      const l = drawnLine(d, s, boxes), name = definitionOf(s)?.renderer, own = name ? lineRenderers[name] : undefined;
+      // a kind of line with a renderer is painted by it, along the route the screen gives it
+      if (own) return <Fragment key={s.id}>{own.draw(s, { ...l, d: routePath(l.points, l.run, l.sides), middle: routeMiddle(l.points, l.run, l.sides), length: routeLength(l.points, l.run, l.sides) })}</Fragment>;
+      return <LineView key={s.id} line={s} points={l.points} sides={l.sides} style={styleOf(d, s)} on={on} />;
+    }
     const box = boxes.get(s.id);
     return box ? <ShapeView key={s.id} shape={s} definition={definitionOf(s)} box={box} style={styleOf(d, s)} on={on} target={drawing?.over === s.id || dropInto === s.id} /> : null;
   };
@@ -68,12 +76,13 @@ export function Canvas() {
         onPointerLeave={() => useFreeUi.setState({ hover: null })}>
         {/* a frame round part of what the kind draws sits behind it, as a frame sits behind what is in it */}
         {view && d.shapes.map(s => (behind(s) ? drawShape(s) : null))}
+        {view?.under && d.shapes.map(s => (below(s) ? drawShape(s) : null))}
         {view && <view.Layer />}
         {/* the list is the drawing order: the last shape is on top */}
         {d.shapes.map(s => {
           // the kind's layer has drawn its own
           if (layer.has(s.id) || s.id === top) return null;
-          if (view && behind(s)) return null;
+          if (view && (behind(s) || below(s))) return null;
           return drawShape(s);
         })}
         {top && findShape(d, top) && drawShape(findShape(d, top)!)}
@@ -124,7 +133,7 @@ function LabelEditor() {
     const on = mark && stage ? placeOn(mark, stage) : null;
     if (on) { setAt({ place: on, mark }); return; }
     let m;
-    if (isLine(shape)) { const l = drawnLine(d, shape), p = routeMiddle(l.points, l.run); m = { x: p.x, y: p.y, w: 140 }; }
+    if (isLine(shape)) { const l = drawnLine(d, shape), p = routeMiddle(l.points, l.run, l.sides); m = { x: p.x, y: p.y, w: 140 }; }
     else { const b = boxesOf(d).get(shape.id); if (!b) { setAt(null); return; } m = { x: b.x + b.width / 2, y: b.y + b.height / 2, w: Math.max(140, (b.width - 16) * view.k) }; }
     setAt({ place: { left: m.x * view.k + view.x - m.w / 2, top: m.y * view.k + view.y - 14, width: m.w, align: 'center' }, mark });
   }, [shape, text, d, view.k, view.x, view.y]);

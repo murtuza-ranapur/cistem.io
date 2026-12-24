@@ -49,5 +49,5 @@ export const common = { ...takes('lineColor', 'lineWidth', 'lineDash', 'look'), 
 export const fill = takes('fillColor', 'fillMode', 'fillStyle');
 /** Lines: a mark at each end. */
 export const ends = takes('startMarker', 'endMarker');
-/** How a line runs: straight, curved or elbow. */
+/** How a line runs: straight, curved, in elbow runs, or in one smooth sweep from side to side. */
 export const run = takes('route');

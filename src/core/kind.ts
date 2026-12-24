@@ -10,7 +10,8 @@
  * Free-form is the kind with no adapters.
  */
 import type { Edit } from './commands/command';
-import type { Box, Canvas, Definitions, Point, PropertyDefinition, Shape, ShapeDefinition, Size, Surface } from './model';
+import type { Box, Canvas, Definitions, Point, PropertyDefinition, Shape, ShapeDefinition, Size, Surface, ConnectorShape } from './model';
+import type { DrawnEnd } from './geometry';
 import { brokenSchema, type Capabilities, type Catalogue, type KindRule } from './properties';
 import { Refused } from './edits';
 
@@ -102,6 +103,12 @@ export interface CanvasKind<Behaviour = unknown> {
    * their properties (a sequence's note is over lifelines).
    */
   onPaste?(canvas: Canvas, shapes: Shape[], ids: ReadonlyMap<string, string>): Shape[];
+  /**
+   * Where a line's ends are drawn on this kind of canvas, when that is not where they are on any canvas (see
+   * `lineEnds`): a call joins a component's card at its header, on the side the other card lies. Nothing for a
+   * line the kind has no say about (an end put on a side by hand, a line with bends, a plain arrow).
+   */
+  ends?(canvas: Canvas, line: ConnectorShape, boxOf: (id: string) => Box | undefined): { start?: DrawnEnd; end?: DrawnEnd } | undefined;
 }
 
 /** Where a kind draws the shapes it places: a box for each shape, and the points each line passes through. */

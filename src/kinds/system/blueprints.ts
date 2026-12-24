@@ -68,7 +68,8 @@ export const environment: ShapeDefinition = {
 const lineOf = (id: string, name: string, about: string, properties: PropertyDefinition[]): ShapeDefinition =>
   ({ ...arrow, id, version: 1, connection: true, name, about, aliases: [], properties, style: { ...common, ...ends, ...run } });
 /** One component calling another. */
-export const call = lineOf('call', 'Call', 'One component calling another', []);
+// drawn by the "call" renderer; it runs in one smooth sweep from card to card unless it is set to run another way
+export const call: ShapeDefinition = { ...lineOf('call', 'Call', 'One component calling another', []), renderer: 'call', style: { ...common, ...ends, ...run, route: 'smooth' } };
 /** How two environments reach each other: a peering, a VPN, the public internet. */
 export const link = lineOf('link', 'Link', 'How two environments reach each other', [property('type', 'text'), property('latencyMs', 'number')]);
 

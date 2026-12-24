@@ -8,13 +8,12 @@
  *
  * Bends placed by hand are kept: the line finds its way from each one to the next.
  */
-import { lineEnds } from '../../core/geometry';
 import { isLine, type Box, type ConnectorShape, type Point } from '../../core/model';
 import { ROUTING, corners, routed, type RouteEnd } from '../../core/routing';
 import type { FreeDoc } from '../../domain/freeform';
-import { boxesOf, definitionOf, midpoint, pointsOf, styleOf, arrangedNow } from './model';
+import { boxesOf, definitionOf, endsOf, midpoint, pointsOf, styleOf, arrangedNow } from './model';
 import { lineWidth, markLength } from './look';
-import { CORNER, runOf, type Run } from './route';
+import { CORNER, runOf, type Run, type Sides } from './route';
 
 interface Kept { key: string; areas: Box[]; points: Point[]; legs: Point[][] }
 interface Known { boxes: Map<string, Box> | null; shapes: Map<string, Box>; inTheWay: Box[]; routes: Map<string, Kept> }
@@ -46,7 +45,7 @@ function upToDate(doc: FreeDoc, boxes: Map<string, Box>): Known {
 
 function elbow(doc: FreeDoc, line: ConnectorShape, boxes: Map<string, Box>): Kept {
   const k = upToDate(doc, boxes), through = pointsOf(doc, line, boxes), last = through.length - 1;
-  const sides = lineEnds(doc, line, id => boxes.get(id));                // a floating end's side is worked out, not stored
+  const sides = endsOf(doc, line, boxes);                                // a floating end's side is worked out, not stored
   // an end with a mark runs straight past it and the rounded corner, so the mark never sits on the bend
   const style = styleOf(doc, line), width = lineWidth(style, true);
   const lead = (mark: unknown) => { const l = markLength(mark, width); return l ? l + CORNER + 6 : undefined; };
@@ -67,12 +66,14 @@ function elbow(doc: FreeDoc, line: ConnectorShape, boxes: Map<string, Box>): Kep
  * A line as it is drawn: the points it passes through, how it runs between them, and where the handle for
  * adding a bend goes on each stretch (between the start, the bends and the end).
  */
-export function drawnLine(doc: FreeDoc, line: ConnectorShape, boxes = boxesOf(doc)): { points: Point[]; run: Run; adds: Point[] } {
+export function drawnLine(doc: FreeDoc, line: ConnectorShape, boxes = boxesOf(doc)): { points: Point[]; run: Run; adds: Point[]; sides?: Sides } {
   // a line its kind places (a message in a sequence) runs through the points the kind gives, straight between them
   const placed = arrangedNow(doc)?.lines.get(line.id);
   if (placed) return { points: placed, run: 'straight', adds: [] };
   const run = runOf(styleOf(doc, line));
   if (run === 'elbow') { const e = elbow(doc, line, boxes); return { points: e.points, run, adds: e.legs.map(midpoint) }; }
   const points = pointsOf(doc, line, boxes);
+  // a smooth line leaves and arrives square to the sides its ends are on
+  if (run === 'smooth') { const e = endsOf(doc, line, boxes); return { points, run, sides: { start: e.start?.side, end: e.end?.side }, adds: points.slice(1).map((p, i) => ({ x: (points[i].x + p.x) / 2, y: (points[i].y + p.y) / 2 })) }; }
   return { points, run, adds: points.slice(1).map((p, i) => ({ x: (points[i].x + p.x) / 2, y: (points[i].y + p.y) / 2 })) };
 }
