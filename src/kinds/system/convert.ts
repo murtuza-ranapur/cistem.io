@@ -86,6 +86,12 @@ export function componentOf(s: Shape, around?: string): Node {
   return kept({ id: s.id, kind: s.definition, x: s.location.x, y: s.location.y, name: s.label ?? '', container: around, notes: s.notes, logo: s.logo, border: style.lineDash, color: style.fillColor, width: s.size.width || undefined, ...rest }) as unknown as Node;
 }
 
+/** One environment, read from its shape: what its frame says. `around`: the environment it is in. */
+export function containerOf(s: Shape, around?: string): Container {
+  const p = s.properties ?? {}, style = s.style ?? {};
+  return { ...kept({ id: s.id, kind: p.kind, name: s.label ?? '', provider: p.provider, owner: p.owner, note: p.note, notes: s.notes, color: style.fillColor, fill: style.fillMode, border: style.lineDash }), parent: around ?? null } as Container;
+}
+
 export function toDoc(canvas: SystemCanvas): Doc {
   const what = (s: Shape) => adapterFor(system, s.definition)?.behaviour, is = (s: Shape, w: string) => { const b = what(s); return !!b && w in b; };
   const frames: Record<string, Frame> = {}, detail: Record<string, Detail> = {};
@@ -110,7 +116,7 @@ export function toDoc(canvas: SystemCanvas): Doc {
       // an environment that has not been laid out yet has no size here, and no frame there
       if (s.size.width || s.size.height) frames[s.id] = { x: s.location.x, y: s.location.y, w: s.size.width, h: s.size.height };
       const around = environmentOf(s);
-      containers.push(once(s, around, () => ({ ...kept({ id: s.id, kind: p.kind, name: s.label ?? '', provider: p.provider, owner: p.owner, note: p.note, notes: s.notes, color: style.fillColor, fill: style.fillMode, border: style.lineDash }), parent: around ?? null } as Container)));
+      containers.push(once(s, around, () => containerOf(s, around)));
     } else if (is(s, 'carries')) {
       if (p.detail) detail[s.id] = p.detail as Detail;
       const around = environmentOf(s);

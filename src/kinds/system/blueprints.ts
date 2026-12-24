@@ -56,7 +56,8 @@ export const components: ShapeDefinition[] = Object.entries(componentTypes).map(
 
 /** A boundary components live in: a cloud, an account, a VPC. */
 export const environment: ShapeDefinition = {
-  ...frame, id: 'environment', version: 1, name: 'Environment', about: 'A cloud, account, VPC, region, data centre or team', aliases: ['cloud', 'account', 'vpc', 'region', 'datacentre', 'team', 'boundary'],
+  // its frame (its name, kind and owner in a header strip) is drawn by the "environment" renderer
+  ...frame, id: 'environment', version: 1, name: 'Environment', renderer: 'environment', about: 'A cloud, account, VPC, region, data centre or team', aliases: ['cloud', 'account', 'vpc', 'region', 'datacentre', 'team', 'boundary'],
   properties: [
     property('kind', 'text', undefined, { label: 'Kind', options: Object.keys(CONTAINER_KINDS), optionLabels: Object.fromEntries(Object.entries(CONTAINER_KINDS).map(([k, v]) => [k, v.label])) }),
     property('provider', 'text', undefined, { label: 'Provider', placeholder: 'aws · ibm · gcp · on-prem' }),

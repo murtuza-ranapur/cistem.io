@@ -4,22 +4,20 @@
  * on it means is in view.tsx. Also here: dropping a component or a logo onto the canvas.
  */
 import { useEffect, useMemo, useRef } from 'react';
-import { ancestry, typeDef, TYPES, NODE_H, paletteCss, edgeCalls, CONTAINER_COLORS, type ContainerColor, type Doc, type Kind } from '../../domain/model';
+import { typeDef, TYPES, NODE_H, paletteCss, edgeCalls, CONTAINER_COLORS, type ContainerColor, type Doc, type Kind } from '../../domain/model';
 import { hasNotes, notePreview } from '../../domain/notes';
 import { fmt, fmtCalls } from '../../lib/format';
-import { useEditor, isSelected } from '../../store/editor';
+import { useEditor } from '../../store/editor';
 import { toWorld, pointerWorld } from '../../store/viewport';
 import { imageIn } from '../../lib/logo';
 import { isTyping } from '../../lib/browser';
 import { useLoadView } from '../../store/loadView';
 import { appFromLogo, logoOnto } from './logo';
 import { hint } from '../../store/ui';
-import { useFreeUi } from '../freeform/ui';
-import { computeFrames, cachedEdgeGeometry, overlapsNode, type EdgeGeometry } from './geometry';
+import { cachedEdgeGeometry, overlapsNode, type EdgeGeometry } from './geometry';
 import { fkPaths } from './detail';
 import { addContainer, addNode } from './actions';
 import { findNode, resultsOf, selectedNodeIds, useSysDoc, primaryPart } from './state';
-import { FrameView } from './FrameView';
 import { cardsDrawn } from './Card';
 import { EdgeLabel, EdgeLine, labelBox, wrap, type LabelLines } from './EdgeView';
 
@@ -36,7 +34,7 @@ export const DEFS = <>
 
 /** Rename a component in place (Enter on a selected component, or a double click). */
 
-/** Everything a system diagram draws, under the canvas screen's own shapes. */
+/** What a system diagram draws under the canvas screen's own shapes: its connections. (The screen draws the cards and the environments, each as its shape.) */
 export function SysLayer() {
   const doc = useSysDoc();
   const selection = useEditor(s => s.selection);
@@ -45,31 +43,14 @@ export function SysLayer() {
   const selectedEdgeId = picked?.part === 'edge' ? picked.id : null;
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; }, []);
-  // while components are dragged, an environment is drawn round where they were: it does not chase one pulled out of it
-  const moving = useFreeUi(s => s.moving), dropInto = useFreeUi(s => s.dropInto);
-  const pinned = useMemo(() => {
-    if (!moving) return null;
-    // a component whose environment is being moved goes with it: only one moved on its own is held where it was
-    const alone = [...moving].filter(([id]) => { const n = findNode(doc, id); return n && !(n.container && moving.has(n.container)); });
-    return alone.length ? Object.fromEntries(alone.map(([id, b]) => [id, { x: b.x, y: b.y }])) : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moving]);
-  const frames = useMemo(() => computeFrames(doc, pinned), [doc, pinned]);
   useDrops();
 
   // ---------- drawing ----------
-  const ordered = useMemo(() => [...doc.containers].sort((a, b) => ancestry(doc, a.id).length - ancestry(doc, b.id).length), [doc]);
   const edges = useMemo(() => edgeItems(doc), [doc]);
   // the components' cards are drawn by the canvas screen, each as its shape; a card added from now on glides in
   useEffect(() => { cardsDrawn(true); return () => cardsDrawn(false); }, []);
   return (
     <g id="sysLayer">
-      <g id="frames">
-        {ordered.map(c => frames[c.id] && (
-          <FrameView key={c.id} c={c} f={frames[c.id]} depth={ancestry(doc, c.id).length - 1}
-            selected={isSelected(selection, 'shape', c.id)} target={dropInto === c.id} />
-        ))}
-      </g>
       <EdgeLines doc={doc} items={edges} selected={selectedEdgeId} animate={mounted.current} load={load} />
     </g>
   );
