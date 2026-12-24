@@ -89,6 +89,7 @@ export function brokenSchema(definition: ShapeDefinition, capabilities: Capabili
       else if (p.fields.length) broken.push(`${where} has parts but is not a group`);
       if (p.defaultValue !== undefined) broken.push(...brokenValue(p, p.defaultValue, `the default of ${where}`, capabilities));
       if (p.options && (p.type !== 'text' || p.many)) broken.push(`${where} has options but is not one piece of text`);
+      if (p.optionLabels && !p.options) broken.push(`${where} names options it does not have`);
       if ((p.min !== undefined || p.max !== undefined || p.step !== undefined) && p.type !== 'number') broken.push(`${where} has limits but is not a number`);
       if (p.min !== undefined && p.max !== undefined && p.min > p.max) broken.push(`${where} has a least value above its most`);
       if (p.label !== undefined && (p.type === GROUP || p.many)) broken.push(`${where} is offered as a field but is not one value`);

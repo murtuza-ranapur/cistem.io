@@ -69,7 +69,7 @@ export const system: CanvasKind<SystemBehaviour> = {
     })),
     {
       of: 'call',
-      adds: [property('calls', 'number', 1), { name: 'endpoints', type: 'group', many: true, fields: [property('i', 'number'), property('calls', 'number')] }, property('showNotes', 'yes-no')],
+      adds: [property('calls', 'number', 1, { label: 'Calls per incoming request', min: 0, wide: true }), { name: 'endpoints', type: 'group', many: true, fields: [property('i', 'number'), property('calls', 'number')] }, property('showNotes', 'yes-no')],
       behaviour: { calls: true },
     },
     // an environment is as big as what is inside it

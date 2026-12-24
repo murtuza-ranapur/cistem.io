@@ -375,6 +375,12 @@ field in the details panel; one without is edited some other way (a database's t
   component panel does: its fields are no longer listed by the panel but read from the component's definition.
 - A system component's fields are still written once, in `shared/component-types.json` (the server reads it
   too); `fieldOf` in `src/kinds/system/blueprints.ts` carries each onto the property of that name.
+- A choice can name its options (`optionLabels`: "vpc" is shown as "VPC"); text can have a `placeholder`.
+- An environment's kind, provider, owner and note, and a call's calls per request, are fields of this kind too.
+- A kind's own panel ends with `PropertySection`, which shows whatever fields the shape has that the panel does
+  not edit with tools of its own: the class and sequence panels do. So a shape's fields are there on every
+  canvas. (A class's kind and stereotype, a block's kind, are still the panels' own: each does more than set a
+  value.)
 - To give a new kind of shape fields on every canvas: give its properties labels. No panel code.
 
 ### A class diagram is a canvas; its tools say their edits to the core

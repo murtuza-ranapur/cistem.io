@@ -13,6 +13,7 @@ import { Icon } from '../../ui/Icon';
 import { useDoc } from '../shared';
 import { Panel as ShapePanel } from '../freeform/Panel';
 import { addMember, importDoc, removeMember, selectClass, sources, tryRename, updateMember } from './actions';
+import { PropertySection } from '../freeform/Properties';
 import { classDoc, editPart, makeClasses, picked, shapeOfClass, useClassDoc } from './lens';
 import { KIND_LABEL, findClass, hasClass } from './model';
 import { NotesSection } from '../../notes/ItemNotes';
@@ -33,6 +34,7 @@ export function Panel() {
   const itemName = c ? KIND_LABEL[c.kind] : r ? 'Relation' : 'Diagram';
   const setTab = (t: 'item' | 'code') => useClsUi.setState({ panelTab: t, draft: null });
   const shapeId = c ? shapeOfClass(c.name) : r?.id;
+  const shape = canvas.shapes.find(s => s.id === shapeId);
   return (
     <>
       <div className="head">
@@ -46,6 +48,7 @@ export function Panel() {
         <button type="button" data-cltab="code" className={tab === 'code' ? 'on' : ''} onClick={() => setTab('code')}>Code</button>
       </div>
       {tab === 'code' ? <CodeTab /> : c ? <ClassTab key={c.name} c={c} d={d} /> : r ? <RelationTab r={r} d={d} /> : <DiagramTab />}
+      {tab !== 'code' && shape && <PropertySection key={'p' + shape.id} shape={shape} />}
       {tab !== 'code' && shapeId && <NotesSection type="shape" id={shapeId} value={(c ?? r)!.notes ?? ''} />}
     </>
   );

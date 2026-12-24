@@ -53,6 +53,13 @@ Feature: Properties offered as fields
         | share | number | Share |         | 2   | 1   |
       Then the schema of "Odd" is refused because 'property "share" has a least value above its most'
 
+    Scenario: Names for options a property does not have
+      Given the kind of shape "Odd" with these fields:
+        | name | type | label | options | min | max |
+        | tier | text | Tier  |         |     |     |
+      And the options of "tier" of "Odd" are named
+      Then the schema of "Odd" is refused because 'property "tier" names options it does not have'
+
   Rule: A system component's fields are its type's, said once
 
     Scenario Outline: The fields of a <type>
@@ -67,6 +74,13 @@ Feature: Properties offered as fields
 
     Scenario: A quantity is never below zero
       Then on a system canvas the field "Instances" of a "service" is a number from 0
+
+    Scenario: An environment's fields
+      Then on a system canvas the fields of a "environment" are "Kind, Provider, Owner, Note"
+      And on a system canvas the choice "Kind" of a "environment" is shown as "Cloud, Account, VPC, Region, Data centre, Team"
+
+    Scenario: A call's field
+      Then on a system canvas the fields of a "call" are "Calls per incoming request"
 
     Scenario: A plain shape on a system canvas has none
       Then on a system canvas the fields of a "rectangle" are ""

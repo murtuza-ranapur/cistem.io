@@ -1,5 +1,5 @@
 /** An environment's panel: name, kind, nesting, look, and links to other environments (with their latency). */
-import { CONTAINER_COLORS, CONTAINER_KINDS, CROSSING_DEFAULT_MS, LINK_TYPES, ancestry, type Container, type ContainerKind, type Link } from '../../../domain/model';
+import { CONTAINER_COLORS, CONTAINER_KINDS, CROSSING_DEFAULT_MS, LINK_TYPES, ancestry, type Container, type Link } from '../../../domain/model';
 import { capitalise } from '../../../lib/format';
 import { Icon } from '../../../ui/Icon';
 import { removeShapes } from '../../freeform/actions';
@@ -11,6 +11,8 @@ import { AddButton, NumberField, RemoveButton, SelectField, TextField } from './
 import { editItem } from './paths';
 import { NotesSection } from '../../../notes/ItemNotes';
 import { KindIcon, containerOptions } from './NodePanel';
+import { PropertyFields } from '../../freeform/Properties';
+import { useDoc } from '../../shared';
 
 /** A link is a line of its own between two environments: its fields are set on it ("links.<n>.<field>"), not on the environment. */
 function setLink(path: string, v: unknown) {
@@ -28,6 +30,7 @@ function setStyle(prop: 'color' | 'fill' | 'border', val: string) {
 
 export function ContainerPanel({ c }: { c: Container }) {
   const doc = useSysDoc();
+  const shape = useDoc('system').shapes.find(s => s.id === c.id);
   const kind = CONTAINER_KINDS[c.kind], colour = `hsl(${kind.hue} 45% 45%)`;
   const members = doc.nodes.filter(n => (n.container ?? null) === c.id).length;
   const nested = doc.containers.filter(k => (k.parent ?? null) === c.id).length;
@@ -52,11 +55,9 @@ export function ContainerPanel({ c }: { c: Container }) {
       <div className="tab">
         <div className="props">
           <TextField path="name" label="name" wide value={c.name} required />
-          <SelectField path="kind" label="kind" value={c.kind} options={Object.keys(CONTAINER_KINDS)} labelOf={k => CONTAINER_KINDS[k as ContainerKind].label} />
+          {shape && <PropertyFields shape={shape} only={p => p.name === 'kind'} />}
           <SelectField path="parent" label="Inside" value={c.parent ?? ''} empty="Top level" options={inside.map(o => o.value)} labelOf={insideLabel} />
-          <TextField path="provider" label="provider" value={c.provider ?? ''} placeholder="aws · ibm · gcp · on-prem" />
-          <TextField path="owner" label="owner" value={c.owner ?? ''} placeholder="team or company" />
-          <TextField path="note" label="note" wide value={c.note ?? ''} />
+          {shape && <PropertyFields shape={shape} only={p => p.name !== 'kind'} />}
         </div>
         <Look c={c} />
         <div className="stats">
