@@ -5,6 +5,7 @@ import './ui/projects.css';
 import './ui/tokens.css';
 import './ui/Logo.css';
 import './ui/App.css';
+import './ui/Shell.css';
 import './ui/Header.css';
 import './ui/Menu.css';
 import './ui/BottomBar.css';

@@ -1,6 +1,6 @@
-/** A component on the canvas: its card (kind, name, summary, load bar), expanded detail and connection ports. */
+/** A component on the canvas: its card (a band with its kind, then name, summary chips, load bar), expanded detail and connection ports. */
 import { memo, useState } from 'react';
-import { ICON, NODE_H, qty, typeDef, kindLabel, paletteCss, isSource, detailOf, nodeWidthFor, nodeHeight, type Node } from '../../domain/model';
+import { NODE_H, qty, typeDef, kindLabel, paletteCss, isSource, detailOf, nodeWidthFor, nodeHeight, type Node } from '../../domain/model';
 import type { NodeResult } from '../../domain/engine';
 import { fmt, fmtMs, trunc } from '../../lib/format';
 import { kindColour, summary } from './geometry';
@@ -15,7 +15,26 @@ interface Props {
   calls?: EndpointCalls;
 }
 
-const TX = 12 + ICON + 9;
+/** The band across the top of a card: its small icon and its kind. */
+const BAND = 24, MARK = 16, KIND_X = 9 + MARK + 6;
+/** The band's outline: the card's top corners, inside its border. */
+const band = (w: number) => `M.75 ${BAND}V9A8.25 8.25 0 0 1 9 .75H${w - 9}A8.25 8.25 0 0 1 ${w - .75} 9V${BAND}Z`;
+
+const CHIP_CHAR = 6.1, CHIP_PAD = 6, CHIP_GAP = 4;
+/** The summary as chips, one per part: as many as fit across `room`, and the first cut short if even that does not. */
+function chips(text: string, room: number): { label: string; x: number; w: number }[] {
+  const out: { label: string; x: number; w: number }[] = [];
+  let x = 0;
+  for (const part of text.split(/ · |, /).filter(Boolean)) {
+    let label = part, w = label.length * CHIP_CHAR + CHIP_PAD * 2;
+    if (x + w > room) {
+      if (out.length) break;
+      label = trunc(part, (room - CHIP_PAD * 2) / CHIP_CHAR); w = label.length * CHIP_CHAR + CHIP_PAD * 2;
+    }
+    out.push({ label, x, w }); x += w + CHIP_GAP;
+  }
+  return out;
+}
 
 function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animate, calls }: Props) {
   const [entering, setEntering] = useState(animate);
@@ -30,24 +49,31 @@ function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animat
       onAnimationEnd={e => { if (e.target === e.currentTarget) setEntering(false); }}>
       <title>{n.name}</title>
       <rect className="body" width={w} height={h} rx={9} />
-      <rect className="accent" x={0} y={0} width={3} height={h} rx={1.5} />
-      {n.logo ? <image className="nlogo" href={n.logo} x={10} y={10} width={ICON + 4} height={ICON + 4} preserveAspectRatio="xMidYMid meet" />
-        : <use href={'#' + t.icon} className="glyph" x={12} y={12} width={ICON} height={ICON} />}
-      {/* without the load model, the three text lines spread over the card */}
-      <text className="kind" x={TX} y={load ? 20 : 22}>{kindLabel(n)}</text>
-      <text className="name" data-text="label" data-text-required x={TX} y={load ? 37 : 41}>{trunc(n.name || '', (w - TX - 12) / 7.2)}</text>
-      <text className="sum" x={12} y={load ? 56 : 68}>{trunc(summary(n), (w - 24) / 6.3)}</text>
+      <path className="band" d={band(w)} />
+      {n.logo ? <image className="nlogo" href={n.logo} x={8} y={(BAND - MARK - 2) / 2} width={MARK + 2} height={MARK + 2} preserveAspectRatio="xMidYMid meet" />
+        : <use href={'#' + t.icon} className="glyph" x={9} y={(BAND - MARK) / 2} width={MARK} height={MARK} />}
+      <text className="kind" x={KIND_X} y={16}>{kindLabel(n)}</text>
+      {/* without the load model, the name and the chips spread over the card */}
+      <text className="name" data-text="label" data-text-required x={12} y={load ? 40 : 43}>{trunc(n.name || '', (w - 24) / 7.2)}</text>
+      <g className="sum" transform={`translate(12 ${load ? 46 : 54})`}>
+        {chips(summary(n), w - 24).map(c => (
+          <g key={c.x}>
+            <rect className="chip" x={c.x} y={0} width={c.w} height={load ? 14 : 16} rx={4} />
+            <text x={c.x + CHIP_PAD} y={load ? 10.5 : 11.5}>{c.label}</text>
+          </g>
+        ))}
+      </g>
       {load && <>
-        <text className="stat" x={12} y={71}>{source ? `${fmt(qty(n.rps))} rps peak` : r ? (Number.isFinite(r.cap) ? `${fmt(r.load)} / ${fmt(r.cap)} rps · ${fmtMs(r.lat)}` : `${fmt(r.load)} rps · ${fmtMs(r.lat)}`) : ''}</text>
+        <text className="stat" x={12} y={72}>{source ? `${fmt(qty(n.rps))} rps peak` : r ? (Number.isFinite(r.cap) ? `${fmt(r.load)} / ${fmt(r.cap)} rps · ${fmtMs(r.lat)}` : `${fmt(r.load)} rps · ${fmtMs(r.lat)}`) : ''}</text>
         {!source && Number.isFinite(r?.cap ?? 0) && <>
           <rect className="bar" x={12} y={78} width={w - 24} height={6} rx={3} />
           <rect className={'fill ' + (r?.status ?? 'ok')} x={12} y={78} width={(w - 24) * util} height={6} rx={3} />
-          <text className={'stat pct' + (r?.lag ? ' lag' : '')} x={w - 12} y={71} textAnchor="end">{r ? (r.lag ? 'lag ↑' : Number.isFinite(r.util) ? Math.round(r.util * 100) + '%' : '∞') : ''}<title>{r?.lag ? `Falling behind: the backlog grows ${fmt(r.lag)} msg/s` : ''}</title></text>
+          <text className={'stat pct' + (r?.lag ? ' lag' : '')} x={w - 12} y={72} textAnchor="end">{r ? (r.lag ? 'lag ↑' : Number.isFinite(r.util) ? Math.round(r.util * 100) + '%' : '∞') : ''}<title>{r?.lag ? `Falling behind: the backlog grows ${fmt(r.lag)} msg/s` : ''}</title></text>
         </>}
       </>}
       <g className="detail">{expanded && <Detail n={n} w={w} calls={calls} />}</g>
       {detailOf(n) && (
-        <g className="chev" data-toggle={n.id} transform={`translate(${w - 20} 20)${expanded ? ' rotate(180 0 0)' : ''}`}>
+        <g className="chev" data-toggle={n.id} transform={`translate(${w - 16} ${BAND / 2})${expanded ? ' rotate(180 0 0)' : ''}`}>
           <rect x={-10} y={-10} width={20} height={20} rx={5} />
           <path d="M-4 -2 L0 2 L4 -2" />
         </g>

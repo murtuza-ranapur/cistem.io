@@ -30,13 +30,16 @@ export function Header() {
   const panelOpen = useUi(s => s.panelOpen);
   return (
     <header id="top">
-      <button type="button" id="homeBtn" className="brand" title="Home page" aria-label="cistem.dev home page" onClick={goHome}><Logo bold /><span className="name">cistem<span className="tld">.dev</span></span></button>
-      <ProjectSwitcher />
-      <TitleInput />
-      <TitleButton />
-      {m.HeaderInfo && <m.HeaderInfo />}
-      <SyncButton />
-      <VerdictBadge />
+      {/* what the diagram is and how it is doing: one floating panel on a wide screen (Shell.css), not a box of its own anywhere else */}
+      <div className="lead">
+        <button type="button" id="homeBtn" className="brand" title="Home page" aria-label="cistem.dev home page" onClick={goHome}><Logo bold /><span className="name">cistem<span className="tld">.dev</span></span></button>
+        <ProjectSwitcher />
+        <TitleInput />
+        <TitleButton />
+        {m.HeaderInfo && <m.HeaderInfo />}
+        <SyncButton />
+        <VerdictBadge />
+      </div>
       <div className="actions">
         <IconButton id="undoBtn" icon="ic-undo" label="Undo" title="Undo (⌘Z)" onClick={undo} disabled={!canUndo} />
         <IconButton id="redoBtn" icon="ic-redo" label="Redo" title="Redo (⌘⇧Z)" onClick={redo} disabled={!canRedo} />
