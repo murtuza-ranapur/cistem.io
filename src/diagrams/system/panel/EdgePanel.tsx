@@ -12,6 +12,10 @@ import { NotesSection } from '../../../notes/ItemNotes';
 import { hasNotes } from '../../../domain/notes';
 import { CheckField, TextAreaField } from './controls';
 import { PropertyFields } from '../../freeform/Properties';
+import { apply } from '../../freeform/actions';
+import { RouteGlyph } from '../../freeform/stylePieces';
+import { setStyle } from '../../../core/edits';
+import * as history from '../../../store/history';
 import { useDoc } from '../../shared';
 import { Seg, StyleRow, Swatches } from './StyleControls';
 
@@ -67,7 +71,9 @@ export function EdgePanel({ e }: { e: Edge }) {
   const eps = detailOf(b) === 'endpoints' ? b.endpoints ?? [] : [];
   const behaviour = typeDef(a.kind).behaviour;
   const set = (f: (x: Edge) => void) => editPart(e.id, f);
-  const styled = !!(e.line || e.color || e.width || e.arrows);
+  // how the line runs: one smooth sweep unless it is set to run another way
+  const chosen = shape?.style?.route, route = chosen === 'elbow' || chosen === 'straight' ? chosen : 'smooth';
+  const styled = !!(e.line || e.color || e.width || e.arrows || chosen !== undefined);
   // crossing an environment draws dashed unless a pattern is picked
   const lineDefault = resultsOf(doc).crossings?.[e.id] ? 'dashed' : 'solid';
   const listed = !!e.endpoints?.length;
@@ -104,6 +110,10 @@ export function EdgePanel({ e }: { e: Edge }) {
             <Seg attr="line" value={e.line ?? lineDefault} onPick={v => set(x => { if (v === lineDefault) delete x.line; else x.line = v; })}
               options={[['solid', <><LineIcon key="s" />Solid</>], ['dashed', <><LineIcon key="d" dash="5 3" />Dashed</>], ['dotted', <><LineIcon key="o" dash="0.1 4" cap />Dotted</>]] as const} />
           </StyleRow>
+          <StyleRow label="Route">
+            <Seg attr="route" value={route} onPick={v => { apply(setStyle(e.id, { route: v === 'smooth' ? null : v })); }}
+              options={[['smooth', <><RouteGlyph key="m" run="smooth" />Smooth</>, 'One sweep from card to card'], ['elbow', <><RouteGlyph key="e" run="elbow" />Elbow</>, 'Right angles, going round what is in the way'], ['straight', <><RouteGlyph key="s" run="straight" />Straight</>, 'Straight from card to card']] as const} />
+          </StyleRow>
           <StyleRow label="Colour">
             <Swatches attr="color" value={e.color} fallback="var(--edge)" defaultLabel="Default grey" onPick={c => set(x => { if (c) x.color = c; else delete x.color; })} />
           </StyleRow>
@@ -115,7 +125,7 @@ export function EdgePanel({ e }: { e: Edge }) {
             <Seg attr="arrows" value={e.arrows ?? 'end'} onPick={v => set(x => { if (v === 'end') delete x.arrows; else x.arrows = v; })}
               options={[['end', <ArrowIcon key="e" end />, 'Arrow at the end'], ['both', <ArrowIcon key="b" start end />, 'Arrows at both ends'], ['none', <ArrowIcon key="n" />, 'No arrows']] as const} />
           </StyleRow>
-          {styled && <button type="button" className="link wide" id="resetEdgeStyle" onClick={() => set(x => { delete x.line; delete x.color; delete x.width; delete x.arrows; })}>Reset style</button>}
+          {styled && <button type="button" className="link wide" id="resetEdgeStyle" onClick={() => { history.transaction(() => { set(x => { delete x.line; delete x.color; delete x.width; delete x.arrows; }); if (shape?.style?.route !== undefined) apply(setStyle(e.id, { route: null })); }); }}>Reset style</button>}
         </div>
         {!load && (
           <details className="loadsec" id="loadSection">

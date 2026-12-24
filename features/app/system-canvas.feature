@@ -62,6 +62,19 @@ Feature: A system diagram drawn on the canvas screen
       When I click the component "Clients"
       Then the card of "Clients" is the last one drawn
 
+    Scenario: A connection is drawn by the screen, in one smooth sweep under the cards
+      Then the connection runs in one smooth sweep
+      And the connection is drawn under the cards
+
+    Scenario: A connection can be set to run in elbows, and back
+      When I click the connection
+      And I set the connection's route to "Elbow"
+      Then the connection runs in level and upright runs
+      And the saved connection has the route "elbow"
+      When I set the connection's route to "Smooth"
+      Then the connection runs in one smooth sweep
+      And the saved connection has no route of its own
+
     Scenario: A box drawn across the system takes its components and the frame beside them
       Given I add a frame from the palette
       When I draw a box across the whole system with Shift held

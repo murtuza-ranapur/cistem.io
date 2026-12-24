@@ -86,7 +86,7 @@ export const FillGlyph = ({ mode }: { mode: string }) => <span className={'sb-fi
 /** How a line runs, drawn small: straight, curved or elbow. */
 export const RouteGlyph = ({ run }: { run: string }) => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d={run === 'curved' ? 'M3 19C7 4 17 20 21 5' : run === 'elbow' ? 'M3 19H12V5H21' : 'M4 19L20 5'} />
+    <path d={run === 'curved' ? 'M3 19C7 4 17 20 21 5' : run === 'elbow' ? 'M3 19H12V5H21' : run === 'smooth' ? 'M3 19C14 19 10 5 21 5' : 'M4 19L20 5'} />
   </svg>
 );
 

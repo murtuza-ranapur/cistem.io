@@ -34,7 +34,7 @@ export const pattern = choice('pattern', ['dots', 'grid', 'plain']);
 /** Where a label sits: inside at the top, middle or bottom, or outside above or below the shape. */
 export const labelPosition = choice('label-position', ['top', 'middle', 'bottom', 'above', 'below']);
 
-/** How a line runs: straight from bend to bend, curved through them, or in level and upright runs that find their own way. */
-export const route = choice('route', ['straight', 'curved', 'elbow']);
+/** How a line runs: straight from bend to bend, curved through them, in level and upright runs that find their own way, or in one smooth sweep from the side of one shape to the side of another. */
+export const route = choice('route', ['straight', 'curved', 'elbow', 'smooth']);
 
 export const styleTypes = [color, dash, width, font, size, align, labelPosition, fillMode, marker, pattern, look, sketchFill, route, yesNo];

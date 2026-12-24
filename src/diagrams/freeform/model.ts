@@ -4,13 +4,13 @@
  */
 import { containerAt, drawnBoxes } from '../../core/box';
 import { isLine, shapeIndex, type Box as DrawnBox, type ConnectorShape, type Point, type Shape, type ShapeDefinition } from '../../core/model';
-import { linePoints } from '../../core/geometry';
+import { lineEnds, type DrawnEnd } from '../../core/geometry';
 import type { FreeDoc } from '../../domain/freeform';
 import { catalogueFor, kindOf } from '../../kinds';
 import { adapterFor, handlingOf, type Arranged } from '../../core/kind';
 import { styles as allStyles } from '../../styles';
 import { docOf } from '../shared';
-import { renderers } from './renderers';
+import { lineRenderers, renderers } from './renderers';
 import { kindViews } from './kindView';
 import { measure } from '../../core/outline';
 import { drawnCanvasStyle, drawnStyle, type Style } from '../../core/style';
@@ -139,7 +139,8 @@ export function layerDrawn(doc: FreeDoc): ReadonlySet<string> {
   let own = layerByDoc.get(doc);
   if (own) return own;
   const all = kindDrawn(doc);
-  own = new Set(doc.shapes.filter(s => all.has(s.id) && !(definitionOf(s)?.renderer && renderers[definitionOf(s)!.renderer!])).map(s => s.id));
+  const drawn = (s: Shape) => { const r = definitionOf(s)?.renderer; return !!r && !!(isLine(s) ? lineRenderers[r] : renderers[r]); };
+  own = new Set(doc.shapes.filter(s => all.has(s.id) && !drawn(s)).map(s => s.id));
   layerByDoc.set(doc, own);
   return own;
 }
@@ -186,8 +187,14 @@ export function connectableAt(doc: FreeDoc, p: Point, boxes = boxesOf(doc), only
 /** A line as drawn, through the drawn boxes of the shapes it is attached to. */
 /** A line's points; the same array as last time when they haven't moved, so the line isn't drawn again. */
 const lastPoints = new Map<string, Point[]>();
+/** Where a line's two ends are drawn, and on which side of their shapes: as its canvas's kind has it, or as on any canvas. */
+export function endsOf(doc: FreeDoc, line: ConnectorShape, boxes = boxesOf(doc)): { start?: DrawnEnd; end?: DrawnEnd } {
+  const boxOf = (id: string) => boxes.get(id);
+  return kindOf(doc).ends?.(doc, line, boxOf) ?? lineEnds(doc, line, boxOf);
+}
 export function pointsOf(doc: FreeDoc, line: ConnectorShape, boxes = boxesOf(doc)): Point[] {
-  const points = linePoints(doc, line, id => boxes.get(id)), was = lastPoints.get(line.id);
+  const { start, end } = endsOf(doc, line, boxes);
+  const points = [...(start ? [start.at] : []), ...line.bends, ...(end ? [end.at] : [])], was = lastPoints.get(line.id);
   if (was && was.length === points.length && was.every((p, i) => p.x === points[i].x && p.y === points[i].y)) return was;
   if (lastPoints.size > 20000) lastPoints.clear();
   lastPoints.set(line.id, points);

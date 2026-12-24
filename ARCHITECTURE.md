@@ -401,7 +401,26 @@ draws each card as it draws any shape: in its place in the drawing order, in the
   its frame says is read from its own shape (`containerOf`); where it is drawn is asked of the system, because
   while components are dragged a frame stays round where they were. Like every frame the screen draws on a
   kind's canvas, it is drawn before the kind's layer, so connections run over it.
-- The system's layer paints connection lines only.
+- A connection is drawn the same way (the "call" line renderer, `src/diagrams/system/Connection.tsx`): the
+  screen says where the line runs, and the renderer paints it the system's way (red when what it calls is
+  overloaded, dashed where it crosses an environment). The label chip is in the system's `Top` layer, at the
+  middle of the route the screen gives. The system's layer paints nothing now.
+- A kind's view can ask for some lines to be drawn `under` every shape but a frame (a system's calls).
+
+### A line runs straight, curved, in elbows or in one smooth sweep
+
+`route` is a style every line takes (`src/styles/types.ts`); `src/diagrams/freeform/route.ts` draws each.
+
+- **smooth**: one sweep from the side of one shape to the side of another, leaving and arriving square to each.
+  It needs both ends on a side and no bends; otherwise it is a curve through its points. It is the curve a
+  system's connection has always been, and a call's own default (`route: 'smooth'` in its style map), so a
+  system reads as before. Any line on any canvas can take it from the style bar.
+- **elbow** finds its own way round shapes (`routes.ts`, `src/core/routing.ts`). A connection is set to it, or to
+  straight, from its panel; the label follows the route.
+- **Where a line's ends are** is `lineEnds` in the core, unless the canvas's kind says otherwise (`ends` on
+  `CanvasKind`, asked through `endsOf` in `src/diagrams/freeform/model.ts`). The system says: a call whose ends
+  float joins each card on the side the other lies, at the middle of the card's header (`ends` in
+  `src/kinds/system/arrange.ts`).
 
 ### A class diagram is a canvas; its tools say their edits to the core
 

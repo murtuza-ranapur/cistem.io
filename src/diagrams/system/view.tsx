@@ -29,6 +29,8 @@ type SysHit = KindHit & { act: 'toggle'; id: string };
 export const systemView: KindView = {
   Layer: SysLayer,
   Top: SysTop,
+  // a connection runs under the cards, as it always has
+  under: s => s.definition === 'call',
   // the selected card is drawn over the others, so an opened one is not covered by its neighbours
   onTop: selected => (selected && partOf(sysDoc(), selected) === 'node' ? selected : null),
   defs: DEFS,

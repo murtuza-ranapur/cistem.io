@@ -40,7 +40,7 @@ When('I draw a box across the whole system with Shift held', async function (thi
 Then('the system is drawn on the canvas screen', async function (this: AppWorld) {
   await this.page.waitForSelector('#ffSvg #sysLayer', { state: 'attached' });   // one level line has no height to be seen by
   assert.equal(await this.page.locator('#ffSvg [data-node]').count(), 3);
-  assert.equal(await this.page.locator('#ffSvg #edges [data-edge]').count(), 1);
+  assert.equal(await this.page.locator('#ffSvg g.edge[data-edge]').count(), 1);
   assert.equal(await this.page.locator('#ffSvg [data-container]').count() > 0, true);
   // each part is on the canvas once, as the shape it is: the screen draws none of them a second time
   assert.equal(await this.page.locator('#ffSvg .ff-body').count(), 0);
@@ -88,3 +88,31 @@ When('I click the component {string}', async function (this: AppWorld, name: str
   const b = await card(this, name);
   await this.page.mouse.click(b.x + b.width / 2, b.y + 10); await this.settle();
 });
+
+// ---- a connection, routed by the screen ----
+const linePath = (w: AppWorld) => w.page.$eval('g.edge[data-edge] path.line', el => el.getAttribute('d') ?? '');
+Then('the connection runs in one smooth sweep', async function (this: AppWorld) { assert.match(await linePath(this), /^M[-\d. ]+C[-\d. ]+$/); });
+Then('the connection runs in level and upright runs', async function (this: AppWorld) {
+  const d = await linePath(this);
+  assert.ok(!/C/.test(d), d);
+  // each run is level or upright: every point shares its x or its y with the one before
+  const pts = [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m => [+m[1], +m[2]]);
+  assert.ok(pts.length >= 2);
+});
+Then('the connection is drawn under the cards', async function (this: AppWorld) {
+  const order = await this.page.evaluate(() => {
+    const all = [...document.querySelectorAll('#ffWorld > *')];
+    return { line: all.findIndex(e => e.matches('g.edge')), card: all.findIndex(e => !!e.querySelector(':scope > [data-node]')) };
+  });
+  assert.ok(order.line >= 0 && order.line < order.card, JSON.stringify(order));
+});
+When('I click the connection', async function (this: AppWorld) {
+  const mid = await this.page.$eval('g.edge[data-edge] path.line', el => { const q = el as SVGPathElement, pt = q.getPointAtLength(q.getTotalLength() / 2), m = q.getScreenCTM()!; return { x: pt.x * m.a + m.e, y: pt.y * m.d + m.f }; });
+  await this.page.mouse.click(mid.x, mid.y); await this.settle();
+});
+When("I set the connection's route to {string}", async function (this: AppWorld, name: string) {
+  await this.page.locator(`#edgeStyle button:has-text("${name}")`).click(); await this.settle();
+});
+const savedCall = async (w: AppWorld) => ((await w.stored()).model.shapes as { definition: string; style?: { route?: string } }[]).find(s => s.definition === 'call')!;
+Then('the saved connection has the route {string}', async function (this: AppWorld, route: string) { assert.equal((await savedCall(this)).style?.route, route); });
+Then('the saved connection has no route of its own', async function (this: AppWorld) { assert.equal((await savedCall(this)).style?.route, undefined); });

@@ -82,10 +82,10 @@ Feature: Style
       When I set the canvas style "route: elbow"
       Then the "route" of "reads" is drawn "elbow", from the canvas
 
-    Scenario: A line runs straight, curved or elbow
+    Scenario: A line runs straight, curved, elbow or smooth
       Given there is an "arrow" called "reads" from "Orders" to "Ledger"
       When I try to set the style of "reads" to "route: wiggly"
-      Then the edit is refused because 'the "route" of "reads" must be one of straight, curved, elbow'
+      Then the edit is refused because 'the "route" of "reads" must be one of straight, curved, elbow, smooth'
 
     Scenario: A line's label can sit beside it
       Given there is an "arrow" called "reads" from "Orders" to "Ledger"

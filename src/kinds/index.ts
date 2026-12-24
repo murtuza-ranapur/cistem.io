@@ -13,13 +13,13 @@ import { freeform } from './freeform';
 import { system, systemCatalogue } from './system';
 import { sequence, sequenceCatalogue } from './sequence';
 import { arrange as arrangeSequence } from './sequence/arrange';
-import { arrange as arrangeSystem } from './system/arrange';
+import { arrange as arrangeSystem, ends as endsSystem } from './system/arrange';
 import { classes, classCatalogue } from './class';
 
 // a sequence's arrangement reads the canvas as a sequence, which needs the kind itself: so it is joined on here
 const sequenceKind: CanvasKind = { ...sequence, arrange: canvas => arrangeSequence(canvas) };
 // so is a system's: a card is as big as what it shows, an environment as what is inside it
-const systemKind: CanvasKind = { ...system, arrange: canvas => arrangeSystem(canvas) };
+const systemKind: CanvasKind = { ...system, arrange: canvas => arrangeSystem(canvas), ends: endsSystem };
 
 export const kinds: Readonly<Record<string, CanvasKind>> = { [freeform.id]: freeform, [system.id]: systemKind, [sequence.id]: sequenceKind, [classes.id]: classes };
 

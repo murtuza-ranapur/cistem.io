@@ -92,6 +92,15 @@ export function containerOf(s: Shape, around?: string): Container {
   return { ...kept({ id: s.id, kind: p.kind, name: s.label ?? '', provider: p.provider, owner: p.owner, note: p.note, notes: s.notes, color: style.fillColor, fill: style.fillMode, border: style.lineDash }), parent: around ?? null } as Container;
 }
 
+/** One connection, read from its line. A call drawn on the canvas has no number until one is set: once per request, as its definition says. */
+export function callOf(s: ConnectorShape): Edge {
+  const p = s.properties ?? {}, style = s.style ?? {};
+  return kept({
+    id: s.id, from: s.start?.shape, to: s.end?.shape, calls: p.calls ?? 1, notes: s.notes, endpoints: p.endpoints, label: s.label, showNotes: p.showNotes,
+    line: style.lineDash, color: style.lineColor, width: style.lineWidth, arrows: style.startMarker === 'arrow' ? 'both' : style.endMarker === 'none' ? 'none' : undefined,
+  }) as unknown as Edge;
+}
+
 export function toDoc(canvas: SystemCanvas): Doc {
   const what = (s: Shape) => adapterFor(system, s.definition)?.behaviour, is = (s: Shape, w: string) => { const b = what(s); return !!b && w in b; };
   const frames: Record<string, Frame> = {}, detail: Record<string, Detail> = {};
@@ -103,14 +112,10 @@ export function toDoc(canvas: SystemCanvas): Doc {
     return undefined;
   };
   for (const s of canvas.shapes) {
-    const p = s.properties ?? {}, style = s.style ?? {};
+    const p = s.properties ?? {};
     if (isLine(s)) {
       if (!s.start || !s.end) continue;
-      if (is(s, 'calls')) edges.push(once(s, undefined, () => kept({
-        // a call drawn on the canvas has no number until one is set: once per request, as its definition says
-        id: s.id, from: s.start!.shape, to: s.end!.shape, calls: p.calls ?? 1, notes: s.notes, endpoints: p.endpoints, label: s.label, showNotes: p.showNotes,
-        line: style.lineDash, color: style.lineColor, width: style.lineWidth, arrows: style.startMarker === 'arrow' ? 'both' : style.endMarker === 'none' ? 'none' : undefined,
-      }) as unknown as Edge));
+      if (is(s, 'calls')) edges.push(once(s, undefined, () => callOf(s)));
       else if (is(s, 'joins')) links.push(once(s, undefined, () => ({ id: s.id, from: s.start!.shape, to: s.end!.shape, type: p.type, latencyMs: p.latencyMs } as Link)));
     } else if (is(s, 'bounds')) {
       // an environment that has not been laid out yet has no size here, and no frame there
