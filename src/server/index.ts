@@ -11,7 +11,7 @@ import { FORMAT_VERSION as CANVAS_FORMAT } from '../core/model';
 import { classCanvas, FORMAT_VERSION, fromFile, toFile } from '../domain/document';
 import { sanitizeCls, type ClassDoc } from '../domain/cls';
 import { compute } from '../domain/engine';
-import { layeredLayout } from '../domain/layout';
+import { layeredLayout } from '../kinds/system/layout';
 import type { Doc } from '../domain/model';
 import { noteToFile, sanitizeNotes } from '../domain/notes';
 import { keepIds, parseCistem, printSeq, sanitizeSeq, type SeqDoc } from '../domain/seq';

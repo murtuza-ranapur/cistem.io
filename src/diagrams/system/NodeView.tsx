@@ -1,11 +1,14 @@
 /** A component on the canvas: its card (a band in its kind's colour, then name, summary chips, load bar), expanded detail and connection ports. */
 import { memo, useState } from 'react';
-import { NODE_H, qty, typeDef, kindLabel, paletteCss, isSource, detailOf, nodeWidthFor, nodeHeight, type Node } from '../../domain/model';
+import { NODE_H, qty, typeDef, kindLabel, paletteCss, isSource, detailOf, nodeWidthFor, type Node } from '../../domain/model';
+import { CHIP_LINE, chipRoom, chipsExtra, chipsOf, placeChips, type PlacedChip } from '../../kinds/system/chips';
+import { nodeHeight } from '../../kinds/system/cardSize';
 import type { NodeResult } from '../../domain/engine';
 import { fmt, fmtMs, trunc } from '../../lib/format';
-import { kindColour, summary } from './geometry';
+import { kindColour } from './geometry';
 import { NoteBadge } from '../../notes/NoteBadge';
 import { KindArt } from './KindArt';
+import { setPanelUi } from './panel/ui';
 import { layoutDetail, type DetailItem, type Tag } from './detail';
 
 import type { EndpointCalls } from './endpointCalls';
@@ -21,20 +24,23 @@ const BAND = 24, MARK = 16, KIND_X = 9 + MARK + 6;
 /** The band's outline: the card's top corners, inside its border. */
 const band = (w: number) => `M.75 ${BAND}V9A8.25 8.25 0 0 1 9 .75H${w - 9}A8.25 8.25 0 0 1 ${w - .75} 9V${BAND}Z`;
 
-const CHIP_CHAR = 5.7, CHIP_PAD = 7, CHIP_GAP = 5;
-/** The summary as chips, one per part: as many as fit across `room`, and the first cut short if even that does not. */
-function chips(text: string, room: number): { label: string; x: number; w: number }[] {
-  const out: { label: string; x: number; w: number }[] = [];
-  let x = 0;
-  for (const part of text.split(/ · |, /).filter(Boolean)) {
-    let label = part, w = label.length * CHIP_CHAR + CHIP_PAD * 2;
-    if (x + w > room) {
-      if (out.length) break;
-      label = trunc(part, (room - CHIP_PAD * 2) / CHIP_CHAR); w = label.length * CHIP_CHAR + CHIP_PAD * 2;
-    }
-    out.push({ label, x, w }); x += w + CHIP_GAP;
-  }
-  return out;
+/** A chip: a pill with its text, or split into a quiet label and its value. Pointing at a cut one, or at "+N", tells the rest. */
+function ChipView({ c, load }: { c: PlacedChip; load: boolean }) {
+  const h = load ? 14 : 16, r = h / 2, y = c.line * CHIP_LINE, base = y + (load ? 10.8 : 11.8), x = c.x + .5, right = c.x + c.w - .5, split = c.x + c.labelW;
+  return (
+    <g className="chip">
+      {(c.cut || c.more) && <title>{c.full}</title>}
+      <rect className={c.more ? 'sumchip more' : c.label ? 'sumchip split' : 'sumchip'} x={x} y={y + .5} width={c.w - 1} height={h} rx={r} />
+      {c.label
+        ? <>
+          <path className="chipval" d={`M${split} ${y + .5}H${right - r}A${r} ${r} 0 0 1 ${right - r} ${y + .5 + h}H${split}Z`} />
+          <text className="chiplabel" x={c.x + 7} y={base}>{c.label}</text>
+          <text className="chipvalue" x={(split + right - 2) / 2} y={base} textAnchor="middle">{c.text}</text>
+        </>
+        // centred, so a label a little narrower or wider than reckoned still sits evenly in its pill
+        : <text x={c.x + c.w / 2} y={base} textAnchor="middle">{c.text}</text>}
+    </g>
+  );
 }
 
 function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animate, calls }: Props) {
@@ -42,6 +48,7 @@ function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animat
   const t = typeDef(n.kind), source = isSource(n);
   const detail = expanded ? 'expanded' : undefined;
   const w = nodeWidthFor(n, detail), h = nodeHeight(n, detail);
+  const extra = expanded ? chipsExtra(n, w) : 0;   // what follows the chips moves down with their lines
   const util = r ? Math.min(1, Number.isFinite(r.util) ? r.util : 1) : 0;
   const cls = ['node', `k-${n.kind}`, `b-${t.behaviour}`, selected && 'sel', expanded && 'expanded', n.border === 'dashed' && 'dashed', paletteCss(n.color) && 'tinted', load && r?.status === 'crit' && 'crit', entering && 'enter', dragging && 'dragging', target && 'target'].filter(Boolean).join(' ');
   return (
@@ -57,22 +64,16 @@ function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animat
       {/* without the load model, the name and the chips spread over the card */}
       <text className="name" data-text="label" data-text-required x={12} y={load ? 40 : 43}>{trunc(n.name || '', (w - 24) / 7.2)}</text>
       <g className="sum" transform={`translate(12 ${load ? 46 : 54})`}>
-        {chips(summary(n), w - 24).map(c => (
-          <g key={c.x}>
-            <rect className="sumchip" x={c.x + .5} y={.5} width={c.w - 1} height={load ? 14 : 16} rx={load ? 7 : 8} />
-            {/* centred, so a label a little narrower or wider than reckoned still sits evenly in its pill */}
-            <text x={c.x + c.w / 2} y={load ? 10.8 : 11.8} textAnchor="middle">{c.label}</text>
-          </g>
-        ))}
+        {placeChips(chipsOf(n, { open: expanded, load }), chipRoom(w), expanded).map(c => <ChipView key={`${c.line} ${c.x}`} c={c} load={load} />)}
       </g>
-      {load && <>
+      {load && <g transform={extra ? `translate(0 ${extra})` : undefined}>
         <text className="stat" x={12} y={72}>{source ? `${fmt(qty(n.rps))} rps peak` : r ? (Number.isFinite(r.cap) ? `${fmt(r.load)} / ${fmt(r.cap)} rps · ${fmtMs(r.lat)}` : `${fmt(r.load)} rps · ${fmtMs(r.lat)}`) : ''}</text>
         {!source && Number.isFinite(r?.cap ?? 0) && <>
           <rect className="bar" x={12} y={78} width={w - 24} height={6} rx={3} />
           <rect className={'fill ' + (r?.status ?? 'ok')} x={12} y={78} width={(w - 24) * util} height={6} rx={3} />
           <text className={'stat pct' + (r?.lag ? ' lag' : '')} x={w - 12} y={72} textAnchor="end">{r ? (r.lag ? 'lag ↑' : Number.isFinite(r.util) ? Math.round(r.util * 100) + '%' : '∞') : ''}<title>{r?.lag ? `Falling behind: the backlog grows ${fmt(r.lag)} msg/s` : ''}</title></text>
         </>}
-      </>}
+      </g>}
       <g className="detail">{expanded && <Detail n={n} w={w} calls={calls} />}</g>
       {detailOf(n) && (
         <g className="chev" data-toggle={n.id} transform={`translate(${w - 16} ${BAND / 2})${expanded ? ' rotate(180 0 0)' : ''}`}>
@@ -128,13 +129,20 @@ function Detail({ n, w, calls }: { n: Node; w: number; calls?: EndpointCalls }) 
       case 'topic': return (
         <g key={i}>
           <text className="tname" x={14} y={it.y + 13}>{it.name}</text>
-          <text className="tcount" x={w - 14} y={it.y + 13} textAnchor="end">{it.partitions}</text>
+        </g>
+      );
+      // pressed, it selects the card like the rest of it; the panel then opens on the whole list
+      case 'more': return (
+        <g key={i} className="listmore" onPointerDown={() => setPanelUi({ tab: 'schema' })}>
+          <rect x={12.5} y={it.y + 4.5} width={w - 25} height={19} rx={5} />
+          <text x={w / 2} y={it.y + 17.5} textAnchor="middle">{it.label}</text>
         </g>
       );
     }
   };
+  const top = NODE_H + chipsExtra(n, w) + 2;
   return <>
-    <line className="sep" x1={12} y1={NODE_H + 2} x2={w - 12} y2={NODE_H + 2} />
+    <line className="sep" x1={12} y1={top} x2={w - 12} y2={top} />
     {layoutDetail(n, w).map(item)}
   </>;
 }

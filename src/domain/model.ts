@@ -139,7 +139,7 @@ export const KINDS: Record<Kind, KindDef> = new Proxy({} as Record<Kind, KindDef
 export const NODE_H = 92;
 /** Sum of every client's peak rps: the load the whole diagram is tested at. */
 export const totalRps = (doc: { nodes: Node[] }) => doc.nodes.reduce((a, n) => a + (isSource(n) ? Number(n.rps) || 0 : 0), 0);
-/** Row heights for the expanded view. Deterministic so Java agrees. */
+/** Row heights for the expanded view (see card.ts for how they add up). `max` is the tallest a card gets. */
 export const EXP = { tableHead: 22, row: 16, tablePad: 8, tableGap: 10, endpointRow: 18, endpointWrap: 14, topicHead: 20, topicRow: 15, sectionPad: 10, max: 560 };
 
 /** Characters of an endpoint path that fit on one line of a card `w` wide (monospace, deterministic so Java agrees). */
@@ -163,17 +163,6 @@ export function wrapPath(path: string, cols: number): string[] {
 }
 /** An expanded endpoint row's height: one line, plus one per wrapped line. */
 export const endpointRowH = (path: string, w: number) => EXP.endpointRow + (wrapPath(path, pathCols(w)).length - 1) * EXP.endpointWrap;
-/** Expanded node height from its content; compact nodes are NODE_H. */
-export function nodeHeight(n: { kind: Kind; name?: string; width?: number; endpoints?: Endpoint[]; tables?: Table[]; schema?: string }, detail: Detail | undefined): number {
-  if (detail !== 'expanded') return NODE_H;
-  let extra = 0;
-  const d = detailOf(n);
-  if (d === 'tables') { const ts = n.tables ?? []; extra = ts.reduce((h, t) => h + EXP.tableHead + (t.columns?.length ?? 0) * EXP.row + EXP.tablePad, 0) + Math.max(0, ts.length - 1) * EXP.tableGap; }
-  else if (d === 'endpoints') { const w = nodeWidthFor(n, detail); extra = (n.endpoints ?? []).reduce((h, e) => h + endpointRowH(e.path ?? '', w), 0); }
-  else if (d === 'topic' || d === 'message') { const f = topicFields({ schema: n.schema ?? '' }).length; extra = f ? EXP.topicHead + f * EXP.topicRow : 0; }
-  if (extra === 0) return NODE_H;
-  return Math.min(EXP.max, NODE_H + EXP.sectionPad + extra + EXP.sectionPad);
-}
 /** Expanded nodes also widen so table rows fit — unless the person set a width (dragging the card's edge). */
 export function nodeWidthFor(n: { kind: Kind; name?: string; width?: number; tables?: Table[] }, detail: Detail | undefined): number {
   const set = customWidth(n);

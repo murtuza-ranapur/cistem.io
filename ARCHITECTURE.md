@@ -422,6 +422,21 @@ draws each card as it draws any shape: in its place in the drawing order, in the
   float joins each card on the side the other lies, at the middle of the card's header (`ends` in
   `src/kinds/system/arrange.ts`).
 
+### What a card says is said where a component is defined
+
+The chips under a component's name are read from its definition. A property says how it is `said`
+(`Said` in `src/core/model.ts`): with a label ("key", "userId"), as a count ("12 partitions"), as one of two words
+(FIFO or standard), as a percentage, as a list's count and items, only while another property is on, or only while
+load is shown.
+
+- `chipsOf` in `src/kinds/system/chips.ts` builds the chips from that and fits them across the card. It knows no
+  component type and no property by name.
+- What each property says is in `src/kinds/system/blueprints.ts` (`SAID`, and `SAID_BY` where one type says a
+  property its own way: an SQS queue's key is its "group"). A new type or property gets its chip there.
+- A card's height, and how much of an opened list fits, depend on its chips, so they are the kind's too
+  (`src/kinds/system/cardSize.ts`). Frames and Organise (`src/domain/frames.ts`, `layout.ts`) are told how tall
+  a card is; `src/kinds/system/layout.ts` hands it to them.
+
 ### A class diagram is a canvas; its tools say their edits to the core
 
 As for a sequence and a system, every change the class tools make is said as edits (`src/diagrams/class/lens.ts`,

@@ -1,4 +1,5 @@
-import { isSource, FRAME_PAD, FRAME_HEAD, nodeWidthFor, nodeHeight, ancestry, type Doc, type Frame } from './model';
+import { isSource, FRAME_PAD, FRAME_HEAD, nodeWidthFor, ancestry, type Doc, type Frame } from './model';
+import type { CardHeight } from './frames';
 
 const COL_GAP = 120;   // horizontal space between columns (beyond node width)
 const ROW_GAP = 40;    // vertical space between nodes in a column
@@ -17,26 +18,24 @@ interface Block { items: Item[]; edges: [string, string][]; roots: string[] }
  * child containers) are arranged by longest path from the entry side, with edges between
  * blocks inherited from the member edges they contain.
  */
-export function layeredLayout(doc: Doc): LayoutResult {
+export function layeredLayout(doc: Doc, heightOf: CardHeight): LayoutResult {
   const positions: Positions = {};
   const frames: Record<string, Frame> = {};
-  const root = layoutLevel(doc, null, positions, frames);
+  const root = layoutLevel(doc, heightOf, null, positions, frames);
   // shift everything to the origin
   shift(doc, positions, frames, ORIGIN.x - root.minX, ORIGIN.y - root.minY);
   return { positions, frames };
 }
 
-/** Node-only variant kept for callers that just want positions (ignores containers). */
-export function layeredPositions(doc: Doc): Positions { return layeredLayout(doc).positions; }
 
-function layoutLevel(doc: Doc, container: string | null, positions: Positions, frames: Record<string, Frame>): { minX: number; minY: number; w: number; h: number } {
+function layoutLevel(doc: Doc, heightOf: CardHeight, container: string | null, positions: Positions, frames: Record<string, Frame>): { minX: number; minY: number; w: number; h: number } {
   const children = doc.containers.filter(c => (c.parent ?? null) === container);
   const nodes = doc.nodes.filter(n => (n.container ?? null) === container);
 
   // 1. lay out each child container recursively → a block with its own size (local coords from 0,0)
   const blocks = new Map<string, { w: number; h: number }>();
   for (const c of children) {
-    const r = layoutLevel(doc, c.id, positions, frames);
+    const r = layoutLevel(doc, heightOf, c.id, positions, frames);
     blocks.set(c.id, { w: r.w, h: r.h });
   }
 
@@ -51,7 +50,7 @@ function layoutLevel(doc: Doc, container: string | null, positions: Positions, f
     return i > 0 ? chain[i - 1] : null;
   };
   const items: Item[] = [
-    ...nodes.map(n => ({ id: n.id, w: nodeWidthFor(n, doc.detail?.[n.id]), h: nodeHeight(n, doc.detail?.[n.id]) })),
+    ...nodes.map(n => ({ id: n.id, w: nodeWidthFor(n, doc.detail?.[n.id]), h: heightOf(n, doc.detail?.[n.id]) })),
     ...children.map(c => ({ id: c.id, w: blocks.get(c.id)!.w, h: blocks.get(c.id)!.h })),
   ];
   const itemIds = new Set(items.map(i => i.id));

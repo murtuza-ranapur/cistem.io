@@ -3,6 +3,8 @@
  * laid out in node-local coordinates. Pure: the node view draws it and the foreign-key lines aim at its rows.
  */
 import { NODE_H, EXP, detailOf, topicFields, foreignKeys, pathCols, wrapPath, type Doc, type Node } from '../../domain/model';
+import { chipsExtra } from '../../kinds/system/chips';
+import { MORE_H, fitList } from '../../kinds/system/cardSize';
 import { trunc } from '../../lib/format';
 import { nodeW } from './geometry';
 
@@ -11,7 +13,9 @@ export type DetailItem =
   | { t: 'table'; y: number; h: number; name: string; count: string }
   | { t: 'row'; y: number; tags: Tag[]; nameX: number; name: string; pk?: boolean; type: string; anchor?: string }
   | { t: 'endpoint'; y: number; h: number; i: number; method: string; lines: string[]; path: string; meta: string }
-  | { t: 'topic'; y: number; name: string; partitions: string };
+  | { t: 'topic'; y: number; name: string }
+  /** what is not drawn, when the list is too long for the card */
+  | { t: 'more'; y: number; label: string };
 
 const tagW = (label: string) => label.length * 6 + 8;
 function tags(x: number, list: [string, string][]): { tags: Tag[]; x: number } {
@@ -22,12 +26,12 @@ function tags(x: number, list: [string, string][]): { tags: Tag[]; x: number } {
 
 export function layoutDetail(n: Node, w: number): DetailItem[] {
   const items: DetailItem[] = [];
-  let y = NODE_H + EXP.sectionPad;
-  const dk = detailOf(n);
+  let y = NODE_H + chipsExtra(n, w) + EXP.sectionPad;
+  const dk = detailOf(n), shown = fitList(n, w), end = y + shown.height;
   if (dk === 'tables') {
-    for (const t of n.tables ?? []) {
-      const cols = t.columns ?? [];
-      items.push({ t: 'table', y, h: EXP.tableHead + cols.length * EXP.row + EXP.tablePad, name: t.name, count: `${cols.length} cols` });
+    for (const t of (n.tables ?? []).slice(0, shown.items)) {
+      const all = t.columns ?? [], cols = all.slice(0, shown.columns);
+      items.push({ t: 'table', y, h: EXP.tableHead + cols.length * EXP.row + EXP.tablePad, name: t.name, count: `${all.length} cols` });
       let ry = y + EXP.tableHead + 12;
       for (const c of cols) {
         const tg = tags(20, [
@@ -42,7 +46,7 @@ export function layoutDetail(n: Node, w: number): DetailItem[] {
       y += EXP.tableHead + cols.length * EXP.row + EXP.tablePad + EXP.tableGap;
     }
   } else if (dk === 'endpoints') {
-    (n.endpoints ?? []).forEach((ep, i) => {
+    (n.endpoints ?? []).slice(0, shown.items).forEach((ep, i) => {
       const hc = ep.headers?.length ?? 0;
       const lines = wrapPath(ep.path ?? '', pathCols(w)), h = EXP.endpointRow + (lines.length - 1) * EXP.endpointWrap;
       items.push({ t: 'endpoint', y, h, i, method: ep.method, lines, path: ep.path ?? '', meta: [hc ? `${hc}h` : '', ep.req ? 'req' : '', ep.res ? 'res' : ''].filter(Boolean).join(' ') });
@@ -53,15 +57,16 @@ export function layoutDetail(n: Node, w: number): DetailItem[] {
     if (fields.length) {
       let rec = '';
       try { rec = JSON.parse(n.schema ?? '').name ?? ''; } catch { /* no record name */ }
-      items.push({ t: 'topic', y, name: trunc(rec || 'value', (w - 110) / 7), partitions: `${n.partitions ?? '?'} partitions` });
+      items.push({ t: 'topic', y, name: trunc(rec || 'value', (w - 28) / 7) });
       y += EXP.topicHead;
-      for (const [fname, ftype] of fields) {
+      for (const [fname, ftype] of fields.slice(0, shown.items)) {
         const tg = tags(22, n.key && n.key === fname ? [['KEY', 'pk']] : []);
         items.push({ t: 'row', y: y + 10, tags: tg.tags, nameX: tg.x, name: fname, type: ftype });
         y += EXP.topicRow;
       }
     }
   }
+  if (shown.more) items.push({ t: 'more', y: end - MORE_H, label: shown.more });
   return items;
 }
 

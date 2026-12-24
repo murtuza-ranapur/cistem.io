@@ -6,8 +6,9 @@
 import type { Box, Canvas, ConnectorShape, Point, Surface } from '../../core/model';
 import type { DrawnEnd } from '../../core/geometry';
 import type { Arranged } from '../../core/kind';
-import { NODE_H, nodeHeight, nodeWidthFor } from '../../domain/model';
-import { computeFrames } from '../../domain/frames';
+import { NODE_H, nodeWidthFor } from '../../domain/model';
+import { nodeHeight } from './cardSize';
+import { computeFrames } from './layout';
 import type { SystemCanvas } from './convert';
 import { sysOf } from './merge';
 
