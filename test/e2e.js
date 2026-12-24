@@ -1738,6 +1738,22 @@ abstract class Entity { protected long version; }`;
     eq((await t.node(nodes[1].id)).color, undefined, 'default');
   });
 
+  await test('a card whose list is too long ends it with what is left, which opens the whole list in the panel', async t => {
+    const db = (await t.doc()).model.nodes.find(n => n.kind === 'db');
+    const file = JSON.parse(EXAMPLE), store = JSON.stringify(file).includes('"tables"'); assert(store, 'the fixture has tables');
+    const grow = o => { if (Array.isArray(o)) return o.forEach(grow); if (o && typeof o === 'object') { if (Array.isArray(o.tables) && o.tables.length) o.tables = Array.from({ length: 14 }, (_, i) => ({ ...o.tables[0], name: 'table_' + i })); else Object.values(o).forEach(grow); } };
+    grow(file);
+    await t.page.click('#ioBtn'); await t.page.fill('#json', JSON.stringify(file)); await t.page.click('#loadJson'); await t.page.waitForTimeout(400);
+    const card = `[data-node="${db.id}"]`;
+    const [body, more] = await Promise.all([t.page.locator(card + ' rect.body').boundingBox(), t.page.locator(card + ' .listmore').boundingBox()]);
+    assert(more.y + more.height <= body.y + body.height, 'the list ends inside the card');
+    assert(/^\+\d+ more tables in the details panel$/.test(await t.page.textContent(card + ' .listmore text')), 'says how many');
+    eq(await t.page.$$eval(card + ' .sum text', e => e.map(x => x.textContent).join(' · ')), '2 replicas · 14 tables', 'open, the chips leave the names to the list');
+    await t.page.click(card + ' .listmore', { position: { x: more.width - 6, y: more.height / 2 } });   // the grown card lies under the topic below it, but for its right edge
+    await t.page.waitForTimeout(300);
+    assert(await t.page.$('[data-tab="schema"].on'), 'the panel opens on the tables');
+  });
+
   await test('endpoints: collapsed card counts them; expanded rows wrap long paths; a card can be resized and reset', async t => {
     const svc = (await t.doc()).model.nodes.find(n => n.kind === 'service' && (n.endpoints || []).length);
     await t.clickNode(svc.id);
@@ -1748,7 +1764,7 @@ abstract class Entity { protected long version; }`;
     await t.page.waitForTimeout(200);
     const n = (await t.node(svc.id)).endpoints.length;
     const sum = await t.page.$$eval(`[data-node="${svc.id}"] .sum text`, e => e.map(x => x.textContent));   // the summary is drawn as chips
-    if (n > 1) assert(/^\d+ endpoints$/.test(sum[0]), 'a count, not a cut list: ' + sum.join(' · '));
+    if (n > 1) assert(sum.length === 2 && /^\d+ instances$/.test(sum[0]) && /^\d+ endpoints$/.test(sum[1]), 'its copies (load is shown) and a count, not a cut list: ' + sum.join(' · '));
     // expand: the long path takes two lines
     await t.page.click(`[data-toggle="${svc.id}"]`); await t.page.waitForTimeout(300);
     const lines = await t.page.$$eval(`[data-node="${svc.id}"] .eprow:last-of-type text.path`, e => e.map(x => x.textContent));

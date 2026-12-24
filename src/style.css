@@ -114,6 +114,15 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 /* the summary's chips: pills in a tint of the card's colour, so they read as chips and not as loose text */
 .node rect.sumchip{fill:color-mix(in srgb,var(--kc) 11%,var(--node));stroke:color-mix(in srgb,var(--kc) 30%,var(--node));stroke-width:1}
 .node .sum text{font-family:var(--font);font-size:10.5px;font-weight:500;fill:color-mix(in srgb,var(--fg) 82%,var(--node))}
+/* a chip with a label and a value: the label quiet on the card's own colour, the value on the tint */
+.node rect.sumchip.split{fill:var(--node)}
+.node path.chipval{fill:color-mix(in srgb,var(--kc) 14%,var(--node));stroke:color-mix(in srgb,var(--kc) 30%,var(--node));stroke-width:1}
+.node .sum text.chiplabel{font-size:9.5px;font-weight:400;fill:var(--muted)}
+.node .sum text.chipvalue{font-family:var(--mono);font-size:10px}
+/* what did not fit: chips folded into "+N", and the end of a list too long for its card */
+.node rect.sumchip.more,.node .listmore rect{fill:var(--node);stroke:color-mix(in srgb,var(--kc) 50%,var(--node));stroke-width:1;stroke-dasharray:3 2.5}
+.node .listmore{cursor:pointer}
+.node .listmore text{font-size:10.5px;font-weight:500;fill:var(--muted)}
 .node rect.bar{fill:var(--line-2)}
 .node rect.fill{transition:width 320ms var(--ease),fill var(--t) var(--ease)}
 .node rect.fill.ok{fill:var(--ok)}.node rect.fill.warn{fill:var(--warn)}.node rect.fill.crit{fill:var(--crit)}

@@ -2,7 +2,8 @@
  * A checkout system used as a fixture by the tests (the app itself starts with a blank diagram): entry, load
  * balancer, an API with endpoints, a cache, a database with tables, a topic and a worker, in two accounts.
  */
-import { makeNode, makeContainer, nodeHeight, resetIds, type Doc } from '../src/domain/model';
+import { makeNode, makeContainer, resetIds, type Doc } from '../src/domain/model';
+import { nodeHeight } from '../src/domain/card';
 import { toFile } from '../src/domain/document';
 
 export function exampleDoc(): Doc {
