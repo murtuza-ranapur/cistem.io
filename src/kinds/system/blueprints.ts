@@ -5,17 +5,28 @@
  * A blueprint here says what the thing is wherever it is drawn: a Postgres has tables, a topic has partitions.
  * How it carries load is not here. That is what the system kind adds (see ./index.ts).
  */
-import type { PropertyDefinition, ShapeDefinition } from '../../core/model';
+import type { PropertyDefinition, PropertyField, ShapeDefinition } from '../../core/model';
 import { arrow, frame, rectangle } from '../../shapes/plain';
 import { common, ends, fill, run } from '../../styles/fields';
 import types from '../../../shared/component-types.json';
 import type { Behaviour } from '../../domain/model';
 
-export const property = (name: string, type: string, defaultValue?: unknown): PropertyDefinition => ({ name, type, many: false, fields: [], ...(defaultValue !== undefined && { defaultValue }) });
+export const property = (name: string, type: string, defaultValue?: unknown, field?: PropertyField): PropertyDefinition => ({ name, type, many: false, fields: [], ...(defaultValue !== undefined && { defaultValue }), ...field });
 const many = (p: PropertyDefinition): PropertyDefinition => ({ ...p, many: true });
 const group = (name: string, fields: PropertyDefinition[]): PropertyDefinition => ({ name, type: 'group', many: false, fields });
 
-export interface ComponentType { label: string; group: string; behaviour: Behaviour; detail: string | null; defaults: Record<string, unknown>; fields: { key: string; type: string }[] }
+/** A field of a component type as the shared file lists it: which value, what it is called, and what it can be. */
+export interface TypeField { key: string; label: string; type: string; options?: string[]; min?: number; max?: number; step?: number; wide?: boolean }
+export interface ComponentType { label: string; group: string; behaviour: Behaviour; detail: string | null; defaults: Record<string, unknown>; fields: TypeField[] }
+/**
+ * How a property of a component type is offered for editing, from the type's field of that name: its label, its
+ * options, its limits. Every quantity in a system is zero or more, so a number with no least value has 0.
+ */
+export function fieldOf(t: ComponentType, name: string): PropertyField {
+  const f = t.fields.find(x => x.key === name);
+  if (!f) return {};
+  return { label: f.label, ...(f.options && { options: f.options }), ...(f.type === 'number' && { min: f.min ?? 0 }), ...(f.max !== undefined && { max: f.max }), ...(f.step !== undefined && { step: f.step }), ...(f.wide && { wide: true }) };
+}
 export const componentTypes = (types as unknown as { types: Record<string, ComponentType> }).types;
 
 const endpoint = group('endpoints', [property('method', 'text'), property('path', 'text'), many(group('headers', [property('k', 'text'), property('v', 'text')])), property('req', 'text'), property('res', 'text')]);
@@ -34,7 +45,7 @@ const OWN: Record<string, PropertyDefinition[]> = { entry: [many(property('platf
 const withDefault = (p: PropertyDefinition, defaults: Record<string, unknown>): PropertyDefinition => p.name in defaults ? { ...p, defaultValue: defaults[p.name] } : p;
 const component = (id: string, t: ComponentType): ShapeDefinition => ({
   ...rectangle, id, version: 1, name: t.label, about: `${t.label}: ${t.group}`, aliases: [], canHaveLogo: true,
-  properties: [...(OWN[id] ?? []), ...(t.detail ? DETAIL[t.detail] : [])].map(p => withDefault(p, t.defaults)),
+  properties: [...(OWN[id] ?? []), ...(t.detail ? DETAIL[t.detail] : [])].map(p => ({ ...withDefault(p, t.defaults), ...fieldOf(t, p.name) })),
   style: { ...common, ...fill },
   // what a converter may ask of it, without knowing which component it is
   ...(t.behaviour === 'async' && { traits: ['delivers-asynchronously'] }),

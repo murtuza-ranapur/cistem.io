@@ -5,7 +5,9 @@ import { activate, peek, tabs, useTabs } from '../../../store/tabs';
 import { Icon } from '../../../ui/Icon';
 import { removeShapes } from '../../freeform/actions';
 import { editParts, resultsOf, selectedNodeIds, useSysDoc } from '../state';
-import { CheckField, NumberField, SelectField, TextField, setField } from './controls';
+import { PropertyFields } from '../../freeform/Properties';
+import { useDoc } from '../../shared';
+import { SelectField, TextField, setField } from './controls';
 import { usePanelUi, setPanelUi } from './ui';
 import { ItemNotes, NotesLabel } from '../../../notes/ItemNotes';
 import { SchemaTab } from './SchemaTab';
@@ -66,16 +68,10 @@ function CapacityTab({ n }: { n: Node }) {
   const load = useLoadView(st => st.on);
   const opts = containerOptions(doc);
   const label = (v: string) => opts.find(o => o.value === v)?.label ?? v;
-  // the type's own fields, as declared in shared/component-types.json
-  const field = (f: ReturnType<typeof typeDef>['fields'][number]) => {
-    const v = (n as unknown as Record<string, unknown>)[f.key];
-    if (f.type === 'select') return <SelectField key={f.key} path={f.key} label={f.label} wide={f.wide} value={String(v ?? f.options?.[0] ?? '')} options={f.options ?? []} />;
-    if (f.type === 'boolean') return <CheckField key={f.key} path={f.key} label={f.label} wide={f.wide} value={!!v} />;
-    if (f.type === 'number') return <NumberField key={f.key} path={f.key} label={f.label} wide={f.wide} value={v} min={f.min} max={f.max} step={f.step} />;
-    return <TextField key={f.key} path={f.key} label={f.label} wide={f.wide} value={String(v ?? '')} />;
-  };
-  const fields = typeDef(n.kind).fields;
-  const loadFields = fields.filter(f => LOAD_FIELDS.has(f.key)), other = fields.filter(f => !LOAD_FIELDS.has(f.key));
+  // its fields are its shape's properties, as the shape's definition on this canvas offers them
+  const shape = useDoc('system').shapes.find(s => s.id === n.id);
+  const underLoad = (p: { name: string }) => LOAD_FIELDS.has(p.name), other = (p: { name: string }) => !LOAD_FIELDS.has(p.name);
+  const hasLoadFields = typeDef(n.kind).fields.some(f => LOAD_FIELDS.has(f.key));
   const numbers = isSource(n)
     ? <p className="note">Peak requests per second these clients send. The diagram is tested at the sum of all clients — {fmt(totalRps(doc))} rps — shown in the top bar.</p>
     : <Stats doc={doc} id={n.id} />;
@@ -84,15 +80,15 @@ function CapacityTab({ n }: { n: Node }) {
       <div className="props">
         <TextField path="name" label="name" wide value={n.name} required />
         <SelectField path="container" label="Environment" wide value={n.container ?? ''} empty="No environment" options={opts.map(o => o.value)} labelOf={label} />
-        {(load ? fields : other).map(field)}
+        {shape && <PropertyFields shape={shape} only={load ? undefined : other} />}
         {isSource(n) && <Platforms n={n} />}
         <LogoField n={n} />
         <NodeStyle n={n} />
       </div>
-      {load ? numbers : loadFields.length > 0 && (
+      {load ? numbers : hasLoadFields && shape && (
         <details className="loadsec" id="loadSection">
           <summary>Load model <span className="muted">· hidden on the canvas</span></summary>
-          <div className="props">{loadFields.map(field)}</div>
+          <div className="props"><PropertyFields shape={shape} only={underLoad} /></div>
           <p className="note">These feed the load simulation. Turn it on with the gauge in the top bar (L) to see rps, capacity and utilisation.</p>
         </details>
       )}

@@ -11,7 +11,7 @@ import { WIDTH_MAX, WIDTH_MIN, type Behaviour } from '../../domain/model';
 import { capabilities } from '../../capabilities';
 import { styles } from '../../styles';
 import { plainShapes } from '../../shapes/plain';
-import { componentTypes, property, systemShapes, type ComponentType } from './blueprints';
+import { componentTypes, fieldOf, property, systemShapes, type ComponentType } from './blueprints';
 
 /** What a system canvas needs of a shape that takes part. One of these, by what the shape is there. */
 export type SystemBehaviour =
@@ -24,8 +24,9 @@ const capability = (value: unknown, declared?: string) => declared === 'number' 
 /** The fields of a component type that are not part of what it is: its numbers under load. */
 function loadFields(id: string, t: ComponentType, own: Set<string>): PropertyDefinition[] {
   const declared = new Map(t.fields.map(f => [f.key, f.type]));
-  const names = [...new Set([...Object.keys(t.defaults), ...declared.keys()])].filter(k => k !== 'name' && !own.has(k));
-  return names.map(k => property(k, capability(t.defaults[k], declared.get(k)), t.defaults[k]));
+  // in the order the type lists its fields: that is the order a panel shows them in
+  const names = [...new Set([...declared.keys(), ...Object.keys(t.defaults)])].filter(k => k !== 'name' && !own.has(k));
+  return names.map(k => property(k, capability(t.defaults[k], declared.get(k)), t.defaults[k], fieldOf(t, k)));
 }
 const blueprints: Definitions = Object.fromEntries([...plainShapes, ...systemShapes].map(d => [d.id, d]));
 

@@ -69,7 +69,23 @@ export interface PropertyDefinition {
   /** What a shape has when it sets nothing itself. */
   defaultValue?: unknown;
   fields: PropertyDefinition[];
+  /**
+   * How the property is offered for editing, wherever a shape's properties are shown. A property with a `label`
+   * is a field in the details panel of every canvas; one without is edited some other way (a class's members, a
+   * database's tables) or not at all.
+   */
+  label?: string;
+  /** The values text can take, for a property that is a choice. */
+  options?: string[];
+  /** The least and the most a number can be, and how far one step of its field goes. */
+  min?: number;
+  max?: number;
+  step?: number;
+  /** The field takes the whole width of the panel. */
+  wide?: boolean;
 }
+/** How a property is offered for editing: the part of its definition a panel reads. */
+export type PropertyField = Pick<PropertyDefinition, 'label' | 'options' | 'min' | 'max' | 'step' | 'wide'>;
 
 /** One KIND of shape (rectangle, Kafka topic, class box). Data, so a new kind needs no new code. */
 export interface ShapeDefinition {

@@ -8,6 +8,7 @@ import { groupSelected, hasContents, isWholeGroup, label, pickedFromGroup, remov
 import { isLine } from '../../core/model';
 import { definitionOf, findShape } from './model';
 import { CanvasStyle } from './StylePanel';
+import { PropertyFields } from './Properties';
 
 export function Panel() {
   const d = useDoc('freeform');
@@ -70,6 +71,10 @@ export function Panel() {
         </div>}
         <div className="props">
           <label className="wide">Label<LabelField key={shape.id} id={shape.id} value={shape.label ?? ''} /></label>
+          {/* one visit to a field is one undo step */}
+          <div style={{ display: 'contents' }} onFocus={() => history.begin()} onBlur={() => history.end()}>
+            <PropertyFields key={'p' + shape.id} shape={shape} />
+          </div>
         </div>
         {isLine(shape) && shape.bends.length > 0 && <div className="cl-rels" style={{ marginTop: 10 }}><button type="button" className="chip" data-ff="straighten" onClick={() => straighten(shape.id)}>Straighten</button></div>}
         {definitionOf(shape)?.canContain && hasContents(shape.id) && <>
