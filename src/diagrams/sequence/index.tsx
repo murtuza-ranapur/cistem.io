@@ -38,10 +38,11 @@ function verdict(d: SeqDoc): Verdict {
 function fit(animated: boolean) {
   const svg = getSurface(); if (!svg) return;
   const r = svg.getBoundingClientRect(); if (!r.width) return;
-  // top to bottom, only the part nothing floats over (a narrow screen's title and bottom bar)
-  const clear = clearBox(), b = seqBounds(seqDoc());
-  const k = Math.min(1, Math.max(0.4, Math.min((r.width - 60) / b.w, (clear.h - 40) / b.h)));
-  const target = { k, x: Math.max(20, (r.width - b.w * k) / 2), y: clear.y + 14 }, from = editor().view;
+  // top to bottom, only the part nothing floats over (a narrow screen's title and bottom bar; a wide screen's bar and tabs);
+  // sideways, short of the details panel when it floats over the canvas
+  const clear = clearBox(), b = seqBounds(seqDoc()), width = clear.x + clear.w;
+  const k = Math.min(1, Math.max(0.4, Math.min((width - 60) / b.w, (clear.h - 40) / b.h)));
+  const target = { k, x: Math.max(20, (width - b.w * k) / 2), y: clear.y + 14 }, from = editor().view;
   animate(animated ? 220 : 0, t => setView({ k: from.k + (target.k - from.k) * t, x: from.x + (target.x - from.x) * t, y: from.y + (target.y - from.y) * t }));
 }
 

@@ -1367,7 +1367,7 @@ abstract class Entity { protected long version; }`;
     await press(t, 'Control+c');
     const text = await clipText(t);
     assert(text.includes('"cistem/shapes"') && text.includes(e.from), 'readable JSON on the system clipboard: ' + e.from + ' ' + JSON.stringify(text.slice(0, 400)));
-    await t.page.mouse.move(5, 5);   // off the canvas: lands stepped from the originals
+    await t.page.mouse.move(60, 36);   // off the canvas (over the bar, which floats on it): lands stepped from the originals
     await press(t, 'Control+v');
     let d = await t.doc();
     eq(d.model.nodes.length, before.model.nodes.length + 2, 'two components pasted');
@@ -1744,8 +1744,8 @@ abstract class Entity { protected long version; }`;
     await add('GET', '/v1/payment-uploads/{ticketId}/results/history');
     await t.page.waitForTimeout(200);
     const n = (await t.node(svc.id)).endpoints.length;
-    const sum = await t.page.textContent(`[data-node="${svc.id}"] .sum`);
-    if (n > 1) assert(/^\d+ endpoints · /.test(sum), 'a count, not a cut list: ' + sum);
+    const sum = await t.page.$$eval(`[data-node="${svc.id}"] .sum text`, e => e.map(x => x.textContent));   // the summary is drawn as chips
+    if (n > 1) assert(/^\d+ endpoints$/.test(sum[0]), 'a count, not a cut list: ' + sum.join(' · '));
     // expand: the long path takes two lines
     await t.page.click(`[data-toggle="${svc.id}"]`); await t.page.waitForTimeout(300);
     const lines = await t.page.$$eval(`[data-node="${svc.id}"] .eprow:last-of-type text.path`, e => e.map(x => x.textContent));

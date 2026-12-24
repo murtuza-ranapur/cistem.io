@@ -260,7 +260,7 @@ Then('the project {string} holds the diagram {string}', async function (this: Ap
 When('I open the projects panel', async function (this: AppWorld) { await this.page.locator('#drawerBtn').click(); await this.page.locator('#drawer').waitFor(); await this.page.waitForTimeout(250); });
 Then('the projects are a panel down the left side', async function (this: AppWorld) {
   const b = (await rect(this, '#drawer'))!;
-  assert.deepEqual([b.x, b.width], [0, 320]); assert.equal(await sheet(this).count(), 0, 'the projects are in a sheet');
+  assert.deepEqual([b.x, b.width], [12, 320]); assert.equal(await sheet(this).count(), 0, 'the projects are in a sheet');   // it floats, 12 px in from the edge
 });
 Then('a small menu pops up beside them, and no sheet is open', async function (this: AppWorld) {
   const m = (await rect(this, '.ctx.popmenu'))!; assert.ok(m.width < 300, `the menu is ${m.width} px wide`);

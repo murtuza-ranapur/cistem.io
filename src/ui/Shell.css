@@ -1,0 +1,47 @@
+/*
+ * The shell on a wide screen: nothing is docked. The canvas has the whole window, and the bar, the tabs, the
+ * palette and the details panel float over it as paper panels. (A narrow screen floats its own pieces: App.css,
+ * Header.css. Between the two, a window up to 900 px wide keeps the docked layout in style.css.)
+ * shell.ts tells the viewport how much of the canvas these cover.
+ */
+
+/* the left half of the bar is a box of its own only where it floats */
+.lead{display:contents}
+
+@media (min-width:901px){
+  :root{
+    --shell-tabs:34px;                                                        /* the row of tabs under the bar */
+    --shell-under-bar:calc(var(--float) * 2 + var(--chip-h));                 /* from the top of the window to just below the bar */
+    --shell-under-tabs:calc(var(--float) + var(--chip-h) + 8px + var(--shell-tabs) + var(--float));   /* and to just below the tabs */
+  }
+  #app{position:relative;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);grid-template-areas:"stage"}
+
+  /* the bar: two panels, with the canvas showing between them; the bar itself is see-through and clicks pass through it */
+  #top{position:absolute;top:var(--float);left:var(--float);right:var(--float);height:var(--chip-h);padding:0;gap:var(--float);background:none;border:0;pointer-events:none}
+  #top .lead,#top .actions{pointer-events:auto;display:flex;align-items:center;height:var(--chip-h);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+  #top .lead{flex:0 1 auto;min-width:0;gap:12px;padding:0 12px 0 14px}
+  #top .actions{flex:none;padding:0 6px}
+
+  /* the tabs: a row of chips under the bar's left panel */
+  #tabs{position:absolute;top:calc(var(--float) + var(--chip-h) + 8px);left:var(--float);right:var(--float);height:var(--shell-tabs);padding:0;gap:6px;align-items:center;background:none;border:0;pointer-events:none}
+  #tabs>*{pointer-events:auto}
+  #tabList{align-items:center;gap:6px}
+  .dtab{top:0;height:30px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 55%,transparent)}
+  .dtab.on{height:30px;border-color:var(--node-line)}
+
+  /* the details panel: as tall as what it holds, up to the window */
+  #inspector{position:absolute;top:var(--shell-under-bar);right:var(--float);max-height:calc(100% - var(--shell-under-bar) - var(--float));border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  #inspector.closed{border-color:transparent;box-shadow:none;pointer-events:none}
+  /* while it is open, the tabs and the zoom buttons stop short of it */
+  #app:has(#inspector:not(.closed)) #tabs,#app:has(#inspector:not(.closed)) #stage .zoom{right:calc(var(--insp-w) + var(--float) * 2)}
+
+  /* what sits at the top of the canvas starts below the bar and the tabs */
+  .pal,.pal-pill{top:var(--shell-under-tabs)}
+  .pal{max-height:calc(100% - var(--shell-under-tabs) - var(--float))}
+  #hint{top:var(--shell-under-bar)}
+  /* what an empty canvas says sits in the middle of the part below the tabs */
+  #emptyState,#seqEmpty{top:var(--shell-under-tabs)}
+
+  /* the projects list: a panel of its own, where the palette is */
+  #drawer{top:var(--shell-under-tabs);left:var(--float);bottom:var(--float);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+}

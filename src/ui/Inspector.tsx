@@ -27,7 +27,8 @@ export function Inspector() {
   const lastSel = useRef('');
   const had = useRef('');
   useEffect(() => {
-    if (selKey && selKey !== lastSel.current && panelOpen) setTimeout(revealSelection, 230);
+    // not while it is being dragged: the view must not move under a drag (and whoever is dragging it knows where it is)
+    if (selKey && selKey !== lastSel.current && panelOpen && !useUi.getState().panelHeld) setTimeout(revealSelection, 230);
     lastSel.current = selKey;
   }, [selKey, panelOpen]);
 

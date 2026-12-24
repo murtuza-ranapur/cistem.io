@@ -25,16 +25,19 @@ const rect = () => surface?.getBoundingClientRect() ?? new DOMRect(0, 0, innerWi
 /** How much of the canvas's left edge the floating palette covers: fitting and "the middle" keep clear of it. */
 let inset = 0;
 export const setLeftInset = (px: number) => { inset = Math.max(0, px); };
+/** How much of the canvas's right edge the floating details panel covers (a wide screen): fitting and revealing keep clear of it. */
+let right = 0;
+export const setRightInset = (px: number) => { right = Math.max(0, px); };
 /** How much of the canvas's bottom edge a sheet covers (a narrow screen's details): fitting and revealing keep clear of it. */
 let under = 0;
 export const setBottomInset = (px: number) => { under = Math.max(0, px); };
 /** What floats over the canvas's top and bottom edges all the time (a narrow screen's title and bottom bar). */
 let chrome = { top: 0, bottom: 0 };
 export const setChrome = (top: number, bottom: number) => { chrome = { top: Math.max(0, top), bottom: Math.max(0, bottom) }; };
-/** The part of the canvas you can see: past the palette, below what floats at the top, above a sheet or what floats at the bottom. */
+/** The part of the canvas you can see: past the palette, short of the details panel, below what floats at the top, above a sheet or what floats at the bottom. */
 const clear = () => {
-  const r = rect(), i = Math.min(inset, r.width * 0.5), t = Math.min(chrome.top, r.height * 0.3), b = Math.min(Math.max(under, chrome.bottom), r.height * 0.6);
-  return new DOMRect(r.left + i, r.top + t, r.width - i, r.height - t - b);
+  const r = rect(), i = Math.min(inset, r.width * 0.5), e = Math.min(right, r.width * 0.4), t = Math.min(chrome.top, r.height * 0.3), b = Math.min(Math.max(under, chrome.bottom), r.height * 0.6);
+  return new DOMRect(r.left + i, r.top + t, r.width - i - e, r.height - t - b);
 };
 /** That part, measured from the canvas's own top-left corner: for a diagram that fits itself to the view. */
 export function clearBox(): Box { const r = rect(), c = clear(); return { x: c.left - r.left, y: c.top - r.top, w: c.width, h: c.height }; }
@@ -83,10 +86,10 @@ export function fitTo(box: Box | null, opts: { animated?: boolean; maxK?: number
 /** Pan just enough that `box` is fully visible (e.g. under the details panel once it slides in). */
 export function reveal(box: Box | null, pad = 24) {
   if (!box || !surface) return;
-  const r = rect(), v = editor().view, c = clear(), top = c.top - r.top, height = top + c.height;
+  const r = rect(), v = editor().view, c = clear(), top = c.top - r.top, height = top + c.height, width = c.right - r.left;   // up to the details panel, when it floats over the canvas
   const sx0 = box.x * v.k + v.x, sy0 = box.y * v.k + v.y, sx1 = sx0 + box.w * v.k, sy1 = sy0 + box.h * v.k;
   let dx = 0, dy = 0;
-  if (sx1 > r.width - pad) dx = r.width - pad - sx1; else if (sx0 < pad) dx = pad - sx0;
+  if (sx1 > width - pad) dx = width - pad - sx1; else if (sx0 < pad) dx = pad - sx0;
   if (sy1 > height - pad) dy = height - pad - sy1; else if (sy0 < top + pad) dy = top + pad - sy0;
   if (dx || dy) moveViewTo({ ...v, x: v.x + dx, y: v.y + dy }, 200);
 }
