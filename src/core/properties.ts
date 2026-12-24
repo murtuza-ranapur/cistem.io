@@ -71,6 +71,12 @@ function brokenOne(property: PropertyDefinition, value: unknown, where: string, 
 }
 
 /** What is wrong with a kind's schema, as sentences: a type nobody provides, a name used twice, a bad default. */
+/** The properties of a kind of shape that are offered as fields, in the order a panel shows them: a tick box after the rest. */
+export function fieldsOf(definition: ShapeDefinition | undefined, only?: (p: PropertyDefinition) => boolean): PropertyDefinition[] {
+  const fields = (definition?.properties ?? []).filter(p => p.label !== undefined && (!only || only(p)));
+  return [...fields.filter(p => p.type !== 'yes-no'), ...fields.filter(p => p.type === 'yes-no')];
+}
+
 export function brokenSchema(definition: ShapeDefinition, capabilities: Capabilities): string[] {
   const check = (properties: PropertyDefinition[], inside: string): string[] => {
     const broken: string[] = [], names = new Set<string>();
@@ -82,6 +88,10 @@ export function brokenSchema(definition: ShapeDefinition, capabilities: Capabili
       else if (!capabilities[p.type]) broken.push(`${where} has the type "${p.type}", which is not a known type`);
       else if (p.fields.length) broken.push(`${where} has parts but is not a group`);
       if (p.defaultValue !== undefined) broken.push(...brokenValue(p, p.defaultValue, `the default of ${where}`, capabilities));
+      if (p.options && (p.type !== 'text' || p.many)) broken.push(`${where} has options but is not one piece of text`);
+      if ((p.min !== undefined || p.max !== undefined || p.step !== undefined) && p.type !== 'number') broken.push(`${where} has limits but is not a number`);
+      if (p.min !== undefined && p.max !== undefined && p.min > p.max) broken.push(`${where} has a least value above its most`);
+      if (p.label !== undefined && (p.type === GROUP || p.many)) broken.push(`${where} is offered as a field but is not one value`);
     }
     return broken;
   };

@@ -361,6 +361,22 @@ every tool of the sequence says its change as edits (`src/diagrams/sequence/acti
   panel and the drawing. Nothing is written back through it. `makeSequence` uses `withSequence` only to work out
   what the shapes should be (keeping each shape's group and the styles the sequence does not read).
 
+### A shape's properties are its fields, on every canvas
+
+A property's definition says what it is (name, type, default) and how it is offered for editing: `label`,
+`options`, `min`, `max`, `step`, `wide` (`PropertyDefinition` in `src/core/model.ts`). A property with a label is a
+field in the details panel; one without is edited some other way (a database's tables, a class's members).
+
+- `fieldsOf(definition, only?)` in `src/core/properties.ts`: the properties offered as fields, in order.
+- `PropertyFields` in `src/diagrams/freeform/Properties.tsx` draws them for one shape, each by its type (number,
+  tick box, choice, text), and saves with `setProperty`. It knows no property by name. The form fields themselves
+  are in `src/ui/fields.tsx`.
+- The screen's own panel shows them for any shape; a kind's panel puts them among its own tools. The system's
+  component panel does: its fields are no longer listed by the panel but read from the component's definition.
+- A system component's fields are still written once, in `shared/component-types.json` (the server reads it
+  too); `fieldOf` in `src/kinds/system/blueprints.ts` carries each onto the property of that name.
+- To give a new kind of shape fields on every canvas: give its properties labels. No panel code.
+
 ### A class diagram is a canvas; its tools say their edits to the core
 
 As for a sequence and a system, every change the class tools make is said as edits (`src/diagrams/class/lens.ts`,
