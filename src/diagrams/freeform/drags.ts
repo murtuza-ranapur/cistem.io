@@ -15,7 +15,7 @@ import * as history from '../../store/history';
 import { hint, holdPanel, releasePanel } from '../../store/ui';
 import { docOf } from '../shared';
 import { apply, attachEnd, drawLine, freeEnd, groupOf, isConnection, lineKind, moves, movingWith, reparent, resizeTo, selectedShapes, setBends } from './actions';
-import { boxesOf, connectableAt, definitionOf, findShape, frameAt, handlingFor, snap } from './model';
+import { withHanging, boxesOf, connectableAt, definitionOf, findShape, frameAt, handlingFor, snap } from './model';
 import type { Handle } from './ShapeView';
 import { drawnLine } from './routes';
 import { useFreeUi } from './ui';
@@ -86,7 +86,7 @@ export function resizeShape(from: Press, id: string, handle: Handle): Drag | nul
 
 /** Draw a line out of the dot on `side` of the shape `from`. */
 export function drawFrom(from: string, side: Surface): Drag | null {
-  const box = boxesOf(docOf('freeform')).get(from); if (!box) return null;
+  const doc = docOf('freeform'), boxes = boxesOf(doc), box = (side === 'bottom' ? withHanging(doc, boxes) : boxes).get(from); if (!box) return null;
   const start = attachPoint(box, side);
   // a line that is nothing without its two shapes (a call, a relation, a message) is not left with a loose end
   const line = lineKind(from), joins = isConnection(line);

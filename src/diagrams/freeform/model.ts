@@ -168,14 +168,28 @@ const asBox = (b: DrawnBox): Box => ({ x: b.x, y: b.y, w: b.width, h: b.height }
 export const boxOfShape = (doc: FreeDoc, id: string): Box | null => { const b = boxesOf(doc).get(id); return b ? asBox(b) : null; };
 /** The box around everything drawn. */
 export function freeBounds(doc: FreeDoc): Box | null {
-  const all = [...boxesOf(doc).values()];
+  const all = [...withHanging(doc, boxesOf(doc)).values()];
   if (!all.length) return null;
   const x = Math.min(...all.map(b => b.x)), y = Math.min(...all.map(b => b.y));
   return { x, y, w: Math.max(...all.map(b => b.x + b.width)) - x, h: Math.max(...all.map(b => b.y + b.height)) - y };
 }
 
+const feet = new WeakMap<Map<string, DrawnBox>, Map<string, DrawnBox>>();
+/** The boxes with what hangs below each shape now (see KindView.hangs): the room it takes, and where a line joins its bottom. */
+export function withHanging(doc: FreeDoc, boxes: Map<string, DrawnBox>): Map<string, DrawnBox> {
+  const hangs = kindViews[doc.kind]?.hangs?.();
+  if (!hangs) return boxes;
+  let all = feet.get(boxes);
+  if (!all) {
+    all = new Map(boxes);
+    for (const s of doc.shapes) { const b = boxes.get(s.id), h = b && hangs(s); if (b && h) all.set(s.id, { ...b, height: b.height + h }); }
+    feet.set(boxes, all);
+  }
+  return all;
+}
+
 /** The topmost shape under a point that a line can be attached to (not a line, and its kind allows it). */
-export function connectableAt(doc: FreeDoc, p: Point, boxes = boxesOf(doc), only?: (s: Shape) => boolean): Shape | undefined {
+export function connectableAt(doc: FreeDoc, p: Point, boxes = withHanging(doc, boxesOf(doc)), only?: (s: Shape) => boolean): Shape | undefined {
   for (let i = doc.shapes.length - 1; i >= 0; i--) {
     const s = doc.shapes[i], b = boxes.get(s.id);
     if (isLine(s) || !b || !definitionOf(s)?.connectable || (only && !only(s))) continue;
@@ -190,7 +204,14 @@ const lastPoints = new Map<string, Point[]>();
 /** Where a line's two ends are drawn, and on which side of their shapes: as its canvas's kind has it, or as on any canvas. */
 export function endsOf(doc: FreeDoc, line: ConnectorShape, boxes = boxesOf(doc)): { start?: DrawnEnd; end?: DrawnEnd } {
   const boxOf = (id: string) => boxes.get(id);
-  return kindOf(doc).ends?.(doc, line, boxOf) ?? lineEnds(doc, line, boxOf);
+  const ends = kindOf(doc).ends?.(doc, line, boxOf) ?? lineEnds(doc, line, boxOf), below = withHanging(doc, boxes);
+  if (below === boxes) return ends;
+  // the sides are chosen by the shapes themselves, so nothing turns when something hangs below one; only an end on a bottom moves down
+  const down = (end: DrawnEnd | undefined, id: string | undefined): DrawnEnd | undefined => {
+    const b = id && end?.side === 'bottom' ? below.get(id) : undefined;
+    return b ? { side: end!.side, at: { x: end!.at.x, y: b.y + b.height } } : end;
+  };
+  return { start: down(ends.start, line.start?.shape), end: down(ends.end, line.end?.shape) };
 }
 export function pointsOf(doc: FreeDoc, line: ConnectorShape, boxes = boxesOf(doc)): Point[] {
   const { start, end } = endsOf(doc, line, boxes);

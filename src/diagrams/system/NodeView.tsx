@@ -1,10 +1,11 @@
-/** A component on the canvas: its card (a band in its kind's colour, then name, summary chips, load bar), expanded detail and connection ports. */
+/** A component on the canvas: its card (a band in its kind's colour, then name, summary chips), the load drawer below it, expanded detail and connection ports. */
 import { memo, useState } from 'react';
 import { NODE_H, qty, typeDef, kindLabel, paletteCss, isSource, detailOf, nodeWidthFor, type Node } from '../../domain/model';
 import { CHIP_LINE, chipRoom, chipsExtra, chipsOf, placeChips, type PlacedChip } from '../../kinds/system/chips';
 import { nodeHeight } from '../../kinds/system/cardSize';
+import { DRAWER, drawerSays, fitDrawer } from '../../kinds/system/drawer';
 import type { NodeResult } from '../../domain/engine';
-import { fmt, fmtMs, trunc } from '../../lib/format';
+import { fmt, trunc } from '../../lib/format';
 import { kindColour } from './geometry';
 import { NoteBadge } from '../../notes/NoteBadge';
 import { KindArt } from './KindArt';
@@ -25,8 +26,8 @@ const BAND = 24, MARK = 16, KIND_X = 9 + MARK + 6;
 const band = (w: number) => `M.75 ${BAND}V9A8.25 8.25 0 0 1 9 .75H${w - 9}A8.25 8.25 0 0 1 ${w - .75} 9V${BAND}Z`;
 
 /** A chip: a pill with its text, or split into a quiet label and its value. Pointing at a cut one, or at "+N", tells the rest. */
-function ChipView({ c, load }: { c: PlacedChip; load: boolean }) {
-  const h = load ? 14 : 16, r = h / 2, y = c.line * CHIP_LINE, base = y + (load ? 10.8 : 11.8), x = c.x + .5, right = c.x + c.w - .5, split = c.x + c.labelW;
+function ChipView({ c }: { c: PlacedChip }) {
+  const h = 16, r = h / 2, y = c.line * CHIP_LINE, base = y + 11.8, x = c.x + .5, right = c.x + c.w - .5, split = c.x + c.labelW;
   return (
     <g className="chip">
       {(c.cut || c.more) && <title>{c.full}</title>}
@@ -43,37 +44,52 @@ function ChipView({ c, load }: { c: PlacedChip; load: boolean }) {
   );
 }
 
+/** The drawer's outline from `x0` to `x`: square where it comes out from under the card, round at its bottom corners. */
+const tab = (x: number, w: number, y: number) => {
+  const x0 = DRAWER.inset, b = y + DRAWER.h, r = 8, right = Math.max(0, r - (w - x0 - x));   // a fill that stops short ends square
+  return `M${x0} ${y - 9}V${b - r}A${r} ${r} 0 0 0 ${x0 + r} ${b}H${x - right}A${right} ${right} 0 0 0 ${x} ${b - right}V${y - 9}`;
+};
+/** The load drawer: it is its own bar, filling from the left, with what that means written on it. It starts under the card, which is drawn over it. */
+function Drawer({ r, peak, w, y }: { r: NodeResult | undefined; peak?: number; w: number; y: number }) {
+  const s = drawerSays(r, peak); if (!s) return null;
+  const { rest, gap, latency, clockX } = fitDrawer(s, w), left = DRAWER.inset + DRAWER.pad, right = w - left, base = y + 17.5;
+  return (
+    <g className={`drawer ${s.status}${s.over ? ' over' : ''}`}>
+      <title>{s.full}</title>
+      <path className="d-tab" d={tab(w - DRAWER.inset, w, y)} />
+      {/* any load at all shows: never narrower than the corner it starts in */}
+      {!!s.fill && <path className="d-fill" d={tab(DRAWER.inset + Math.max(8, Math.min(1, s.fill) * (w - DRAWER.inset * 2)), w, y)} />}
+      <path className="d-rim" d={tab(w - DRAWER.inset, w, y)} />
+      <text x={left} y={base}><tspan className="d-lead">{s.lead}</tspan>{rest && <tspan dx={gap}>{rest}</tspan>}</text>
+      {latency && <>
+        <text className="d-late" x={right} y={base} textAnchor="end">{latency}</text>
+        <path className="d-clock" transform={`translate(${right - clockX} ${base - 3.5})`} d="M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M0 -2.2V.2L1.6 1.2" />
+      </>}
+    </g>
+  );
+}
+
 function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animate, calls }: Props) {
   const [entering, setEntering] = useState(animate);
   const t = typeDef(n.kind), source = isSource(n);
   const detail = expanded ? 'expanded' : undefined;
   const w = nodeWidthFor(n, detail), h = nodeHeight(n, detail);
-  const extra = expanded ? chipsExtra(n, w) : 0;   // what follows the chips moves down with their lines
-  const util = r ? Math.min(1, Number.isFinite(r.util) ? r.util : 1) : 0;
   const cls = ['node', `k-${n.kind}`, `b-${t.behaviour}`, selected && 'sel', expanded && 'expanded', n.border === 'dashed' && 'dashed', paletteCss(n.color) && 'tinted', load && r?.status === 'crit' && 'crit', entering && 'enter', dragging && 'dragging', target && 'target'].filter(Boolean).join(' ');
   return (
     <g className={cls} data-node={n.id} transform={`translate(${n.x} ${n.y})`}
       style={{ '--kc': paletteCss(n.color) ?? kindColour(n.kind), '--nx': n.x + 'px', '--ny': n.y + 'px' } as React.CSSProperties}
       onAnimationEnd={e => { if (e.target === e.currentTarget) setEntering(false); }}>
       <title>{n.name}</title>
+      {load && <Drawer r={r} peak={source ? qty(n.rps) : undefined} w={w} y={h} />}
       <rect className="body" width={w} height={h} rx={9} />
       <path className="band" d={band(w)} />
       {n.logo ? <image className="nlogo" href={n.logo} x={8} y={(BAND - MARK - 2) / 2} width={MARK + 2} height={MARK + 2} preserveAspectRatio="xMidYMid meet" />
         : <KindArt kind={n.kind} x={9} y={(BAND - MARK) / 2} size={MARK} />}
       <text className="kind" x={KIND_X} y={16}>{kindLabel(n)}</text>
-      {/* without the load model, the name and the chips spread over the card */}
-      <text className="name" data-text="label" data-text-required x={12} y={load ? 40 : 43}>{trunc(n.name || '', (w - 24) / 7.2)}</text>
-      <g className="sum" transform={`translate(12 ${load ? 46 : 54})`}>
-        {placeChips(chipsOf(n, { open: expanded, load }), chipRoom(w), expanded).map(c => <ChipView key={`${c.line} ${c.x}`} c={c} load={load} />)}
+      <text className="name" data-text="label" data-text-required x={12} y={43}>{trunc(n.name || '', (w - 24) / 7.2)}</text>
+      <g className="sum" transform="translate(12 54)">
+        {placeChips(chipsOf(n, { open: expanded, load }), chipRoom(w), expanded).map(c => <ChipView key={`${c.line} ${c.x}`} c={c} />)}
       </g>
-      {load && <g transform={extra ? `translate(0 ${extra})` : undefined}>
-        <text className="stat" x={12} y={72}>{source ? `${fmt(qty(n.rps))} rps peak` : r ? (Number.isFinite(r.cap) ? `${fmt(r.load)} / ${fmt(r.cap)} rps · ${fmtMs(r.lat)}` : `${fmt(r.load)} rps · ${fmtMs(r.lat)}`) : ''}</text>
-        {!source && Number.isFinite(r?.cap ?? 0) && <>
-          <rect className="bar" x={12} y={78} width={w - 24} height={6} rx={3} />
-          <rect className={'fill ' + (r?.status ?? 'ok')} x={12} y={78} width={(w - 24) * util} height={6} rx={3} />
-          <text className={'stat pct' + (r?.lag ? ' lag' : '')} x={w - 12} y={72} textAnchor="end">{r ? (r.lag ? 'lag ↑' : Number.isFinite(r.util) ? Math.round(r.util * 100) + '%' : '∞') : ''}<title>{r?.lag ? `Falling behind: the backlog grows ${fmt(r.lag)} msg/s` : ''}</title></text>
-        </>}
-      </g>}
       <g className="detail">{expanded && <Detail n={n} w={w} calls={calls} />}</g>
       {detailOf(n) && (
         <g className="chev" data-toggle={n.id} transform={`translate(${w - 16} ${BAND / 2})${expanded ? ' rotate(180 0 0)' : ''}`}>

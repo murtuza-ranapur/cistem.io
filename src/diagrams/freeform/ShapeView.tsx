@@ -88,11 +88,12 @@ const SIDES: [Surface, number, number][] = [['top', 0.5, 0], ['right', 1, 0.5], 
 /** A finger is wider than a pointer: under one, the dots are bigger and further from the shape's resize handles. */
 const FINGER = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const DOT = FINGER ? { out: 24, r: 7 } : { out: 14, r: 5 };
-export function Ports({ id, box, k, sides }: { id: string; box: Box; k: number; sides?: Surface[] }) {
+/** `below`: how far something hangs below the box; the bottom dot is clear of that too. */
+export function Ports({ id, box, below = 0, k, sides }: { id: string; box: Box; below?: number; k: number; sides?: Surface[] }) {
   // a little outside each side, so they never sit on a resize handle; the line still starts on the side itself
   const out = DOT.out / k;
   return <g className="ff-ports">{SIDES.filter(([side]) => !sides || sides.includes(side)).map(([side, fx, fy]) => <circle key={side} className="ff-port" data-port={`${id}:${side}`}
-    cx={box.x + box.width * fx + (fx === 0 ? -out : fx === 1 ? out : 0)} cy={box.y + box.height * fy + (fy === 0 ? -out : fy === 1 ? out : 0)} r={DOT.r / k} />)}</g>;
+    cx={box.x + box.width * fx + (fx === 0 ? -out : fx === 1 ? out : 0)} cy={box.y + box.height * fy + (fy === 0 ? -out : fy === 1 ? below + out : 0)} r={DOT.r / k} />)}</g>;
 }
 
 /** The eight handles a selected shape is resized by. Their names are compass points: nw is the top-left corner. */

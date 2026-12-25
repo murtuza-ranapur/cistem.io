@@ -107,7 +107,6 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 .node text{font-family:var(--font);fill:var(--fg);pointer-events:none}
 .node .kind{font-size:9.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
 .node .name{font-size:13px;font-weight:600}
-.node .stat{font-family:var(--mono);font-size:10.5px;fill:var(--muted)}
 /* the band across the top of a card, and the chips its summary is shown as */
 .node path.band{fill:color-mix(in srgb,var(--kc) 14%,var(--node));transition:fill var(--t) var(--ease)}   /* a tint of the kind's colour, or of the colour the component was given */
 .node.crit path.band{fill:var(--crit-soft)}
@@ -123,9 +122,18 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 .node rect.sumchip.more,.node .listmore rect{fill:var(--node);stroke:color-mix(in srgb,var(--kc) 50%,var(--node));stroke-width:1;stroke-dasharray:3 2.5}
 .node .listmore{cursor:pointer}
 .node .listmore text{font-size:10.5px;font-weight:500;fill:var(--muted)}
-.node rect.bar{fill:var(--line-2)}
-.node rect.fill{transition:width 320ms var(--ease),fill var(--t) var(--ease)}
-.node rect.fill.ok{fill:var(--ok)}.node rect.fill.warn{fill:var(--warn)}.node rect.fill.crit{fill:var(--crit)}
+/* the load drawer below a card: it fills as the component does. The fill stays pale, so the words read on both sides of its edge */
+.node .drawer{--dc:var(--ok)}
+.node .drawer.warn{--dc:var(--warn)}.node .drawer.crit{--dc:var(--crit)}
+.node .drawer path.d-tab{fill:color-mix(in srgb,var(--kc) 7%,var(--node))}
+.node .drawer path.d-fill{fill:color-mix(in srgb,var(--dc) 26%,var(--node));transition:d 320ms var(--ease),fill var(--t) var(--ease)}
+.node .drawer path.d-rim{fill:none;stroke:color-mix(in srgb,var(--kc) 34%,var(--node));stroke-width:1}
+.node .drawer.over path.d-fill{fill:color-mix(in srgb,var(--dc) 42%,var(--node))}
+.node .drawer.over path.d-rim{stroke:var(--crit)}
+.node .drawer text{font-size:10px;font-variant-numeric:tabular-nums;fill:color-mix(in srgb,var(--fg) 85%,var(--node))}
+.node .drawer tspan.d-lead{font-size:11.5px;font-weight:600;fill:var(--fg)}
+.node .drawer text.d-late{font-weight:500}
+.node .drawer path.d-clock{fill:none;stroke:color-mix(in srgb,var(--fg) 70%,var(--node));stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
 .node .glyph{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .node .glyph{stroke:var(--kc);fill:var(--kc)}
 .node .glyph{fill:none!important}
@@ -772,7 +780,6 @@ button.link:hover{text-decoration:underline}
 .sq-move .muted{margin-right:4px}
 .sq-logo-thumb{width:20px;height:20px;object-fit:contain;border-radius:4px;margin-right:4px;vertical-align:middle}
 .note.warn-note{color:var(--warn-ink,var(--text));background:color-mix(in srgb,var(--warn,#d9a03f) 14%,transparent);border-left:3px solid var(--warn,#d9a03f);padding:6px 8px;border-radius:4px}
-.node .stat.pct.lag{fill:var(--warn)}
 
 /* the timer: header menu and the floating pill */
 .timer-wrap{position:relative;display:inline-flex}

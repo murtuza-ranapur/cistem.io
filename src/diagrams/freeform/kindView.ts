@@ -25,6 +25,11 @@ export interface KindView {
   Top?: ComponentType;
   /** The shape drawn last, over the others, whatever its place in the order (the selected card, so nothing covers it). */
   onTop?(selected: string | null): string | null;
+  /**
+   * What hangs below its shapes now, outside their boxes (a card's load drawer, while load is shown): how far below
+   * each. Lines join a shape's bottom there. Nothing when nothing hangs; while something does, always the same function.
+   */
+  hangs?(): ((shape: Shape) => number) | undefined;
   /** Lines the screen draws under every shape but a frame, whatever their place in the order (a system's calls run under its cards). */
   under?(shape: Shape): boolean;
   /** Shapes the layer draws though the kind does not arrange them: they stay where they are stored. */

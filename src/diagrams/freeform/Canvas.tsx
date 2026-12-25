@@ -9,7 +9,8 @@ import { placeOn, textMark, type TextMark, type TextPlace } from './textMarks';
 import { picturesIn } from './pictures';
 import { pointer } from './ui';
 import { toWorld } from '../../store/viewport';
-import { kindDrawn, layerDrawn, handlingFor, boxesOf, canvasStyleOf, definitionOf, dotSides, findShape, pointsOf, styleOf } from './model';
+import { useLoadView } from '../../store/loadView';
+import { kindDrawn, layerDrawn, handlingFor, boxesOf, canvasStyleOf, definitionOf, dotSides, findShape, pointsOf, styleOf, withHanging } from './model';
 import { routeLength, routeMiddle, routePath } from './route';
 import { lineRenderers } from './renderers';
 import { drawnLine } from './routes';
@@ -39,6 +40,9 @@ export function Canvas() {
   usePictures();
   // where everything is drawn: worked out from the document, never stored
   const boxes = useMemo(() => boxesOf(d), [d]);
+  // with load shown a drawer hangs below each card, and lines join it there: drawn again when that is switched
+  useLoadView(s => s.on);
+  const hanging = withHanging(d, boxes);
   // handles on the one selected shape or line
   const picked = selection?.type === 'shape' && selection.ids.length === 1 ? findShape(d, selection.ids[0]) : undefined;
   // a dashed outline round the group of what is selected: the whole group, or the one a member was picked out of
@@ -90,7 +94,7 @@ export function Canvas() {
         {!drawing && [...new Set([hover, picked && !isLine(picked) ? picked.id : null])].map(id => {
           const s = id ? findShape(d, id) : undefined, box = s && boxes.get(s.id);
           // every shape that can be joined, whichever layer draws it
-          return s && box && !isLine(s) && definitionOf(s)?.connectable ? <Ports key={s.id} id={s.id} box={box} k={k} sides={dotSides(d, s)} /> : null;
+          return s && box && !isLine(s) && definitionOf(s)?.connectable ? <Ports key={s.id} id={s.id} box={box} below={hanging.get(s.id)!.height - box.height} k={k} sides={dotSides(d, s)} /> : null;
         })}
         {/* a line its kind draws runs where the kind routes it: no ends or bends to drag */}
         {picked && isLine(picked) && !own.has(picked.id) && <LineHandles points={pointsOf(d, picked, boxes)} adds={drawnLine(d, picked, boxes).adds} k={k} />}

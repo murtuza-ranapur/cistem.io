@@ -497,7 +497,7 @@ class T {
     const doc = await t.doc(); const added = doc.model.nodes.find(n => n.kind === 'entry' && n.id !== 'n1');
     assert(added && added.rps === 1000, 'new clients start at 1000 rps');
     eq((await t.page.textContent('#totalVal')).trim(), '3.0k', 'total is the sum');
-    assert((await t.page.textContent('[data-node="n1"]')).includes('2.0k rps peak'), 'client shows its peak on the canvas');
+    eq(await t.page.textContent('[data-node="n1"] .drawer text'), '2.0krps at peak', 'client shows its peak in its drawer');
   });
 
   await test('environments can be recoloured, filled solid or outlined', async t => {
@@ -1654,8 +1654,7 @@ abstract class Entity { protected long version; }`;
     await t.page.evaluate(() => localStorage.removeItem('cistem.loadView')); await t.page.reload(); await t.page.waitForTimeout(700);
     eq(await t.page.$('#totalRps'), null, 'no load total');
     eq(await t.page.$('#verdictWrap'), null, 'no verdict');
-    eq(await t.page.$$eval('.node .stat', e => e.length), 0, 'no rps on the cards');
-    eq(await t.page.$$eval('.node rect.fill', e => e.length), 0, 'no load bars');
+    eq(await t.page.$$eval('.node .drawer', e => e.length), 0, 'no load drawers');
     eq(await t.page.$$eval('#labels .edge-label', e => e.filter(x => /rps/.test(x.textContent)).length), 0, 'no rps on connections');
     const svc = (await t.doc()).model.nodes.find(n => n.kind === 'service');
     await t.clickNode(svc.id);
@@ -1665,11 +1664,32 @@ abstract class Entity { protected long version; }`;
     await t.page.keyboard.press('Escape'); await t.page.keyboard.press('Escape');
     await t.page.keyboard.press('l'); await t.page.waitForTimeout(250);
     assert(await t.page.$('#totalRps'), 'load total back'); assert(await t.page.$('#verdictWrap'), 'verdict back');
-    assert(await t.page.$$eval('.node rect.fill', e => e.length) > 0, 'bars back');
+    assert(await t.page.$$eval('.node .drawer path.d-fill', e => e.length) > 0, 'drawers back');
     await t.page.reload(); await t.page.waitForTimeout(700);
     assert(await t.page.$('#totalRps'), 'remembered across a reload');
     await t.page.click('#loadToggle'); await t.page.waitForTimeout(200);
     eq(await t.page.$('#totalRps'), null, 'the gauge button turns it off');
+  });
+
+  await test('load drawer: hangs below a card without moving it, and a line out of the bottom joins it there', async t => {
+    // one card right above the other, so the line between them runs down
+    await t.page.click('#ioBtn');
+    await t.page.fill('#json', JSON.stringify({ version: 4, kind: 'system', meta: { title: 'Stack' }, model: { nodes: [{ id: 'a', kind: 'service', name: 'top' }, { id: 'b', kind: 'db', name: 'below' }], edges: [{ id: 'e1', from: 'a', to: 'b', calls: 1 }], containers: [], links: [] }, layout: { positions: { a: { x: 200, y: 100 }, b: { x: 200, y: 400 } }, frames: {}, detail: {} } }));
+    await t.page.click('#loadJson'); await t.page.waitForTimeout(400);
+    const read = () => t.page.evaluate(() => {
+      const box = s => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && { top: r.top, bottom: r.bottom }; };
+      const l = document.querySelector('.edge path.line'), m = l.getScreenCTM(), p = l.getPointAtLength(0).matrixTransform(m);
+      return { card: box('[data-node="a"] rect.body'), drawer: box('[data-node="a"] .drawer path.d-rim'), from: p.y };
+    });
+    const near = (x, y, what) => assert(Math.abs(x - y) < 2, `${what}: ${x} and ${y}`);
+    const on = await read();
+    near(on.from, on.drawer.bottom, 'the line leaves the drawer');
+    assert(on.drawer.bottom > on.card.bottom + 10, 'it hangs below the card');
+    await t.page.keyboard.press('Escape'); await t.page.click('#loadToggle'); await t.page.waitForTimeout(300);
+    const off = await read();
+    eq(off.drawer, undefined, 'gone with the load'); near(off.card.top, on.card.top, 'the card stays'); near(off.card.bottom, on.card.bottom, 'and its size');
+    near(off.from, off.card.bottom, 'the line leaves the card');
+    await t.page.click('#loadToggle'); await t.page.waitForTimeout(200);
   });
 
   await test('component style: a dashed border, from the panel', async t => {

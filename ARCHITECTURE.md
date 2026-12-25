@@ -437,6 +437,17 @@ load is shown.
   (`src/kinds/system/cardSize.ts`). Frames and Organise (`src/domain/frames.ts`, `layout.ts`) are told how tall
   a card is; `src/kinds/system/layout.ts` hands it to them.
 
+### Load hangs below a card, in a drawer
+
+While load is shown each card has a drawer below it that fills as the component does.
+
+- What it says is `drawerSays` in `src/kinds/system/drawer.ts`, from the component's load and never its type;
+  `fitDrawer` picks the words that fit the card's width. `Drawer` in `NodeView.tsx` draws it.
+- It is outside the card's box, so switching load moves no card. Frames and Organise keep `CARD_ROOM` below every
+  card for it (`src/kinds/system/layout.ts`).
+- The screen is told of it by the kind's view (`KindView.hangs`): `withHanging` in `src/diagrams/freeform/model.ts`
+  gives the boxes with it. A line on a shape's bottom joins there, elbow lines go round it, and it can be dropped on.
+
 ### A class diagram is a canvas; its tools say their edits to the core
 
 As for a sequence and a system, every change the class tools make is said as edits (`src/diagrams/class/lens.ts`,
