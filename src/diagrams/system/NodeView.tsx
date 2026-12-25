@@ -1,8 +1,9 @@
 /** A component on the canvas: its card (a band in its kind's colour, then name, summary chips), the load drawer below it, expanded detail and connection ports. */
 import { memo, useState } from 'react';
 import { NODE_H, qty, typeDef, kindLabel, paletteCss, isSource, detailOf, nodeWidthFor, type Node } from '../../domain/model';
-import { CHIP_LINE, chipRoom, chipsExtra, chipsOf, placeChips, type PlacedChip } from '../../kinds/system/chips';
-import { nodeHeight } from '../../kinds/system/cardSize';
+import { CHIP_LINE, chipRoom, chipsOf, placeChips, type PlacedChip } from '../../kinds/system/chips';
+import { headExtra, nodeHeight } from '../../kinds/system/cardSize';
+import { TEXT, cardText, hasMoreText, textExtra, type TextLine } from '../../kinds/system/cardText';
 import { DRAWER, drawerSays, fitDrawer } from '../../kinds/system/drawer';
 import type { NodeResult } from '../../domain/engine';
 import { fmt, trunc } from '../../lib/format';
@@ -69,11 +70,28 @@ function Drawer({ r, peak, w, y }: { r: NodeResult | undefined; peak?: number; w
   );
 }
 
+/**
+ * What the card says in full under its name (its description): lines of words, with what is bold, code or a link.
+ * It is read here and written in the details panel, with its type's editor: on the card it is drawn, not the
+ * markdown it is written in, so it is not a text typed in place.
+ */
+function CardWords({ lines }: { lines: TextLine[] }) {
+  return (
+    <text className="desc" y={TEXT.top}>
+      {lines.map((l, i) => l.runs.map((r, k) => (
+        <tspan key={`${i} ${k}`} className={[r.bold && 'b', r.italic && 'i', r.code && 'c', r.link && 'a', r.quiet && 'q'].filter(Boolean).join(' ') || undefined}
+          {...(k === 0 ? { x: 12 + l.indent, dy: i ? TEXT.line : 0 } : {})} xmlSpace="preserve">{r.text}</tspan>
+      )))}
+    </text>
+  );
+}
+
 function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animate, calls }: Props) {
   const [entering, setEntering] = useState(animate);
   const t = typeDef(n.kind), source = isSource(n);
   const detail = expanded ? 'expanded' : undefined;
   const w = nodeWidthFor(n, detail), h = nodeHeight(n, detail);
+  const text = cardText(n, w, expanded);
   const cls = ['node', `k-${n.kind}`, `b-${t.behaviour}`, selected && 'sel', expanded && 'expanded', n.border === 'dashed' && 'dashed', paletteCss(n.color) && 'tinted', load && r?.status === 'crit' && 'crit', entering && 'enter', dragging && 'dragging', target && 'target'].filter(Boolean).join(' ');
   return (
     <g className={cls} data-node={n.id} transform={`translate(${n.x} ${n.y})`}
@@ -87,11 +105,12 @@ function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animat
         : <KindArt kind={n.kind} x={9} y={(BAND - MARK) / 2} size={MARK} />}
       <text className="kind" x={KIND_X} y={16}>{kindLabel(n)}</text>
       <text className="name" data-text="label" data-text-required x={12} y={43}>{trunc(n.name || '', (w - 24) / 7.2)}</text>
-      <g className="sum" transform="translate(12 54)">
+      {text.lines.length > 0 && <CardWords lines={text.lines} />}
+      <g className="sum" transform={`translate(12 ${54 + textExtra(n, w, expanded)})`}>
         {placeChips(chipsOf(n, { open: expanded, load }), chipRoom(w), expanded).map(c => <ChipView key={`${c.line} ${c.x}`} c={c} />)}
       </g>
       <g className="detail">{expanded && <Detail n={n} w={w} calls={calls} />}</g>
-      {detailOf(n) && (
+      {(detailOf(n) || hasMoreText(n, w)) && (
         <g className="chev" data-toggle={n.id} transform={`translate(${w - 16} ${BAND / 2})${expanded ? ' rotate(180 0 0)' : ''}`}>
           <rect x={-10} y={-10} width={20} height={20} rx={5} />
           <path d="M-4 -2 L0 2 L4 -2" />
@@ -156,7 +175,7 @@ function Detail({ n, w, calls }: { n: Node; w: number; calls?: EndpointCalls }) 
       );
     }
   };
-  const top = NODE_H + chipsExtra(n, w) + 2;
+  const top = NODE_H + headExtra(n, w) + 2;
   return <>
     <line className="sep" x1={12} y1={top} x2={w - 12} y2={top} />
     {layoutDetail(n, w).map(item)}

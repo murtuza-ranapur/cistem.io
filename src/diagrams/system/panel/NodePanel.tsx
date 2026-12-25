@@ -1,5 +1,7 @@
 /** A component's panel: Details (what it is, and its load model), its schema for types with detail, its notes, and Style (how its card looks). */
-import { CONTAINER_KINDS, LOAD_FIELDS, kindLabel, ancestry, detailOf, isAsync, isSource, qty, totalRps, typeDef, type Doc, type Node } from '../../../domain/model';
+import type { PropertyDefinition } from '../../../core/model';
+import { CONTAINER_KINDS, LOAD_FIELDS, kindLabel, ancestry, detailOf, isAsync, isSource, nodeWidthFor, qty, totalRps, typeDef, type Doc, type Node } from '../../../domain/model';
+import { TEXT, cardText } from '../../../kinds/system/cardText';
 import { fmt, fmtMs } from '../../../lib/format';
 import { activate, peek, tabs, useTabs } from '../../../store/tabs';
 import { openMenu } from '../../../ui/Menu';
@@ -81,6 +83,13 @@ export function containerOptions(doc: Doc, exclude: string | null = null): { val
   return out;
 }
 
+/** Under a text the card says in full: how much of it the card shows. */
+function CardLines({ n, expanded }: { n: Node; expanded: boolean }) {
+  const total = cardText(n, nodeWidthFor(n, expanded ? 'expanded' : undefined), true).total;
+  if (!total) return null;
+  return <p className="wide md-lines">{total > TEXT.open ? `The card shows ${TEXT.open} of ${total} lines when it is opened; all of it is here.` : total > TEXT.closed ? `${total} lines: the card shows ${TEXT.closed} until it is opened.` : `${total} of ${TEXT.closed} lines on the card.`}</p>;
+}
+
 function CapacityTab({ n }: { n: Node }) {
   const doc = useSysDoc();
   const load = useLoadView(st => st.on);
@@ -89,7 +98,9 @@ function CapacityTab({ n }: { n: Node }) {
   const cap = resultsOf(doc).nodes[n.id]?.cap;
   // its fields are its shape's properties, as the shape's definition on this canvas offers them
   const shape = useDoc('system').shapes.find(s => s.id === n.id);
-  const underLoad = (p: { name: string }) => LOAD_FIELDS.has(p.name), other = (p: { name: string }) => !LOAD_FIELDS.has(p.name);
+  // what is said in full on the card (its description) has a place of its own, at the end of who it is
+  const inFull = (p: PropertyDefinition) => !!p.said?.block;
+  const underLoad = (p: PropertyDefinition) => LOAD_FIELDS.has(p.name), other = (p: PropertyDefinition) => !LOAD_FIELDS.has(p.name) && !inFull(p);
   const hasLoadFields = typeDef(n.kind).fields.some(f => LOAD_FIELDS.has(f.key));
   const numbers = isSource(n)
     ? <p className="note">Peak requests per second these clients send. The diagram is tested at the sum of all clients — {fmt(totalRps(doc))} rps — shown in the top bar.</p>
@@ -106,6 +117,8 @@ function CapacityTab({ n }: { n: Node }) {
             <span className="env-shown" aria-hidden="true">{n.container ? <><span className="env-path">{envPath(doc, n.container)}</span><span className="env-kind">{CONTAINER_KINDS[doc.containers.find(c => c.id === n.container)!.kind].label}</span></> : <span className="env-path">No environment</span>}</span>
           </div>
           {isSource(n) && <Platforms n={n} />}
+          {shape && <PropertyFields shape={shape} only={inFull} />}
+          <CardLines n={n} expanded={shape?.properties?.detail === 'expanded'} />
         </div>
       </Group>
       {hasLoadFields && shape && (

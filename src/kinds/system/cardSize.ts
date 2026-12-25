@@ -3,8 +3,20 @@
  * says (./chips.ts), so it is the kind's; what lays a system out (frames, Organise) is told it (./layout.ts).
  * Deterministic (no font metrics), so what lays cards out agrees with what is drawn.
  */
-import { chipsExtra, type CardNode } from './chips';
+import { textExtra } from './cardText';
+import { chipsExtra, hasChips, type CardNode } from './chips';
 import { EXP, NODE_H, detailOf, endpointRowH, nodeWidthFor, topicFields, type Detail, type Table } from '../../domain/model';
+
+/** The room NODE_H keeps under the name for a line of chips: 54 to 78. */
+const CHIP_ROW = 24;
+/**
+ * How much taller a card's text makes it. The text takes the place of the line of chips on a card that has
+ * none, so no empty line is left under it: such a card grows only by what the text needs past that room.
+ */
+export const textPush = (n: CardNode, w: number, open: boolean) => {
+  const text = textExtra(n, w, open);
+  return hasChips(n, open) ? text : Math.max(0, text - CHIP_ROW);
+};
 
 /** The line that ends a list too long for its card. */
 export const MORE_H = 24;
@@ -15,7 +27,7 @@ const tableH = (t: Table, cols = t.columns?.length ?? 0) => EXP.tableHead + cols
 
 /** What fits of a component's list on an opened card `w` wide, so that no row is drawn past the card's end. */
 export function fitList(n: CardNode, w: number): ListFit {
-  const room = EXP.max - NODE_H - chipsExtra(n, w) - EXP.sectionPad * 2;
+  const room = EXP.max - NODE_H - textPush(n, w, true) - chipsExtra(n, w) - EXP.sectionPad * 2;
   /** Whole items of these heights, `gap` apart; when not all fit, the "more" line has its room too. */
   const whole = (heights: number[], gap: number) => {
     const upTo = (max: number) => { let h = 0, i = 0; for (; i < heights.length; i++) { const next = h + (i ? gap : 0) + heights[i]; if (next > max) break; h = next; } return { items: i, height: h }; };
@@ -41,9 +53,13 @@ export function fitList(n: CardNode, w: number): ListFit {
   return { items: 0, height: 0, more: '' };
 }
 
-/** A card's height: NODE_H closed; open, as tall as its chips and its list, up to EXP.max. */
+/** How far down an opened card's list starts: under its text and its chips. */
+export const headExtra = (n: CardNode, w: number) => textPush(n, w, true) + chipsExtra(n, w);
+
+/** A card's height: NODE_H and its text closed; open, as tall as its text, its chips and its list, up to EXP.max. */
 export function nodeHeight(n: CardNode, detail: Detail | undefined): number {
-  if (detail !== 'expanded') return NODE_H;
-  const w = nodeWidthFor(n, detail), list = fitList(n, w).height;
-  return NODE_H + chipsExtra(n, w) + (list ? list + EXP.sectionPad * 2 : 0);
+  const w = nodeWidthFor(n, detail);
+  if (detail !== 'expanded') return NODE_H + textPush(n, w, false);
+  const list = fitList(n, w).height;
+  return NODE_H + headExtra(n, w) + (list ? list + EXP.sectionPad * 2 : 0);
 }

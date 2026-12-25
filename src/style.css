@@ -107,6 +107,13 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 .node text{font-family:var(--font);fill:var(--fg);pointer-events:none}
 .node .kind{font-size:9.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
 .node .name{font-size:13px;font-weight:600}
+/* what a card says in full under its name (its description): quiet, so the name and the chips still lead */
+.node .desc{font-size:11px;fill:var(--muted)}
+.node .desc .b{font-weight:600;fill:var(--fg)}
+.node .desc .i{font-style:italic}
+.node .desc .c{font-family:var(--mono);font-size:10px;fill:var(--fg)}
+.node .desc .a{fill:var(--accent)}
+.node .desc .q{font-style:italic;opacity:.75}
 /* the band across the top of a card, and the chips its summary is shown as */
 .node path.band{fill:color-mix(in srgb,var(--kc) 14%,var(--node));transition:fill var(--t) var(--ease)}   /* a tint of the kind's colour, or of the colour the component was given */
 .node.crit path.band{fill:var(--crit-soft)}
@@ -251,6 +258,13 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 .pgroup .load-props{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
 /* the environment: closed, it reads as the path to it and its kind, drawn over the select (whose own text is hidden) */
 .env-field{position:relative}
+/* a markdown property in a panel: its label over the editor, the full width of the panel */
+.md-field{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.md-field .md-label{font-size:11.5px;color:var(--muted)}
+.md-field .item-notes{margin:0}
+.md-field .item-notes .note-host{min-height:84px;padding:8px 10px}
+.md-field .item-notes .note-prose{min-height:64px}
+.md-lines{grid-column:1/-1;margin:-2px 0 0;font-size:11px;color:var(--muted)}
 #sheetBody .env-field select,.env-field select{color:transparent!important}
 #sheetBody .env-field select option,.env-field select option{color:var(--fg)!important}
 .env-shown{position:absolute;left:115px;right:28px;top:0;bottom:0;display:flex;align-items:center;gap:8px;pointer-events:none;font:12.5px var(--mono);color:var(--fg);white-space:nowrap;overflow:hidden}

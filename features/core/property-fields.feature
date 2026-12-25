@@ -66,11 +66,11 @@ Feature: Properties offered as fields
       Then on a system canvas the fields of a "<type>" are "<fields>"
 
       Examples:
-        | type    | fields                                                          |
-        | service | Type, Instances, Rps per instance, Latency (ms)                 |
-        | db      | Max qps per node, Read replicas, Read share (0–1), Latency (ms) |
-        | sqs     | Max msg/s, Retention (hours), Latency (ms), FIFO                |
-        | entry   | Peak rps                                                        |
+        | type    | fields                                                                       |
+        | service | Type, Instances, Rps per instance, Latency (ms), Description                 |
+        | db      | Max qps per node, Read replicas, Read share (0–1), Latency (ms), Description |
+        | sqs     | Max msg/s, Retention (hours), Latency (ms), Description, FIFO                |
+        | entry   | Peak rps, Description                                                        |
 
     Scenario: A quantity is never below zero
       Then on a system canvas the field "Instances" of a "service" is a number from 0
