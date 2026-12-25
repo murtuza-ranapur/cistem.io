@@ -19,12 +19,19 @@ import { apply } from '../freeform/actions';
 import { findShape } from '../freeform/model';
 import type { FreeDoc } from '../../domain/freeform';
 import { resize } from '../../core/edits';
+import type { Shape } from '../../core/model';
+import { TYPES } from '../../domain/model';
+import { DRAWER } from '../../kinds/system/drawer';
+import { loadOn, useLoadView } from '../../store/loadView';
 import { DEFS, SysEmpty, SysLayer, SysTop } from './Canvas';
 
 const data = (t: Element, attr: string) => t.closest<SVGElement>(`[data-${attr}]`)?.getAttribute(`data-${attr}`) ?? null;
 
 /** The part of a card that is the system's own to press: the arrow that opens its detail. */
 type SysHit = KindHit & { act: 'toggle'; id: string };
+
+/** While load is shown, a drawer hangs below every card. */
+const drawer = (s: Shape) => (s.definition in TYPES ? DRAWER.h : 0);
 
 export const systemView: KindView = {
   Layer: SysLayer,
@@ -33,6 +40,7 @@ export const systemView: KindView = {
   under: s => s.definition === 'call',
   // the selected card is drawn over the others, so an opened one is not covered by its neighbours
   onTop: selected => (selected && partOf(sysDoc(), selected) === 'node' ? selected : null),
+  hangs: { now: () => (loadOn() ? drawer : undefined), subscribe: changed => useLoadView.subscribe(changed) },
   defs: DEFS,
   Empty: SysEmpty,
   draws: ofTheSystem,

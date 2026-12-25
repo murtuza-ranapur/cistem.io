@@ -11,7 +11,7 @@
 import { isLine, type Box, type ConnectorShape, type Point } from '../../core/model';
 import { ROUTING, corners, routed, type RouteEnd } from '../../core/routing';
 import type { FreeDoc } from '../../domain/freeform';
-import { boxesOf, definitionOf, endsOf, midpoint, pointsOf, styleOf, arrangedNow } from './model';
+import { boxesOf, definitionOf, endsOf, midpoint, pointsOf, styleOf, arrangedNow, withHanging } from './model';
 import { lineWidth, markLength } from './look';
 import { CORNER, runOf, type Run, type Sides } from './route';
 
@@ -44,7 +44,7 @@ function upToDate(doc: FreeDoc, boxes: Map<string, Box>): Known {
 }
 
 function elbow(doc: FreeDoc, line: ConnectorShape, boxes: Map<string, Box>): Kept {
-  const k = upToDate(doc, boxes), through = pointsOf(doc, line, boxes), last = through.length - 1;
+  const k = upToDate(doc, withHanging(doc, boxes)), through = pointsOf(doc, line, boxes), last = through.length - 1;
   const sides = endsOf(doc, line, boxes);                                // a floating end's side is worked out, not stored
   // an end with a mark runs straight past it and the rounded corner, so the mark never sits on the bend
   const style = styleOf(doc, line), width = lineWidth(style, true);

@@ -19,7 +19,7 @@ assert.equal(routePath([p, { x: 200, y: 200 }, q], 'smooth', { start: 'right', e
 const call = (more: Partial<ConnectorShape> = {}): ConnectorShape => ({ id: 'e', definition: 'call', location: { x: 0, y: 0 }, size: { width: 0, height: 0 }, start: { shape: 'a' }, end: { shape: 'b' }, bends: [], ...more });
 const boxes: Record<string, { x: number; y: number; width: number; height: number }> = { a: { x: 0, y: 0, width: 200, height: 90 }, b: { x: 400, y: 20, width: 200, height: 300 }, below: { x: 20, y: 400, width: 200, height: 90 } };
 const of = (id: string) => boxes[id], canvas = {} as Canvas;
-assert.deepEqual(ends(canvas, call(), of), { start: { at: { x: 200, y: 45 }, side: 'right' }, end: { at: { x: 400, y: 66 }, side: 'left' } });   // an opened card: still at its header (92 tall)
+assert.deepEqual(ends(canvas, call(), of), { start: { at: { x: 200, y: 41 }, side: 'right' }, end: { at: { x: 400, y: 61 }, side: 'left' } });   // an opened card: still at its header (82 tall)
 assert.deepEqual(ends(canvas, call({ end: { shape: 'below' } }), of), { start: { at: { x: 100, y: 90 }, side: 'bottom' }, end: { at: { x: 120, y: 400 }, side: 'top' } });
 // an end put on a side by hand, a line with bends, a plain arrow: as on any canvas
 assert.equal(ends(canvas, call({ start: { shape: 'a', surface: 'top' } }), of), undefined);

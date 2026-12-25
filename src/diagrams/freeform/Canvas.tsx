@@ -1,5 +1,5 @@
 /** The free-form canvas: every shape drawn from the core model, lines and their handles, the empty state, typing a label in place. */
-import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { isLine, type Shape } from '../../core/model';
 import { useEditor, isSelected } from '../../store/editor';
 import { Surface } from '../../ui/Surface';
@@ -9,7 +9,7 @@ import { placeOn, textMark, type TextMark, type TextPlace } from './textMarks';
 import { picturesIn } from './pictures';
 import { pointer } from './ui';
 import { toWorld } from '../../store/viewport';
-import { kindDrawn, layerDrawn, handlingFor, boxesOf, canvasStyleOf, definitionOf, dotSides, findShape, pointsOf, styleOf } from './model';
+import { kindDrawn, layerDrawn, handlingFor, boxesOf, canvasStyleOf, definitionOf, dotSides, findShape, pointsOf, styleOf, withHanging } from './model';
 import { routeLength, routeMiddle, routePath } from './route';
 import { lineRenderers } from './renderers';
 import { drawnLine } from './routes';
@@ -19,6 +19,8 @@ import { useFreeUi } from './ui';
 import { freeformIntents, withKind } from './intents';
 import { kindViews } from './kindView';
 import { StyleBar } from './StyleBar';
+
+const never = () => () => {}, nothing = () => undefined;
 
 /** What a screen reader is told the canvas is. */
 const LABEL: Record<string, string> = { freeform: 'Free-form diagram', class: 'Class diagram', sequence: 'Sequence diagram' };
@@ -39,6 +41,9 @@ export function Canvas() {
   usePictures();
   // where everything is drawn: worked out from the document, never stored
   const boxes = useMemo(() => boxesOf(d), [d]);
+  // what hangs below the kind's shapes can come and go without the diagram changing, and lines join it: draw again then
+  useSyncExternalStore(view?.hangs?.subscribe ?? never, view?.hangs?.now ?? nothing);
+  const hanging = withHanging(d, boxes);
   // handles on the one selected shape or line
   const picked = selection?.type === 'shape' && selection.ids.length === 1 ? findShape(d, selection.ids[0]) : undefined;
   // a dashed outline round the group of what is selected: the whole group, or the one a member was picked out of
@@ -90,7 +95,7 @@ export function Canvas() {
         {!drawing && [...new Set([hover, picked && !isLine(picked) ? picked.id : null])].map(id => {
           const s = id ? findShape(d, id) : undefined, box = s && boxes.get(s.id);
           // every shape that can be joined, whichever layer draws it
-          return s && box && !isLine(s) && definitionOf(s)?.connectable ? <Ports key={s.id} id={s.id} box={box} k={k} sides={dotSides(d, s)} /> : null;
+          return s && box && !isLine(s) && definitionOf(s)?.connectable ? <Ports key={s.id} id={s.id} box={box} below={hanging.get(s.id)!.height - box.height} k={k} sides={dotSides(d, s)} /> : null;
         })}
         {/* a line its kind draws runs where the kind routes it: no ends or bends to drag */}
         {picked && isLine(picked) && !own.has(picked.id) && <LineHandles points={pointsOf(d, picked, boxes)} adds={drawnLine(d, picked, boxes).adds} k={k} />}

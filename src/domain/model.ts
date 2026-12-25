@@ -136,11 +136,12 @@ export const KINDS: Record<Kind, KindDef> = new Proxy({} as Record<Kind, KindDef
   getOwnPropertyDescriptor: (_t, k: string) => (k in TYPES ? { enumerable: true, configurable: true } : undefined),
 });
 
-export const NODE_H = 92;
+/** A closed card's height, and the room below any card that is kept for the load drawer that can hang there. */
+export const NODE_H = 82, CARD_ROOM = 10;
 /** Sum of every client's peak rps: the load the whole diagram is tested at. */
 export const totalRps = (doc: { nodes: Node[] }) => doc.nodes.reduce((a, n) => a + (isSource(n) ? Number(n.rps) || 0 : 0), 0);
 /** Row heights for the expanded view (see card.ts for how they add up). `max` is the tallest a card gets. */
-export const EXP = { tableHead: 22, row: 16, tablePad: 8, tableGap: 10, endpointRow: 18, endpointWrap: 14, topicHead: 20, topicRow: 15, sectionPad: 10, max: 560 };
+export const EXP = { tableHead: 22, row: 16, tablePad: 8, tableGap: 10, endpointRow: 18, endpointWrap: 14, topicHead: 20, topicRow: 15, sectionPad: 10, max: 550 };
 
 /** Characters of an endpoint path that fit on one line of a card `w` wide (monospace, deterministic so Java agrees). */
 export const pathCols = (w: number) => Math.max(8, Math.floor((w - 114) / 6.4));

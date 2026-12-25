@@ -11,6 +11,7 @@ import { useEditor } from '../../store/editor';
 import { toWorld, pointerWorld } from '../../store/viewport';
 import { imageIn } from '../../lib/logo';
 import { isTyping } from '../../lib/browser';
+import { DRAWER } from '../../kinds/system/drawer';
 import { useLoadView } from '../../store/loadView';
 import { appFromLogo, logoOnto } from './logo';
 import { hint } from '../../store/ui';
@@ -58,7 +59,7 @@ export function SysTop() {
   const load = useLoadView(st => st.on);
   const picked = primaryPart(doc, selection);
   const canvas = useDoc('system') as unknown as FreeDoc;
-  const edges = useMemo(() => edgeItems(doc, canvas), [doc, canvas]);
+  const edges = useMemo(() => edgeItems(doc, canvas), [doc, canvas, load]);   // where a line ends depends on whether a drawer hangs there
   const fks = useMemo(() => fkPaths(doc), [doc]);
   return (
     <g id="sysTop">
@@ -136,7 +137,7 @@ function edgeItems(doc: Doc, canvas: FreeDoc): EdgeItem[] {
  * when asked, the notes. Text someone wrote always shows; computed text is hidden where it would be cramped.
  */
 function EdgeLabels({ doc, items, selected, load }: { doc: Doc; items: EdgeItem[]; selected: string | null; load: boolean }) {
-  const results = resultsOf(doc);
+  const results = resultsOf(doc), foot = load ? DRAWER.h : 0;
   return <g id="labels">{items.map(({ e, geo }) => {
     const cross = results.crossings?.[e.id] || 0, isSel = selected === e.id;
     const label = e.label?.trim() || undefined, eps = endpointLabels(doc, e);
@@ -150,7 +151,9 @@ function EdgeLabels({ doc, items, selected, load }: { doc: Doc; items: EdgeItem[
     const box = labelBox(lines);
     const written = !!label || !!lines.notes;
     // computed labels are decoration (the panel has the number): hide one that's cramped or would land on a node
-    const hidden = !isSel && !written && (geo.len < box.w + 36 || overlapsNode(doc, { x: geo.mid.x - box.w / 2, y: geo.mid.y - box.h / 2, w: box.w, h: box.h }));
+    // the room it needs clear of cards: a drawer hangs `foot` below each, so reach that much further up
+    const at = { x: geo.mid.x - box.w / 2, y: geo.mid.y - box.h / 2 - foot, w: box.w, h: box.h + foot };
+    const hidden = !isSel && !written && (geo.len < box.w + 36 || overlapsNode(doc, at));
     return <EdgeLabel key={e.id} id={e.id} lines={lines} x={geo.mid.x} y={geo.mid.y} selected={isSel} hidden={hidden} colour={paletteCss(e.color)} />;
   })}</g>;
 }

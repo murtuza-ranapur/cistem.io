@@ -3,6 +3,8 @@ import { chipsExtra, chipsOf, placeChips } from '../src/kinds/system/chips';
 import { componentProperties } from '../src/kinds/system/index';
 import { fitList, nodeHeight } from '../src/kinds/system/cardSize';
 import { EXP, NODE_H, TYPES, makeNode, nodeWidthFor, type Kind } from '../src/domain/model';
+import { drawerSays, fitDrawer } from '../src/kinds/system/drawer';
+import type { NodeResult } from '../src/domain/engine';
 import { layoutDetail } from '../src/diagrams/system/detail';
 
 const said = (kind: Kind, over: object = {}, how = {}) => chipsOf({ kind, ...TYPES[kind].defaults, ...over }, how).map(c => (c.label ? `${c.label}|${c.value}` : c.value));
@@ -92,4 +94,26 @@ console.log('card: what each kind says');
   assert.equal(nodeHeight(cases['many fields'], undefined), NODE_H);
   assert.ok(chipsExtra(cases['many fields'], 280) > 0);
   console.log('card: an opened list stays inside');
+}
+
+// ---- the load drawer: what it says, and what of it fits ----
+{
+  const at = (load: number, cap: number, more: Partial<NodeResult> = {}): NodeResult => { const util = cap === Infinity ? 0 : cap ? load / cap : load ? Infinity : 0; return { load, cap, util, status: util >= 1 ? 'crit' : util >= .7 ? 'warn' : 'ok', lat: 150, cum: 150, ...more }; };
+  const line = (r: NodeResult | undefined, peak?: number) => { const s = drawerSays(r, peak)!; return [s.lead, s.rest[0], s.latency, s.fill, s.over].join('|'); };
+  assert.equal(line(at(5000, 6000)), `83%|5.0k of 6.0k rps|150ms|${5 / 6}|false`);
+  assert.equal(line(at(8500, 6000)), '142%|2.5k rps too many|150ms|1|true');
+  assert.equal(line(at(6000, 6000)), '100%|at its limit|150ms|1|true');
+  assert.equal(line(at(5999, 6000)).split('|')[0], '99%', 'not full until it is');
+  assert.equal(line(at(1, 100000)).split('|')[0], '<1%');
+  assert.equal(line(at(5000, 3200, { status: 'warn', pull: true, lag: 1800 })), 'Behind|+1.8k every second||1|false', 'falling behind is not failing');
+  assert.equal(line(at(5000, 0)), 'No capacity|for 5.0k rps||1|true');
+  assert.equal(line(at(5000, Infinity)), '5.0k|rps|150ms||false', 'nothing to fill without a limit');
+  assert.equal(line(undefined, 5000), '5.0k|rps at peak|||false');
+  assert.equal(drawerSays(undefined), null);
+  assert.ok(fitDrawer(drawerSays(at(5000, 6000))!, 200).latency, 'all of it on a card as wide as its type');
+  for (const r of [at(5000, 6000), at(8500, 6000), at(8.5e6, 6e3), at(5000, 3200, { lag: 1800 }), at(5000, 0)]) for (let w = 140; w < 500; w += 5) {
+    const s = drawerSays(r)!, p = fitDrawer(s, w);
+    assert.ok(p.width <= w - 32 || !p.rest, `${s.lead} runs past ${w}`);
+  }
+  console.log('card: the load drawer');
 }

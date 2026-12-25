@@ -1,6 +1,6 @@
 /** Edits to the system diagram used by the canvas, the panel, the keys and the menus. */
 import {
-  NODE_H, CONTAINER_KINDS, makeNode, makeContainer, typeDef, detailOf, hasSchemaDetail, topicFields, nodeWidth,
+  NODE_H, CARD_ROOM, CONTAINER_KINDS, makeNode, makeContainer, typeDef, detailOf, hasSchemaDetail, topicFields, nodeWidth,
   type Doc, type Kind, type ContainerKind, type Node,
 } from '../../domain/model';
 import { layeredLayout } from '../../kinds/system/layout';
@@ -21,16 +21,16 @@ import { componentShape, environmentShape } from '../../kinds/system/convert';
 
 /** Add a component at (x, y), or at the nearest free spot around the middle of the view. */
 export function addNode(kind: Kind, x?: number, y?: number): Node {
-  const doc = sysDoc(), w = typeDef(kind).w;
+  const doc = sysDoc(), w = typeDef(kind).w, tall = NODE_H + CARD_ROOM;
   if (x === undefined || y === undefined) {
     const c = centre();
     const start = { x: c.x - w / 2, y: c.y - NODE_H / 2 };
-    const free = (px: number, py: number) => doc.nodes.every(o => px + w + 16 <= o.x || o.x + nodeW(doc, o) + 16 <= px || py + NODE_H + 16 <= o.y || o.y + nodeH(doc, o) + 16 <= py);
+    const free = (px: number, py: number) => doc.nodes.every(o => px + w + 16 <= o.x || o.x + nodeW(doc, o) + 16 <= px || py + tall + 16 <= o.y || o.y + nodeH(doc, o) + CARD_ROOM + 16 <= py);
     // the centre may be taken: spiral outwards to the nearest spot that overlaps nothing
     ({ x, y } = start);
     outer: for (let ring = 0; ring < 12; ring++) for (let dx = -ring; dx <= ring; dx++) for (let dy = -ring; dy <= ring; dy++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
-      const px = start.x + dx * (w + 24), py = start.y + dy * (NODE_H + 24);
+      const px = start.x + dx * (w + 24), py = start.y + dy * (tall + 24);
       if (free(px, py)) { x = px; y = py; break outer; }
     }
   }
