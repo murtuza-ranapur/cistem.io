@@ -1,5 +1,5 @@
 /** The free-form canvas: every shape drawn from the core model, lines and their handles, the empty state, typing a label in place. */
-import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { isLine, type Shape } from '../../core/model';
 import { useEditor, isSelected } from '../../store/editor';
 import { Surface } from '../../ui/Surface';
@@ -9,7 +9,6 @@ import { placeOn, textMark, type TextMark, type TextPlace } from './textMarks';
 import { picturesIn } from './pictures';
 import { pointer } from './ui';
 import { toWorld } from '../../store/viewport';
-import { useLoadView } from '../../store/loadView';
 import { kindDrawn, layerDrawn, handlingFor, boxesOf, canvasStyleOf, definitionOf, dotSides, findShape, pointsOf, styleOf, withHanging } from './model';
 import { routeLength, routeMiddle, routePath } from './route';
 import { lineRenderers } from './renderers';
@@ -20,6 +19,8 @@ import { useFreeUi } from './ui';
 import { freeformIntents, withKind } from './intents';
 import { kindViews } from './kindView';
 import { StyleBar } from './StyleBar';
+
+const never = () => () => {}, nothing = () => undefined;
 
 /** What a screen reader is told the canvas is. */
 const LABEL: Record<string, string> = { freeform: 'Free-form diagram', class: 'Class diagram', sequence: 'Sequence diagram' };
@@ -40,8 +41,8 @@ export function Canvas() {
   usePictures();
   // where everything is drawn: worked out from the document, never stored
   const boxes = useMemo(() => boxesOf(d), [d]);
-  // with load shown a drawer hangs below each card, and lines join it there: drawn again when that is switched
-  useLoadView(s => s.on);
+  // what hangs below the kind's shapes can come and go without the diagram changing, and lines join it: draw again then
+  useSyncExternalStore(view?.hangs?.subscribe ?? never, view?.hangs?.now ?? nothing);
   const hanging = withHanging(d, boxes);
   // handles on the one selected shape or line
   const picked = selection?.type === 'shape' && selection.ids.length === 1 ? findShape(d, selection.ids[0]) : undefined;

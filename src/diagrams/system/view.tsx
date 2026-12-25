@@ -22,7 +22,7 @@ import { resize } from '../../core/edits';
 import type { Shape } from '../../core/model';
 import { TYPES } from '../../domain/model';
 import { DRAWER } from '../../kinds/system/drawer';
-import { loadOn } from '../../store/loadView';
+import { loadOn, useLoadView } from '../../store/loadView';
 import { DEFS, SysEmpty, SysLayer, SysTop } from './Canvas';
 
 const data = (t: Element, attr: string) => t.closest<SVGElement>(`[data-${attr}]`)?.getAttribute(`data-${attr}`) ?? null;
@@ -40,7 +40,7 @@ export const systemView: KindView = {
   under: s => s.definition === 'call',
   // the selected card is drawn over the others, so an opened one is not covered by its neighbours
   onTop: selected => (selected && partOf(sysDoc(), selected) === 'node' ? selected : null),
-  hangs: () => (loadOn() ? drawer : undefined),
+  hangs: { now: () => (loadOn() ? drawer : undefined), subscribe: changed => useLoadView.subscribe(changed) },
   defs: DEFS,
   Empty: SysEmpty,
   draws: ofTheSystem,

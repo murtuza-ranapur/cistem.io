@@ -177,7 +177,7 @@ export function freeBounds(doc: FreeDoc): Box | null {
 const feet = new WeakMap<Map<string, DrawnBox>, Map<string, DrawnBox>>();
 /** The boxes with what hangs below each shape now (see KindView.hangs): the room it takes, and where a line joins its bottom. */
 export function withHanging(doc: FreeDoc, boxes: Map<string, DrawnBox>): Map<string, DrawnBox> {
-  const hangs = kindViews[doc.kind]?.hangs?.();
+  const hangs = kindViews[doc.kind]?.hangs?.now();
   if (!hangs) return boxes;
   let all = feet.get(boxes);
   if (!all) {
