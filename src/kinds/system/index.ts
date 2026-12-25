@@ -36,7 +36,7 @@ export function componentProperties(id: string): PropertyDefinition[] {
   let all = componentProps.get(id);
   if (!all) {
     const own = blueprints[id]?.properties ?? [], t = componentTypes[id];
-    all = t ? [...own, ...loadFields(id, t, new Set(own.map(p => p.name)))] : own;
+    all = t ? [...own, ...loadFields(id, t, new Set(own.map(p => p.name))), description] : own;
     componentProps.set(id, all);
   }
   return all;
@@ -57,6 +57,12 @@ const oneCall: KindRule = canvas => {
   return broken;
 };
 
+/**
+ * What a component is for, in a few lines. It is true of every component on a system canvas, whatever its type, so
+ * it is added here once. Its type (markdown) brings its editor; `said` puts it on the card, under the name.
+ */
+const description: PropertyDefinition = { ...property('description', 'markdown', undefined, { label: 'Description', wide: true, placeholder: 'What it is for…' }), said: { block: true } };
+
 export const system: CanvasKind<SystemBehaviour> = {
   id: 'system',
   name: 'System',
@@ -74,7 +80,7 @@ export const system: CanvasKind<SystemBehaviour> = {
       // a line drawn out of a component is one component calling another
       joinsWith: 'call',
       // whether its card is drawn compact or expanded is a choice made on this canvas
-      adds: [...loadFields(id, t, new Set(blueprints[id].properties.map(p => p.name))), property('detail', 'text', 'compact')],
+      adds: [...loadFields(id, t, new Set(blueprints[id].properties.map(p => p.name))), property('detail', 'text', 'compact'), description],
       behaviour: { carries: t.behaviour },
       // a card is as tall as what it shows; only its width is the user's
       handling: { resize: 'width', width: { min: WIDTH_MIN, max: WIDTH_MAX } },

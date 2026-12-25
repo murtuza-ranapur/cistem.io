@@ -437,6 +437,29 @@ load is shown.
   (`src/kinds/system/cardSize.ts`). Frames and Organise (`src/domain/frames.ts`, `layout.ts`) are told how tall
   a card is; `src/kinds/system/layout.ts` hands it to them.
 
+### A description is a property, read on the card
+
+Every type of component has a `description`. Nothing was added to the card for it by name: it is a property the
+component's adapter adds (`src/kinds/system/index.ts`), and three things it says about itself place it.
+
+- **Its type is `markdown`.** A type is a capability (`src/capabilities`), and a capability brings what goes with
+  it: its editor (`editorFor` in `src/capabilities/editors.tsx`: text, number, yes-no, markdown), so the
+  properties section (`PropertyFields`) asks for the editor of a property's type and names none; and how its
+  value reads as lines of words (`lines` on the capability: `markdownLines` gives bold, italic, code, links, list
+  bullets and tick boxes, and names what a line cannot hold, such as a table). A new type (JSON, SQL) is a
+  capability and an editor; no panel changes.
+- **It is `said` as a block** (`Said.block`): in full under the name, where other properties are chips. `chipsOf`
+  leaves block properties out; `cardText` (`src/kinds/system/cardText.ts`) wraps them to the card: 4 lines on a
+  closed card, 12 on an opened one, the last line ending in "…" when there is more. It knows no property by name
+  and nothing of markdown. Widths are reckoned from a table of the font's character widths, never measured, so
+  layout and drawing agree; the app scenarios measure the drawn text against the card.
+- **The card's size follows** (`cardSize.ts`): `textPush` is how much taller the text makes a card (on a card
+  with no chips the text takes their line), and an opened card's chips and list start under it. A card with more
+  text than it shows closed gets the open arrow, whatever its type.
+
+In the details panel the description sits in Identity, with a line saying how much of it the card shows. It is
+written there and read on the card: the card draws the markdown, so it is not typed in place.
+
 ### Load hangs below a card, in a drawer
 
 While load is shown each card has a drawer below it that fills as the component does.

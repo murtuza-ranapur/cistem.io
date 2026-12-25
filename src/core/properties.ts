@@ -16,7 +16,16 @@ export interface Capability {
   called: string;
   /** What a value of this type must look like. Also exported as JSON Schema, so the server checks the same. */
   schema: z.ZodType;
+  /**
+   * How a value of this type reads as lines of words, where it is said in full on a shape. A type without it is
+   * said as it is written. (Markdown: a line for each paragraph and list item, with what is bold, code or a link.)
+   */
+  lines?(value: unknown): SaidLine[];
 }
+/** Some words said one way: plain, or bold, slanted, code, a link, or standing for something not drawn (a table). */
+export interface SaidRun { text: string; bold?: boolean; italic?: boolean; code?: boolean; link?: boolean; quiet?: boolean }
+/** One line of what a value says. `lead` is what it starts with (a bullet, a number, a tick box); when the line wraps, the rest lines up after it. */
+export interface SaidLine { lead?: string; runs: SaidRun[] }
 export type Capabilities = Readonly<Record<string, Capability>>;
 
 /** Everything an edit is checked against: the kinds of shape, and the types their properties can have. */

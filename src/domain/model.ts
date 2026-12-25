@@ -41,6 +41,8 @@ export interface NodeData {
   id: string; kind: Kind; name: string; latency?: number; container?: string | null;
   /** Rich notes (markdown), see notes.ts. */
   notes?: string;
+  /** What it is for, in a few lines (markdown): said on its card. */
+  description?: string;
   /** A small logo drawn instead of the type's icon: a data: URL (PNG, JPEG or WebP), see lib/logo.ts. */
   logo?: string;
   /** Card style: a dashed border (e.g. for something you don't run), and a colour instead of the type's. */

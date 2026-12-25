@@ -108,6 +108,8 @@ export interface Said {
   each?: { label?: string; value: string; keepEnd?: boolean };
   /** Of a list: every item is said after the count. Otherwise an item is said only when it is the only one, in place of the count. */
   all?: boolean;
+  /** Said in full, as a few lines of words under the shape's name, not as a chip (a component's description). */
+  block?: boolean;
   /** Said only while another, yes-no, property of the shape is on (a queue's group means something only when it is FIFO). */
   when?: string;
   /** Said only while the canvas shows the load its shapes carry, and then before the rest. */

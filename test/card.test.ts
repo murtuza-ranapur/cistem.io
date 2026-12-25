@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { chipsExtra, chipsOf, placeChips } from '../src/kinds/system/chips';
 import { componentProperties } from '../src/kinds/system/index';
+import { cardText, hasMoreText } from '../src/kinds/system/cardText';
+import { markdownLines } from '../src/capabilities/markdown';
 import { fitList, nodeHeight } from '../src/kinds/system/cardSize';
 import { EXP, NODE_H, TYPES, makeNode, nodeWidthFor, type Kind } from '../src/domain/model';
 import { drawerSays, fitDrawer } from '../src/kinds/system/drawer';
@@ -36,12 +38,67 @@ assert.deepEqual(said('db', { tables: [table('payments'), table('refunds')] }, {
 assert.deepEqual(said('service', { endpoints: [ep('POST', '/refunds')] }, { open: true }), ['1 endpoint']);
 // ---- which chips there are is said where a component is defined, not here ----
 {
-  const said = (kind: Kind) => componentProperties(kind).filter(p => p.said).map(p => p.name);
+  const said = (kind: Kind) => componentProperties(kind).filter(p => p.said && !p.said.block).map(p => p.name);   // as chips
   assert.deepEqual(said('queue'), ['partitions', 'key', 'cluster']);
   assert.deepEqual(said('sqs'), ['fifo', 'key']);
   assert.deepEqual(said('service'), ['endpoints', 'instances']);
   assert.equal(componentProperties('sqs').find(p => p.name === 'key')!.said!.label, 'group', 'a type can say a property its own way');
   assert.ok(Object.keys(TYPES).every(k => componentProperties(k).filter(p => p.said?.underLoad).length <= 1), 'one number explains a load bar');
+}
+// ---- a description: said in full under the name, on every type of component ----
+{
+  assert.ok(Object.keys(TYPES).every(k => componentProperties(k).some(p => p.said?.block && p.type === 'markdown' && p.label)), 'every type has a description, a markdown field');
+  // a queue says its partitions as a chip; a load balancer has no chips
+  const card = (description: string | undefined, kind: Kind = 'queue') => ({ kind, name: 'x', ...(kind === 'queue' && { partitions: 6 }), ...(description !== undefined && { description }) });
+  assert.ok(chipsOf(card(undefined)).length > 0 && chipsOf(card(undefined, 'lb')).length === 0);
+  const drawn = (c: ReturnType<typeof card>, open = false) => cardText(c, 232, open).lines.map(l => l.runs.map(r => r.text).join(''));
+  // none: the card is as it has always been
+  assert.equal(nodeHeight(card(undefined), undefined), NODE_H);
+  assert.equal(nodeHeight(card(''), undefined), NODE_H);
+  assert.deepEqual(chipsOf(card('What it is for')), chipsOf(card(undefined)), 'a description is not a chip');
+  // a line is 14 high, with 2 under the last
+  assert.deepEqual(drawn(card('One event per captured payment.')), ['One event per captured payment.']);
+  assert.equal(nodeHeight(card('One event per captured payment.'), undefined), NODE_H + 16);
+  // it wraps to the card, between words
+  const long = 'Takes card payments and refunds for online checkouts. Talks to the acquirer and keeps one ledger row per attempt. Retries are safe. Owned by the Payments team, on call in the usual channel. Does not store card numbers; it holds tokens from the vault only. Refunds over thirty days go to manual review. Chargebacks are handled elsewhere. It publishes an event for every capture and every refund, and it is the only writer of the ledger. Its tables are backed up every night and kept for a month. Deploys go out behind a flag, one region at a time, and are rolled back when the error rate doubles.';
+  const some = long.split('. ').slice(0, 4).join('. ') + '.';
+  assert.ok(drawn(card(some), true).length > 2);
+  assert.equal(drawn(card(some), true).join(' '), some, 'lines break between words, and no word is lost');
+  // a word wider than the card is cut where the card ends
+  const word = 'payments'.repeat(12);
+  assert.ok(drawn(card(word), true).length > 1);
+  assert.equal(drawn(card(word), true).join(''), word);
+  assert.deepEqual(drawn(card('to out')), ['to out'], 'a short word is never cut');
+  // closed it says 4 lines, opened 12; cut short, its last line says there is more
+  assert.equal(drawn(card(long)).length, 4);
+  assert.match(drawn(card(long))[3], / …$/);
+  assert.equal(nodeHeight(card(long), undefined), NODE_H + 4 * 14 + 2);
+  // on a card with no chips the text takes their line (24), so no empty line is left under it
+  assert.equal(nodeHeight(card('Short.', 'lb'), undefined), NODE_H);
+  assert.equal(nodeHeight(card(long, 'lb'), undefined), NODE_H + 4 * 14 + 2 - 24);
+  assert.equal(nodeHeight(card(long, 'lb'), 'expanded'), NODE_H + 12 * 14 + 2 - 24);
+  assert.equal(drawn(card(long), true).length, 12);
+  assert.ok(cardText(card(long), 232, true).total > 12);
+  assert.ok(hasMoreText(card(long), 232), 'a card with more to say can be opened, whatever its type');
+  assert.ok(!hasMoreText(card('Short.'), 232));
+  // opened, the list starts under the text and still ends inside the card
+  const many = { ...card(long, 'service'), endpoints: Array.from({ length: 40 }, (_, i) => ({ method: 'GET', path: `/things/${i}` })) };
+  assert.ok(nodeHeight(many, 'expanded') <= EXP.max, 'an opened card is never taller than its limit');
+  assert.ok(fitList(many, 232).items < 40 && fitList(many, 232).items > 0);
+
+  // markdown is said as lines of words; what cannot be said on a line is named
+  const md = '# Payments\n\n**Takes card payments** and *refunds*.\nStill the same paragraph.\n\n- over `ISO 8583`\n- [ ] move refunds\n- [x] idempotency keys\n1. first\n\n> quoted\n\nSee [runbook](https://x.y) and ![pic](a.png).\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```\ncode\n```\n';
+  const lines = markdownLines(md);
+  assert.deepEqual(lines.map(l => (l.lead ?? '') + l.runs.map(r => r.text).join('')), [
+    'Payments', 'Takes card payments and refunds. Still the same paragraph.', '• over ISO 8583', '☐ move refunds', '☑ idempotency keys', '1. first', 'quoted', 'See runbook and image.', 'table', 'code']);
+  assert.ok(lines[0].runs[0].bold, 'a heading is bold');
+  assert.deepEqual(lines[1].runs.map(r => [r.text, !!r.bold, !!r.italic]), [['Takes card payments', true, false], [' and ', false, false], ['refunds', false, true], ['. Still the same paragraph.', false, false]]);
+  assert.ok(lines[2].runs[1].code && lines[7].runs[1].link && lines[7].runs[3].quiet && lines[8].runs[0].quiet);
+  assert.deepEqual(markdownLines(''), []);
+  // a list item that wraps lines up after its bullet
+  const item = cardText(card('- ' + 'word '.repeat(20)), 232, true).lines;
+  assert.equal(item[0].indent, 0); assert.ok(item[1].indent > 0 && item[0].runs[0].text === '• ');
+  console.log('card: a description');
 }
 console.log('card: what each kind says');
 

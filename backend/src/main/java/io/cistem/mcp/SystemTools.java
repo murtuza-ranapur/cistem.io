@@ -139,7 +139,7 @@ public class SystemTools {
         return result;
     }
 
-    @McpTool(name = "set_properties", description = "Update properties on a component (merge). E.g. {\"instances\": 10} or {\"hitRatio\": 0.95}. Use \"name\" to rename.")
+    @McpTool(name = "set_properties", description = "Update properties on a component (merge). E.g. {\"instances\": 10} or {\"hitRatio\": 0.95}. Use \"name\" to rename, and \"description\" (markdown) for what the component is for: it is read on its card.")
     public ObjectNode setProperties(@McpToolParam(description = "Diagram id") String diagramId,
                                     @McpToolParam(description = "Component id") String componentId,
                                     @McpToolParam(description = "Properties to set, as a JSON object") Map<String, Object> properties) {

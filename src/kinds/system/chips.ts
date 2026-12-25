@@ -49,10 +49,14 @@ function says(p: PropertyDefinition, n: Record<string, unknown>, open: boolean):
 
 /** A component's chips: what explains its load first, while load is shown, then the rest as its definition lists them. */
 export function chipsOf(n: CardNode, { open = false, load = false } = {}): Chip[] {
-  const said = componentProperties(n.kind).filter(p => p.said), values = n as Record<string, unknown>;
+  // what is said in full has its own place on the card (./cardText.ts)
+  const said = componentProperties(n.kind).filter(p => p.said && !p.said.block), values = n as Record<string, unknown>;
   const first = load ? said.filter(p => p.said!.underLoad) : [], rest = said.filter(p => !p.said!.underLoad);
   return [...first, ...rest].flatMap(p => says(p, values, open)).filter((c): c is Chip => !!c?.value);
 }
+
+/** Whether a card has a line of chips at all, with load shown or not (so switching it moves nothing). */
+export const hasChips = (n: CardNode, open: boolean) => [false, true].some(load => chipsOf(n, { open, load }).length > 0);
 
 /** Reckoned widths: a character of a plain chip, a label and a (monospace) value, and the room round them. */
 const CHAR = 5.4, LABEL_CHAR = 4.8, CAPITAL = 6.2, VALUE_CHAR = 6.05, PAD = 7, INNER = 5, GAP = 5;

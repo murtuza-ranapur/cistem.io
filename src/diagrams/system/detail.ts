@@ -3,8 +3,7 @@
  * laid out in node-local coordinates. Pure: the node view draws it and the foreign-key lines aim at its rows.
  */
 import { NODE_H, EXP, detailOf, topicFields, foreignKeys, pathCols, wrapPath, type Doc, type Node } from '../../domain/model';
-import { chipsExtra } from '../../kinds/system/chips';
-import { MORE_H, fitList } from '../../kinds/system/cardSize';
+import { MORE_H, fitList, headExtra } from '../../kinds/system/cardSize';
 import { trunc } from '../../lib/format';
 import { nodeW } from './geometry';
 
@@ -26,7 +25,7 @@ function tags(x: number, list: [string, string][]): { tags: Tag[]; x: number } {
 
 export function layoutDetail(n: Node, w: number): DetailItem[] {
   const items: DetailItem[] = [];
-  let y = NODE_H + chipsExtra(n, w) + EXP.sectionPad;
+  let y = NODE_H + headExtra(n, w) + EXP.sectionPad;
   const dk = detailOf(n), shown = fitList(n, w), end = y + shown.height;
   if (dk === 'tables') {
     for (const t of (n.tables ?? []).slice(0, shown.items)) {
