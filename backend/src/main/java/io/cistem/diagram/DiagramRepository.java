@@ -44,6 +44,12 @@ public class DiagramRepository {
         return jdbc.sql("select " + COLUMNS + " from diagrams where id = :id and owner_id = :o").param("id", id).param("o", owner).query(this::map).optional();
     }
 
+    /** The diagram a view link shows, while the link still works (see ViewLinks). */
+    public Optional<Diagram> findByViewLink(String token) {
+        return jdbc.sql("select " + COLUMNS + " from diagrams join view_links on view_links.diagram_id = diagrams.id"
+                + " where view_links.token = :t and view_links.expires_at > now()").param("t", token).query(this::map).optional();
+    }
+
     public Optional<Diagram> findByShareToken(String token) {
         return jdbc.sql("select " + COLUMNS + " from diagrams where share_token = :t").param("t", token).query(this::map).optional();
     }

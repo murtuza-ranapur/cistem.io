@@ -19,10 +19,12 @@ import java.util.UUID;
 public class DiagramController {
 
     private final DiagramService diagrams;
+    private final ViewLinks viewLinks;
     private final CurrentUser user;
 
-    public DiagramController(DiagramService diagrams, CurrentUser user) {
+    public DiagramController(DiagramService diagrams, ViewLinks viewLinks, CurrentUser user) {
         this.diagrams = diagrams;
+        this.viewLinks = viewLinks;
         this.user = user;
     }
 
@@ -84,6 +86,12 @@ public class DiagramController {
     @GetMapping("/share/{token}")
     public Diagram shared(@PathVariable String token) {
         return diagrams.shared(token).orElseThrow(() -> new NotFound("diagram", null));
+    }
+
+    /** What a view link shows, while it still works: public and read-only, as a share link is. */
+    @GetMapping("/share/view/{token}")
+    public Diagram viewed(@PathVariable String token) {
+        return viewLinks.diagramFor(token).orElseThrow(() -> new NotFound("diagram", null));
     }
 
     // ---------- errors (404 and 400 are answered by ApiErrors) ----------

@@ -43,6 +43,8 @@ export const api = {
   share: (id: string) => call<Stored>(`/api/diagrams/${id}/share`, { method: 'POST' }).then(r => r.body),
   unshare: (id: string) => call<void>(`/api/diagrams/${id}/share`, { method: 'DELETE' }).then(() => undefined),
   shared: (token: string) => call<Stored>(`/api/share/${token}`).then(r => r.body),
+  /** What a view link shows, while it still works (the connector's get_view_link). */
+  viewed: (token: string) => call<Stored>(`/api/share/view/${token}`).then(r => r.body),
 
   projects: () => call<Project[]>('/api/projects').then(r => r.body),
   createProject: (title: string) => call<Project>('/api/projects', { method: 'POST', body: JSON.stringify({ title }) }).then(r => r.body),

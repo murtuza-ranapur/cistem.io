@@ -993,3 +993,12 @@ body.pal-dragging,body.pal-dragging *{cursor:grabbing!important;user-select:none
 .ff-sketch{pointer-events:none;stroke-linecap:round;stroke-linejoin:round}
 .ff-shape.on .ff-body.sketched{stroke:var(--sel);stroke-opacity:.6}
 .ffc-word{font-size:12px;padding:0 4px}
+
+/* The bare view (src/view/bare.ts): one diagram and nothing else, for a picture of it. The app's own parts are
+   hidden, the stage fills the window, and what floats over the canvas (zoom, palette, hints) is hidden too. */
+:root[data-bare] #app > :not(#stage){display:none!important}
+:root[data-bare] #stage{position:fixed;inset:0}
+:root[data-bare] #stage > :not(svg):not(.notes-layer){display:none!important}
+:root[data-bare] #stage{pointer-events:none}
+:root[data-view-ended] #app{display:none}
+#viewEnded{position:fixed;inset:0;display:grid;place-items:center;margin:0;font:500 15px var(--font);color:var(--fg);background:var(--bg)}

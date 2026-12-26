@@ -35,7 +35,12 @@ export const setBottomInset = (px: number) => { under = Math.max(0, px); };
 let chrome = { top: 0, bottom: 0 };
 export const setChrome = (top: number, bottom: number) => { chrome = { top: Math.max(0, top), bottom: Math.max(0, bottom) }; };
 /** The part of the canvas you can see: past the palette, short of the details panel, below what floats at the top, above a sheet or what floats at the bottom. */
+/** The bare view has none of the app's parts over the canvas: fitting uses all of it. */
+let nothingOverCanvas = false;
+export function useWholeCanvas(): void { nothingOverCanvas = true; }
+
 const clear = () => {
+  if (nothingOverCanvas) return rect();
   const r = rect(), i = Math.min(inset, r.width * 0.5), e = Math.min(right, r.width * 0.4), t = Math.min(chrome.top, r.height * 0.3), b = Math.min(Math.max(under, chrome.bottom), r.height * 0.6);
   return new DOMRect(r.left + i, r.top + t, r.width - i - e, r.height - t - b);
 };

@@ -55,7 +55,7 @@ public class CanvasTools {
         return AppCode.canvas("kit", model, om.createObjectNode()).answer();
     }
 
-    @McpTool(name = "create_canvas", description = "Create a free-form diagram, in the given project or the user's default one, and draw on it in the same call. Returns its id and the ids of what was drawn.\n" + SHAPES + "\n" + LINES)
+    @McpTool(name = "create_canvas", description = "Create a free-form diagram, in the given project or the user's default one, and draw on it in the same call. Returns its id and the ids of what was drawn." + ViewTools.LOOK_AFTER_DRAWING + "\n" + SHAPES + "\n" + LINES)
     public ObjectNode createCanvas(@McpToolParam(description = "Title") String title,
                                    @McpToolParam(description = "Shapes to draw (see format)", required = false) List<Map<String, Object>> shapes,
                                    @McpToolParam(description = "Lines between them (see format)", required = false) List<Map<String, Object>> lines,
@@ -73,7 +73,7 @@ public class CanvasTools {
         return AppCode.canvas("read", file.path("model"), om.createObjectNode()).answer();
     }
 
-    @McpTool(name = "add_shapes", description = "Draw shapes on a diagram of any kind, and lines between them, in one call. Returns the ids of what was drawn. If anything in the call is refused, nothing is drawn.\n" + SHAPES + "\n" + LINES)
+    @McpTool(name = "add_shapes", description = "Draw shapes on a diagram of any kind, and lines between them, in one call. Returns the ids of what was drawn. If anything in the call is refused, nothing is drawn." + ViewTools.LOOK_AFTER_DRAWING + "\n" + SHAPES + "\n" + LINES)
     public ObjectNode addShapes(@McpToolParam(description = "Diagram id") String diagramId,
                                 @McpToolParam(description = "Shapes to draw (see format)", required = false) List<Map<String, Object>> shapes,
                                 @McpToolParam(description = "Lines between shapes, new or already there (see format)", required = false) List<Map<String, Object>> lines) {
@@ -88,6 +88,7 @@ public class CanvasTools {
 
     @McpTool(name = "update_shapes", description = """
             Change shapes and lines on a diagram of any kind. Only what is given changes. A change the diagram's kind does not allow is refused, with the reason.
+            To see the result as it is drawn, call get_view_link and open the link in a browser.
             shapes: [{id, label?, x?, y?, width?, height?, inside?, style?}]
               x, y: where its top-left corner goes; what is inside a frame moves with it. A line has none: it follows the shapes it joins.
               inside: the id of a frame to put it in, or null to take it out.
