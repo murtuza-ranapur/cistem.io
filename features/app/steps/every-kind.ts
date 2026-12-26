@@ -213,7 +213,9 @@ Then('the text box has no edges of its own', async function (this: AppWorld) {
   assert.ok(/rgba\(0, 0, 0, 0\)|transparent/.test(t.background), `no background of its own (${t.background})`);
 });
 Then("the text box's letters are the drawn name's: the same typeface, size, weight and colour", async function (this: AppWorld) {
-  // the name as it is laid out now (hidden, under the box): selecting a shape can move the view a little
+  // the name as it is laid out now (hidden, under the box): selecting a shape can move the view a little,
+  // so both are read once the view has come to rest
+  await this.steadyView();
   const t = await typed(this), d = (await drawnName(this, this.drawnLabel))!;
   assert.equal(t.family, d.family); assert.equal(t.weight, d.weight);
   assert.ok(Math.abs(t.size - d.size) < 0.05, `size ${t.size} for ${d.size}`);
@@ -222,6 +224,7 @@ Then("the text box's letters are the drawn name's: the same typeface, size, weig
 });
 /** The letters in the box against the letters as drawn: the same edges, to within a pixel. */
 Then("the text box's letters sit where the drawn name's did", async function (this: AppWorld) {
+  await this.steadyView();
   const t = await typed(this), d = (await drawnName(this, this.drawnLabel))!.box;
   const left = t.align === 'center' ? t.box.x + (t.box.width - t.letters) / 2 : t.align === 'right' ? t.box.x + t.box.width - t.letters : t.box.x;
   assert.ok(Math.abs(left - d.x) <= 1, `the letters start ${(left - d.x).toFixed(2)} px from where they were drawn`);

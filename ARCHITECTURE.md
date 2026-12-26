@@ -445,6 +445,25 @@ load is shown.
   (`src/kinds/system/cardSize.ts`). Frames and Organise (`src/domain/frames.ts`, `layout.ts`) are told how tall
   a card is; `src/kinds/system/layout.ts` hands it to them.
 
+### An assistant draws with the same edits
+
+The connector's drawing tools (`create_canvas`, `list_shape_types`, `get_canvas`, `add_shapes`, `connect_shapes`,
+`update_shapes`, `remove_shapes`) are thin: `CanvasTools.java` carries the request to the app's code and stores
+what comes back. What a request means is in `src/server/canvasTools.ts`: it turns "a rectangle called Orders" into
+the core's edits and applies them through the same editor as the screen, so the same rules refuse the same things.
+
+- **Every kind of diagram.** Every kind is stored as a canvas of shapes, so the tools run on all of them
+  (`DiagramService.editCanvas` hands over the stored canvas, where a system's own tools get components). What
+  can be added is what the kind's palette offers on the screen: any plain shape on a free-form diagram; frames,
+  text and lines on a system, sequence or class diagram. A kind's own parts are added with its own tools, and
+  can then be moved, styled, framed and removed here. A line out of a shape is the line its kind draws (`lineFrom`).
+- **A shape given no place gets a free one** (`FreePlaces`): in rows under everything on the canvas and
+  everything the same request places.
+- **Removing is the screen's removing** (`src/kinds/removal.ts`, used by both): a connection goes with either
+  shape it joins, and the kind says what else must change first.
+- Checked in `features/core/assistant-drawing.feature`; the join to the server in `DrawingToolsTest` and
+  `DrawingOnStoredDiagramsTest`.
+
 ### A description is a property, read on the card
 
 Every type of component has a `description`. Nothing was added to the card for it by name: it is a property the

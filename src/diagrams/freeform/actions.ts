@@ -10,6 +10,7 @@ import type { LineEnd } from '../../core/geometry';
 import { styleFields } from '../../core/style';
 import { childrenOf, insideOf, isLine, movesWith, newSize, type Box, type Point as CorePoint, type Shape } from '../../core/model';
 import type { FreeDoc } from '../../domain/freeform';
+import { removalEdits } from '../../kinds/removal';
 import { catalogueFor, kindOf } from '../../kinds';
 import { handlingOf, lineFrom } from '../../core/kind';
 import { CLIP, copied, copies, type Clip } from '../../core/clipboard';
@@ -210,16 +211,11 @@ export function remove() { removeShapes(selectedShapes()); }
 /** Delete these shapes (and what goes with them), as one step. */
 export function removeShapes(chosen: string[]) {
   if (!chosen.length) return;
-  // a connection (a call, a relation) cannot have a loose end: it goes with either of the shapes it joins
-  const going = new Set(chosen), definitions = catalogueFor(doc()).definitions;
-  const joined = doc().shapes.filter(s => isLine(s) && definitions[s.definition]?.connection && ((s.start && going.has(s.start.shape)) || (s.end && going.has(s.end.shape)))).map(s => s.id);
-  const ids = [...joined.filter(id => !going.has(id)), ...chosen];
-  // what else its kind says must change when these go (a block's branches, a note over a lifeline that is going)
-  const first = kindOf(doc()).onDelete?.(doc(), ids) ?? [];
+  // what goes with them (a connection with an end on one, what their kind says must change first): ../../kinds/removal.ts
+  const edits = removalEdits(doc(), chosen);
   // a line can go with the shape it was attached to, so only delete what is still there
   history.transaction(() => {
-    for (const edit of first) if (!edit.shapeId || findShape(doc(), edit.shapeId)) apply(edit);
-    for (const id of ids) if (findShape(doc(), id)) apply(removeEdit(id));
+    for (const edit of edits) if (!edit.shapeId || findShape(doc(), edit.shapeId)) apply(edit);
   });
   select(null);
 }

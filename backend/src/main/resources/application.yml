@@ -29,11 +29,11 @@ spring:
       cistem.dev stores system-design diagrams whose components have behaviour, and sequence diagrams that
       draw on them. Diagrams are grouped into projects: every diagram is in exactly one project; list_projects shows
       them with their diagrams, the create tools take an optional projectId (default: the user's first project), and
-      move_to_project moves a diagram. Use list_diagrams to find the user's diagrams (kind: system or sequence). For system
+      move_to_project moves a diagram. Use list_diagrams to find the user's diagrams (kind: system, sequence, class or freeform). For system
       diagrams, evaluate runs the capacity model and the add/connect/set tools change the design; every edit
       returns a fresh evaluation. For sequences, get_sequence / set_sequence / create_sequence work with a
       short text format (a -> b: call, b --> a: reply, a ->> q: async, alt/opt/loop/par ... end).
-      Class diagrams: create_class_diagram / set_class_diagram take classes and relations as JSON. Notes (markdown) on any diagram: add_note / update_note / remove_note put sticky notes on the canvas; set_item_notes writes the notes on a component, class, lifeline or connection. Connections: set_edge takes the target endpoints a connection calls (each with its own calls per request), a label shown on the line, showNotes, line (solid/dashed/dotted), color, width and arrows; set_properties takes "color", "border": "dashed", "variant" (a service's type, e.g. Application) on a component.
+      Class diagrams: create_class_diagram / set_class_diagram take classes and relations as JSON. Notes (markdown) on any diagram: add_note / update_note / remove_note put sticky notes on the canvas; set_item_notes writes the notes on a component, class, lifeline or connection. Connections: set_edge takes the target endpoints a connection calls (each with its own calls per request), a label shown on the line, showNotes, line (solid/dashed/dotted), color, width and arrows; set_properties takes "color", "border": "dashed", "variant" (a service's type, e.g. Application) on a component. Drawing (any kind of diagram is a canvas of shapes): create_canvas makes a free-form diagram (any shapes and lines, no behaviour) and draws it in one call; list_shape_types says what a diagram takes and how it can be styled; get_canvas reads any diagram's shapes as a short list; add_shapes, connect_shapes, update_shapes and remove_shapes work on every kind: frames, text and lines can be added to a system, sequence or class diagram, and any shape on one moved, styled or removed. A shape given no x and y is put in a free place.
     capabilities:
       tool: true
       resource: true

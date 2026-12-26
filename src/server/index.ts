@@ -21,6 +21,8 @@ import { toCanvas as sequenceToCanvas, toDoc as sequenceOfCanvas, type SequenceC
 import { withSequence } from '../kinds/sequence/merge';
 import { toCanvas as systemToCanvas, toDoc as systemOfCanvas, type SystemCanvas } from '../kinds/system/convert';
 import { withSystem } from '../kinds/system/merge';
+import { blankFree, freeModel, readFreeModel } from '../domain/freeform';
+import { change, draw, drawingKit, erase, summaryOf } from './canvasTools';
 
 /** A number as JSON can carry it: no capacity limit, or a load with nothing to divide by, is null. */
 const finite = (n: number) => (Number.isFinite(n) ? n : null);
@@ -45,6 +47,18 @@ function systemOf(file: Json): Doc {
   if (!isCanvas(file.model)) return fromFile(withLists(file)).doc;
   const notes = sanitizeNotes(file.model.notes, file.layout?.notes);
   return { ...systemOfCanvas(file.model as unknown as SystemCanvas), ...(notes.length && { notes }) };
+}
+
+/** Runs one drawing tool by name. One that only reads answers with the canvas as it was. */
+function drawingTool(tool: string, canvas: ReturnType<typeof blankFree>, request: Json): { canvas: ReturnType<typeof blankFree> } & Json {
+  switch (tool) {
+    case 'draw': return draw(canvas, request);
+    case 'change': return change(canvas, request as Parameters<typeof change>[1]);
+    case 'erase': return erase(canvas, request as Parameters<typeof erase>[1]);
+    case 'read': return { canvas, ...summaryOf(canvas) };
+    case 'kit': return { canvas, ...drawingKit(canvas) };
+    default: throw new Error(`"${tool}" is not a drawing tool`);
+  }
 }
 
 const api = {
@@ -124,6 +138,19 @@ const api = {
     return JSON.stringify({ ...asStored(canvas, 'class'), ...(before.notes !== undefined && { notes: before.notes }) });
   },
 
+
+  /**
+   * One of the drawing tools (./canvasTools.ts) on a canvas of any kind, as it is stored. `model` is the stored
+   * model ("null" for a new free-form diagram); `request` is what the assistant asked for. Out come the model to
+   * store and the tool's answer. What the file keeps beside the shapes (sticky notes, what a sequence links to)
+   * stays as it was.
+   */
+  canvas(tool: string, model: string, request: string): string {
+    const stored = JSON.parse(model) as Json | null;
+    const before = stored ? readFreeModel(stored) : blankFree();
+    const { canvas: after, ...answer } = drawingTool(tool, before, JSON.parse(request) as Json);
+    return JSON.stringify({ model: { ...stored, ...freeModel(after) }, answer });
+  },
 
   /** The load a system diagram carries: a diagram file (of any version) in, the engine's results out. */
   compute(file: string): string {

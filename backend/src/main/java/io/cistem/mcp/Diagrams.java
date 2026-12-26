@@ -52,6 +52,16 @@ public class Diagrams {
         return service.edit(owner(), uuid(id), kind, change);
     }
 
+    /** The document as it is stored, a canvas of shapes, whichever kind it is. */
+    public ObjectNode readCanvas(String id) {
+        return service.readCanvas(owner(), uuid(id));
+    }
+
+    /** Read-modify-write a diagram of any kind as the canvas it is stored as. */
+    public DiagramService.Saved editCanvas(String id, Consumer<ObjectNode> change) {
+        return service.editCanvas(owner(), uuid(id), change);
+    }
+
     /** Edit a system diagram and answer with its new version and evaluation, so the agent sees the effect. */
     public ObjectNode editSystem(String id, Consumer<ObjectNode> change) {
         DiagramService.Saved s = edit(id, "system", change);

@@ -80,6 +80,29 @@ public class DiagramService {
         Diagram saved = touched(repo.update(owner, id, d.version(), DiagramFiles.title(file), DiagramFiles.stored(file, d.document())).orElseThrow(() -> new Conflict(d)));
         return new Saved(saved, file);
     }
+    /**
+     * A diagram as it is stored: a canvas of shapes, whichever kind it is. (A system diagram is handed to its own
+     * tools as components and connections; this is the form under that, which the drawing tools work on.)
+     */
+    public ObjectNode readCanvas(UUID owner, UUID id) {
+        return asCanvas(get(owner, id));
+    }
+
+    /** Read-modify-write a diagram as the canvas it is stored as, with optimistic concurrency. */
+    public Saved editCanvas(UUID owner, UUID id, Consumer<ObjectNode> change) {
+        Diagram d = get(owner, id);
+        ObjectNode file = asCanvas(d);
+        change.accept(file);
+        DiagramFiles.touch(file);
+        Diagram saved = touched(repo.update(owner, id, d.version(), DiagramFiles.title(file), file).orElseThrow(() -> new Conflict(d)));
+        return new Saved(saved, file);
+    }
+
+    private static ObjectNode asCanvas(Diagram d) {
+        ObjectNode asToolsReadIt = DiagramFiles.normalise((ObjectNode) d.document().deepCopy());
+        return (ObjectNode) DiagramFiles.stored(asToolsReadIt, d.document());
+    }
+
     /** A saved diagram with its document as written. */
     public record Saved(Diagram diagram, ObjectNode file) {}
 
