@@ -9,6 +9,7 @@
  * and a click in it puts the caret there. It commits on Enter or when left, and cancels on Escape.
  */
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
+import { startWhenSetFrom } from '../../lib/edges';
 import type { TextPlace } from './textMarks';
 
 type TextInput = HTMLInputElement & HTMLTextAreaElement;
@@ -126,28 +127,15 @@ function heightFor(element: TextInput, place: TextPlace, multiline: boolean, sca
   return Math.max(place.line, textHeight);
 }
 
-/** Where the box's left edge goes, so that the text stays set from its own point. */
-function leftFor(place: TextPlace, width: number): number {
-  if (place.align === 'center') return place.x - width / 2;
-  if (place.align === 'right') return place.x - width;
-  return place.x;
-}
-
-/** Where the box's top edge goes, so that the block of lines grows the way the drawn one does. */
-function topFor(place: TextPlace, height: number): number {
-  if (place.grows === 'both') return place.y - height / 2;
-  if (place.grows === 'up') return place.y - height;
-  return place.y;
-}
-
 /** Sizes the box to what is typed in it and sets it from the text's own point. */
 function fitToText(element: TextInput, place: TextPlace, multiline: boolean, scale: number, ruler: TextRuler): void {
   const width = widthFor(element.value, place, ruler);
   element.style.width = width / scale + 'px';
   const height = heightFor(element, place, multiline, scale);
   element.style.height = height / scale + 'px';
-  element.style.left = leftFor(place, width) + 'px';
-  element.style.top = topFor(place, height) + 'px';
+  // the text stays set from its own point, and its block of lines grows the way the drawn one does
+  element.style.left = startWhenSetFrom(place.align, place.x, width) + 'px';
+  element.style.top = startWhenSetFrom(place.grows, place.y, height) + 'px';
 }
 
 // ---------- taking focus, and finishing ----------

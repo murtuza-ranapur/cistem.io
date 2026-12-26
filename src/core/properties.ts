@@ -26,6 +26,27 @@ export interface Capability {
 export interface SaidRun { text: string; bold?: boolean; italic?: boolean; code?: boolean; link?: boolean; quiet?: boolean }
 /** One line of what a value says. `lead` is what it starts with (a bullet, a number, a tick box); when the line wraps, the rest lines up after it. */
 export interface SaidLine { lead?: string; runs: SaidRun[] }
+/** Whether two runs are said the same way, whatever their words. */
+export function sameLook(a: SaidRun, b: SaidRun): boolean {
+  return !!a.bold === !!b.bold && !!a.italic === !!b.italic && !!a.code === !!b.code && !!a.link === !!b.link && !!a.quiet === !!b.quiet;
+}
+
+/** The runs with neighbours that look the same joined into one, and empty ones left out. */
+export function joinedRuns(runs: SaidRun[]): SaidRun[] {
+  const joined: SaidRun[] = [];
+  for (const run of runs) {
+    const last = joined.at(-1);
+    if (run.text === '') continue;
+    if (last && sameLook(last, run)) last.text += run.text;
+    else joined.push({ ...run });
+  }
+  return joined;
+}
+
+/** Whether a line says anything. */
+export function hasWords(line: { runs: SaidRun[] }): boolean {
+  return line.runs.some(run => run.text.trim() !== '');
+}
 export type Capabilities = Readonly<Record<string, Capability>>;
 
 /** Everything an edit is checked against: the kinds of shape, and the types their properties can have. */

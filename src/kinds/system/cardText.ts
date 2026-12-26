@@ -6,13 +6,15 @@
  * property's type (src/capabilities); nothing here knows a property by name or what markdown is. Lines are wrapped
  * by reckoned widths, never measured, so whatever lays cards out agrees with what is drawn.
  *
- * In order: how wide letters are, wrapping one line, the whole text of a card, cutting it short, and what the
- * card's size needs to know.
+ * Read it from the bottom: what a card says, built from the words above it.
  */
+import { filter, flatMap, map, pipe, sumBy } from 'remeda';
 import { capabilities } from '../../capabilities';
 import type { PropertyDefinition } from '../../core/model';
-import type { SaidLine, SaidRun } from '../../core/properties';
-import { chipRoom, type CardNode } from './chips';
+import { hasWords, joinedRuns, type SaidLine, type SaidRun } from '../../core/properties';
+import { rememberedPerObject } from '../../lib/remember';
+import { wrapPieces } from '../../lib/wrap';
+import { chipRoom as roomIn, type CardNode } from './chips';
 import { componentProperties } from './index';
 
 /** A line is 14 high; a card that is closed says 4 lines, one that is opened 12; the rest is read in the details panel. */
@@ -40,149 +42,52 @@ const BOLD_FACTOR = 1.1;
 /** Code is 10px mono: every character is as wide as the next. */
 const CODE_LETTER_WIDTH = 6.05;
 
-const LETTER_WIDTH = new Map<string, number>();
-for (const [letters, width] of LETTERS_BY_WIDTH) {
-  for (const letter of letters) LETTER_WIDTH.set(letter, width);
+const LETTER_WIDTH = new Map(LETTERS_BY_WIDTH.flatMap(([letters, width]) => [...letters].map(letter => [letter, width] as const)));
+
+const letterWidth = (letter: string) => LETTER_WIDTH.get(letter) ?? UNLISTED_LETTER_WIDTH;
+
+/** How wide a run is drawn: plain, bold or code. */
+function widthOf(run: SaidRun): number {
+  if (run.code) return run.text.length * CODE_LETTER_WIDTH;
+  const plain = sumBy([...run.text], letterWidth);
+  return run.bold ? plain * BOLD_FACTOR : plain;
 }
 
-/** How wide `text` is drawn in the look of `run` (plain, bold or code). */
-function widthOf(run: SaidRun, text = run.text): number {
-  if (run.code) return text.length * CODE_LETTER_WIDTH;
-  let width = 0;
-  for (const letter of text) width += LETTER_WIDTH.get(letter) ?? UNLISTED_LETTER_WIDTH;
-  return run.bold ? width * BOLD_FACTOR : width;
+// ---------- words ----------
+
+const saying = (run: SaidRun, text: string): SaidRun => ({ ...run, text });
+const isSpace = (run: SaidRun) => run.text.trim() === '';
+
+/** A run as its words and the single spaces between them, each said the way the run is. */
+function wordsOf(run: SaidRun): SaidRun[] {
+  const pieces = run.text.split(/(\s+)/).filter(piece => piece !== '');
+  return pieces.map(piece => saying(run, piece.trim() === '' ? ' ' : piece));
 }
 
-function sameLook(a: SaidRun, b: SaidRun): boolean {
-  return !!a.bold === !!b.bold && !!a.italic === !!b.italic && !!a.code === !!b.code && !!a.link === !!b.link && !!a.quiet === !!b.quiet;
+/** The longest start of a run that is no wider than `room` (at least one letter), and the rest of it. */
+function cutToFit(run: SaidRun, room: number): { head: SaidRun; tail: SaidRun } | null {
+  const letters = [...run.text];
+  let count = 1;
+  while (count < letters.length && widthOf(saying(run, letters.slice(0, count + 1).join(''))) <= room) count++;
+  if (count >= letters.length) return null;
+  return { head: saying(run, letters.slice(0, count).join('')), tail: saying(run, letters.slice(count).join('')) };
 }
 
-// ---------- wrapping one line ----------
+// ---------- wrapping ----------
 
-/**
- * Lays words out in lines no wider than `room`. The first line starts with `lead` (a list's bullet) when there
- * is one, and the lines after it start `indent` in, so they line up after the bullet.
- */
-class LineWrapper {
-  private readonly lines: TextLine[] = [];
-  private current: TextLine;
-  private used: number;
-
-  constructor(private readonly room: number, private readonly indent: number, private readonly lead?: SaidRun) {
-    this.current = { indent: 0, runs: lead ? [lead] : [] };
-    this.used = indent;
-  }
-
-  /** A space between words: never at the start of a line, and dropped where the line is full. */
-  addSpace(run: SaidRun): void {
-    if (this.lineIsEmpty()) return;
-    if (!this.fits(run, ' ')) return;
-    this.append(run, ' ');
-  }
-
-  /** A word goes on the next line when this one has no room for it. One wider than a whole line is cut. */
-  addWord(run: SaidRun, word: string): void {
-    if (!this.fits(run, word) && !this.lineIsEmpty()) this.startNewLine();
-
-    let rest = word;
-    while (!this.fits(run, rest)) {
-      const count = this.lettersThatFit(run, rest);
-      if (count >= rest.length) break;
-      this.append(run, rest.slice(0, count));
-      rest = rest.slice(count);
-      this.startNewLine();
-    }
-    this.append(run, rest);
-  }
-
-  finish(): TextLine[] {
-    if (this.current.runs.length) this.lines.push(this.current);
-    return this.lines;
-  }
-
-  private lineIsEmpty(): boolean {
-    return this.used <= this.indent;
-  }
-
-  private fits(run: SaidRun, text: string): boolean {
-    return this.used + widthOf(run, text) <= this.room;
-  }
-
-  /** How many letters of `text` go on this line: as many as fit, and at least one. */
-  private lettersThatFit(run: SaidRun, text: string): number {
-    let count = 0;
-    let width = this.used;
-    for (const letter of text) {
-      const widthWithLetter = width + widthOf(run, letter);
-      const isFirstLetter = count === 0;
-      if (widthWithLetter > this.room && !isFirstLetter) break;
-      width = widthWithLetter;
-      count += letter.length;
-    }
-    return count;
-  }
-
-  /** Adds text to the line: onto its last run when that looks the same, else as a run of its own. */
-  private append(run: SaidRun, text: string): void {
-    const last = this.current.runs.at(-1);
-    const joinsLast = last !== undefined && last !== this.lead && sameLook(last, run);
-    if (joinsLast) last.text += text;
-    else this.current.runs.push({ ...run, text });
-    this.used += widthOf(run, text);
-  }
-
-  private startNewLine(): void {
-    this.lines.push(this.current);
-    this.current = { indent: this.indent, runs: [] };
-    this.used = this.indent;
-  }
-}
-
-/** A run's text as words and the spaces between them, in order. */
-function wordsAndSpaces(text: string): string[] {
-  return text.split(/(\s+)/).filter(piece => piece !== '');
-}
-
-function isSpace(piece: string): boolean {
-  return piece.trim() === '';
-}
-
-/** One line of what a property says, wrapped into as many drawn lines as it needs. */
-function wrapLine(said: SaidLine, room: number): TextLine[] {
+/** One line of what a property says, wrapped: its lead (a bullet) starts the first line, and the rest line up after it. */
+const wrapTo = (room: number) => (said: SaidLine): TextLine[] => {
   const lead: SaidRun | undefined = said.lead ? { text: said.lead } : undefined;
   const indent = lead ? widthOf(lead) : 0;
-  const wrapper = new LineWrapper(room, indent, lead);
+  const lines = wrapPieces(said.runs.flatMap(wordsOf), { room, startAt: indent, widthOf, isSpace, cutToFit });
 
-  for (const run of said.runs) {
-    for (const piece of wordsAndSpaces(run.text)) {
-      if (isSpace(piece)) wrapper.addSpace(run);
-      else wrapper.addWord(run, piece);
-    }
-  }
-  return wrapper.finish();
-}
-
-// ---------- the whole text of a card ----------
-
-/** The lines a property's value says: as its type reads it (markdown), or one line for each line of plain text. */
-function saidLinesOf(property: PropertyDefinition, value: unknown): SaidLine[] {
-  const asItsTypeReadsIt = capabilities[property.type]?.lines;
-  if (asItsTypeReadsIt) return asItsTypeReadsIt(value);
-  const plainLines = String(value).split('\n').filter(line => line.trim());
-  return plainLines.map(text => ({ runs: [{ text }] }));
-}
-
-/** What the component's block properties say, one after another. */
-function blockLinesOf(node: CardNode): SaidLine[] {
-  const values = node as Record<string, unknown>;
-  const lines: SaidLine[] = [];
-  for (const property of componentProperties(node.kind)) {
-    const value = values[property.name];
-    const isSaidHere = property.said?.block && value !== undefined && value !== '';
-    if (isSaidHere) lines.push(...saidLinesOf(property, value));
-  }
-  return lines;
-}
+  if (lead && lines.length === 0) return [{ indent: 0, runs: [lead] }];
+  return lines.map((words, index) => {
+    const isFirst = index === 0;
+    const runs = joinedRuns(words);
+    return isFirst && lead ? { indent: 0, runs: [lead, ...runs] } : { indent: isFirst ? 0 : indent, runs };
+  });
+};
 
 function withoutSpaceAtTheEnd(line: TextLine): TextLine {
   const last = line.runs.at(-1);
@@ -190,90 +95,79 @@ function withoutSpaceAtTheEnd(line: TextLine): TextLine {
   return line;
 }
 
-function hasWords(line: TextLine): boolean {
-  return line.runs.some(run => run.text !== '');
+const saysSomething = (line: TextLine) => line.runs.some(run => run.text !== '');
+
+// ---------- the whole text of a card ----------
+
+const valueOf = (node: CardNode, property: PropertyDefinition) => (node as Record<string, unknown>)[property.name];
+const isFilledIn = (value: unknown) => value !== undefined && value !== '';
+const plainLines = (value: unknown): SaidLine[] => String(value).split('\n').map(text => ({ runs: [{ text }] })).filter(hasWords);
+
+/** The lines a property's value says: as its type reads it (markdown), or one line for each line of plain text. */
+function saidLinesOf(property: PropertyDefinition, value: unknown): SaidLine[] {
+  const asItsTypeReadsIt = capabilities[property.type]?.lines;
+  return asItsTypeReadsIt ? asItsTypeReadsIt(value) : plainLines(value);
 }
 
-/** The text of a card `cardWidth` wide: every line of it, wrapped. */
-function wrappedText(node: CardNode, cardWidth: number): TextLine[] {
-  const room = chipRoom(cardWidth);
-  const lines = blockLinesOf(node).flatMap(said => wrapLine(said, room));
-  return lines.map(withoutSpaceAtTheEnd).filter(hasWords);
-}
+/** What the component's block properties say, one after another. */
+const blockLinesOf = (node: CardNode): SaidLine[] => pipe(
+  componentProperties(node.kind),
+  filter(property => !!property.said?.block && isFilledIn(valueOf(node, property))),
+  flatMap(property => saidLinesOf(property, valueOf(node, property))),
+);
+
+/** The text of a card: every line of it, wrapped to the card's width. */
+const wrappedText = (node: CardNode, cardWidth: number): TextLine[] => pipe(
+  blockLinesOf(node),
+  flatMap(wrapTo(roomIn(cardWidth))),
+  map(withoutSpaceAtTheEnd),
+  filter(saysSomething),
+);
 
 // ---------- cutting it short ----------
 
 /** What ends the last line that is drawn, when there is more text than the card shows. */
 const MORE: SaidRun = { text: ' …' };
 
-/** As much of a run as fits in `room`, cut between words where it can be, and whether it had to be cut. */
-function startOfRun(run: SaidRun, room: number): { text: string; cut: boolean } {
-  let text = '';
-  let width = 0;
-  for (const letter of run.text) {
-    const widthWithLetter = width + widthOf(run, letter);
-    if (widthWithLetter > room) return { text: backToWholeWords(text), cut: true };
-    text += letter;
-    width = widthWithLetter;
-  }
-  return { text, cut: false };
-}
+const backToWholeWords = (text: string) => text.replace(/\s*\S*$/, '') || text;
+const withoutPunctuationAtTheEnd = (text: string) => text.replace(/[\s.,;:]+$/, '');
 
-/** Text without the part-word it ends in; all of it, when it is one part-word. */
-function backToWholeWords(text: string): string {
-  return text.replace(/\s*\S*$/, '') || text;
+/** As many of the runs as fit in `room`, the last of them cut between words where it can be. */
+function runsThatFit(runs: SaidRun[], room: number): SaidRun[] {
+  const [first, ...rest] = runs;
+  if (!first) return [];
+  if (widthOf(first) <= room) return [first, ...runsThatFit(rest, room - widthOf(first))];
+  const start = cutToFit(first, room)?.head ?? first;
+  const fitsAtAll = widthOf(saying(first, [...first.text][0] ?? '')) <= room;
+  return fitsAtAll ? [saying(first, backToWholeWords(start.text))] : [];
 }
 
 /** A line made short enough to end in the mark that says there is more. */
-function endingInMore(line: TextLine, lineRoom: number): TextLine {
-  let room = lineRoom - line.indent - widthOf(MORE);
-  const runs: SaidRun[] = [];
-  for (const run of line.runs) {
-    const start = startOfRun(run, room);
-    if (start.text) runs.push({ ...run, text: start.text });
-    if (start.cut) break;
-    room -= widthOf(run);
-  }
+function endingIn(more: SaidRun, line: TextLine, lineRoom: number): TextLine {
+  const runs = runsThatFit(line.runs, lineRoom - line.indent - widthOf(more)).filter(run => run.text !== '');
   const last = runs.at(-1);
-  if (last) last.text = last.text.replace(/[\s.,;:]+$/, '');
-  return { ...line, runs: [...runs, MORE] };
+  const tidied = last ? [...runs.slice(0, -1), saying(last, withoutPunctuationAtTheEnd(last.text))] : runs;
+  return { ...line, runs: [...tidied, more] };
 }
 
 /** The first `limit` lines; when there are more, the last of them says so. */
-function shownLines(all: TextLine[], limit: number, lineRoom: number): TextLine[] {
-  if (all.length <= limit) return all;
-  const shown = all.slice(0, limit);
-  shown[limit - 1] = endingInMore(shown[limit - 1], lineRoom);
-  return shown;
+function showAtMost(limit: number, lines: TextLine[], lineRoom: number): TextLine[] {
+  if (lines.length <= limit) return lines;
+  const shown = lines.slice(0, limit);
+  return [...shown.slice(0, -1), endingIn(MORE, shown[limit - 1], lineRoom)];
 }
 
 // ---------- what a card says ----------
 
-/** What has been worked out for a card already, by its width and whether it is open. A changed card is a new object. */
-const remembered = new WeakMap<object, Map<string, CardText>>();
-
-function rememberedFor(node: CardNode): Map<string, CardText> {
-  let forNode = remembered.get(node);
-  if (!forNode) {
-    forNode = new Map();
-    remembered.set(node, forNode);
-  }
-  return forNode;
-}
+const linesFor = (open: boolean) => (open ? TEXT.open : TEXT.closed);
+const remembered = rememberedPerObject<CardText>();
 
 /** What a card says under its name: at most 4 lines closed and 12 opened. Cut short, its last line ends in "…". */
-export function cardText(node: CardNode, cardWidth: number, open: boolean): CardText {
-  const forNode = rememberedFor(node);
-  const key = `${cardWidth} ${open}`;
-  const known = forNode.get(key);
-  if (known) return known;
-
-  const all = wrappedText(node, cardWidth);
-  const limit = open ? TEXT.open : TEXT.closed;
-  const text = { lines: shownLines(all, limit, chipRoom(cardWidth)), total: all.length };
-  forNode.set(key, text);
-  return text;
-}
+export const cardText = (node: CardNode, cardWidth: number, open: boolean): CardText =>
+  remembered(node, `${cardWidth} ${open}`, () => {
+    const all = wrappedText(node, cardWidth);
+    return { lines: showAtMost(linesFor(open), all, roomIn(cardWidth)), total: all.length };
+  });
 
 /** How far a card's text pushes down what follows it. */
 export function textExtra(node: CardNode, cardWidth: number, open: boolean): number {
@@ -282,6 +176,4 @@ export function textExtra(node: CardNode, cardWidth: number, open: boolean): num
 }
 
 /** Whether a card has more text than it says closed: then it can be opened, whatever else it holds. */
-export function hasMoreText(node: CardNode, cardWidth: number): boolean {
-  return cardText(node, cardWidth, false).total > TEXT.closed;
-}
+export const hasMoreText = (node: CardNode, cardWidth: number) => cardText(node, cardWidth, false).total > TEXT.closed;

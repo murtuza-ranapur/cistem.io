@@ -18,6 +18,7 @@
  *
  * A text that is empty still needs a place: the kind marks an empty element where the text would be.
  */
+import { pointSetFrom } from '../../lib/edges';
 export interface TextMark { text: string; el: Element; required: boolean; lines: boolean; list?: string }
 
 function read(element: Element): TextMark {
@@ -134,20 +135,6 @@ function lineHeight(mark: Element, lineCount: number, box: ScreenBox, letters: n
   return stated ? stated * zoom : letters;
 }
 
-/** The edge the text is set from: its left, its middle or its right. */
-function anchorX(align: TextPlace['align'], box: ScreenBox): number {
-  if (align === 'center') return box.left + box.width / 2;
-  if (align === 'right') return box.left + box.width;
-  return box.left;
-}
-
-/** The edge of the block of lines that stays put as lines are added: its top, its middle or its bottom. */
-function anchorY(grows: TextPlace['grows'], blockTop: number, blockHeight: number): number {
-  if (grows === 'both') return blockTop + blockHeight / 2;
-  if (grows === 'up') return blockTop + blockHeight;
-  return blockTop;
-}
-
 /** The edge drawn round the letters to clear what is behind them (a label lying on a line), if there is one. */
 function haloOf(style: CSSStyleDeclaration, zoom: number): TextPlace['halo'] {
   const hasEdge = style.stroke !== '' && style.stroke !== 'none';
@@ -185,8 +172,9 @@ export function placeOn(mark: TextMark, stage: DOMRect): TextPlace | null {
   const wrapWidth = statedNumber(element, 'data-text-wrap');
 
   return {
-    x: anchorX(align, box), align,
-    y: anchorY(grows, blockTop, blockHeight), grows,
+    // the point that stays put: the edge the text is set from, and the edge its block of lines grows from
+    x: pointSetFrom(align, box.left, box.width), align,
+    y: pointSetFrom(grows, blockTop, blockHeight), grows,
     line, content: letters,
     wrap: wrapWidth ? wrapWidth * zoom : undefined,
     fontSize, fontFamily: style.fontFamily, fontWeight: style.fontWeight, fontStyle: style.fontStyle,
