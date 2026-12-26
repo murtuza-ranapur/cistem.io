@@ -231,11 +231,19 @@ draws the line once it is made. A system card and a lifeline's head have no dots
 
 **Typing a shape's text is the screen's** (`src/diagrams/freeform/textMarks.ts`, `LabelEditor` in `Canvas.tsx`).
 Whatever draws a shape marks each text that can be typed into with `data-text`: `"label"`, or the name of the
-property the text shows. The one text box opens on the marked element as the browser measured it, in that text's
-size and weight, so it is on the text at any zoom and no layout number is repeated. Double-click a text, or press
-Enter on a shape for its first one (its name). `data-text-required` keeps an emptied name, `data-text-lines` lets
-it run over several lines, `data-text-list` names a list of suggestions. A shape with no marked text has its
-label typed over its middle, as a plain shape always has. A class name; a component's name, an environment's
+property the text shows. The one text box is laid over the marked element and has no edges of its own: it reads
+the drawn letters (`placeOn`: their box without any halo, the zoom, typeface, size, weight, spacing, colour, line
+height and the point they are set from) and shows the same letters in the same place, while the drawn ones are
+hidden (`data-typing`). So typing a text looks like the text, on every canvas, and no layout number is repeated.
+The box is as wide as what is typed and stays set from the text's point (its left, middle or right); it is read
+again on every frame, so it stays on a shape that is still moving. Under a finger it is drawn at 16px and scaled
+down, so a phone does not zoom in on it. Double-click a text, or press Enter on a shape for its first one (its
+name); all of it is selected, so typing replaces it and a click in it places the caret. `data-text-required` keeps an emptied name, `data-text-lines` lets
+it run over several lines, `data-text-list` names a list of suggestions; `data-text-wrap`, `data-text-line` and
+`data-text-grows` say the width it wraps at, its line height, and which way its block grows, where the drawn
+text alone cannot tell. A plain shape's label and a line's label are marked too (empty ones as well, so a new
+shape is typed where its label will be). A shape with no marked text has its label typed over its middle.
+The shape itself takes the new text when typing ends: a box that fits its name grows then, not as it is typed. A class name; a component's name, an environment's
 name and a connection's label; a lifeline's name, a message's label, a note's text and a block's condition are
 marked, and a kind writes no code to place a text box. A text that is empty is still marked (a block with no
 condition draws an empty one), so the box has a place to open. What a kind keeps is what typing a label *does*

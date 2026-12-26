@@ -10,6 +10,11 @@
  *   data-text-required   an emptied box changes nothing (a name cannot be empty)
  *   data-text-lines      it may run over several lines (Shift+Enter starts one)
  *   data-text-list       the id of a <datalist> with suggestions (a sequence's message labels)
+ *   data-text-wrap       the width it wraps at, when what draws it wraps it
+ *   data-text-line       the height of its lines, when one line cannot tell
+ *   data-text-grows      which way its block grows as lines are added: down (the default), both, up
+ *
+ * While a text is typed its mark carries `data-typing`, and its drawn letters are hidden: the box shows them.
  *
  * A text that is empty still needs a place: the kind marks an empty element where the text would be.
  */
@@ -35,24 +40,53 @@ export function alignOf(el: Element): 'left' | 'center' | 'right' {
 }
 
 /**
- * Where the text box goes, in pixels from the corner of `stage`, and how its text is set: on the marked element
- * as it is drawn, in its size and weight, so typing starts where the text was and looks like it.
+ * Where a text is typed and how it looks, read from the text as the browser drew it, so the box laid over it
+ * shows the same letters in the same place: its typeface, size (at the canvas's zoom), weight, colour and line
+ * height. Positions are in pixels from the corner of `stage`.
+ *
+ *   x, align     the point the text is set from: its left edge, its middle or its right edge
+ *   y, grows     the block's top, middle or bottom: the edge that stays put as lines are added
+ *   line         the height of one line; `content` the height of the letters' own box within it
+ *   wrap         the width the text wraps at, when the shape wraps it
+ *   halo         the colour and width of the edge drawn round the letters (a label lying on a line)
  */
-export interface TextPlace { left: number; top: number; width: number; align: 'left' | 'center' | 'right'; fontSize?: number; fontWeight?: string }
-/** The box's own edges (its padding and border, from `#ffEdit` in style.css), and the least it is wide. */
-const BOX = { padX: 8, padY: 4, least: 120, size: { min: 11, max: 30 } };
+export interface TextPlace {
+  x: number; align: 'left' | 'center' | 'right';
+  y: number; grows: 'down' | 'both' | 'up';
+  line: number; content: number; wrap?: number;
+  fontSize: number; fontFamily: string; fontWeight: string; fontStyle: string; letterSpacing: number; textTransform: string; color: string;
+  halo?: { color: string; width: number };
+}
+
+/** The first text element of a mark with letters in it, else its first. */
+const firstText = (el: Element): SVGTextElement | undefined => {
+  const all: SVGTextElement[] = el instanceof SVGTextElement ? [el] : [...el.querySelectorAll('text')];
+  return all.find(t => t.getNumberOfChars() > 0) ?? all[0];
+};
+/** How many lines a mark draws: a group's texts, or a text's spans. */
+const drawnLines = (el: Element) => Math.max(1, el instanceof SVGTextElement ? el.querySelectorAll('tspan[x], tspan[dy], tspan[y]').length : el.querySelectorAll('text').length);
+
 export function placeOn(mark: TextMark, stage: DOMRect): TextPlace | null {
-  const el = mark.el, r = el.getBoundingClientRect();
-  // nothing drawn, and so nowhere measured (an empty SVG text has no box): the caller falls back
-  if (!r.width && !r.height && !r.left && !r.top) return null;
-  // the size the text is on screen: an SVG text's own size, times how far the canvas is zoomed
-  const text = el instanceof SVGGElement ? el.querySelector('text') ?? el : el, cs = getComputedStyle(text);
-  const zoom = text instanceof SVGGraphicsElement ? text.getScreenCTM()?.a ?? 1 : 1;
-  const fontSize = Math.min(BOX.size.max, Math.max(BOX.size.min, (parseFloat(cs.fontSize) || 13) * zoom));
-  const line = fontSize * 1.3, height = line + BOX.padY * 2;
-  const align = alignOf(el), width = Math.max(BOX.least, r.width + fontSize * (align === 'center' ? 2.4 : 3.2));
-  const left = align === 'center' ? r.left + r.width / 2 - width / 2 : align === 'right' ? r.right + BOX.padX - width : r.left - BOX.padX;
-  // one line: centred on it; several: the box starts where the text starts
-  const top = r.height > line * 1.6 ? r.top - BOX.padY : r.top + r.height / 2 - height / 2;
-  return { left: left - stage.left, top: top - stage.top, width, align, fontSize, fontWeight: cs.fontWeight };
+  const el = mark.el, text = firstText(el);
+  if (!(el instanceof SVGGraphicsElement) || !text) return null;
+  // the letters' own box (not their halo), and how far the canvas is zoomed
+  const box = el.getBBox(), m = el.getScreenCTM();
+  if (!m || (!box.width && !box.height)) return null;
+  const zoom = m.a, left = m.e + box.x * zoom - stage.left, top = m.f + box.y * m.d - stage.top, width = box.width * zoom, height = box.height * m.d;
+  const cs = getComputedStyle(text), fontSize = (parseFloat(cs.fontSize) || 13) * zoom;
+  const n = drawnLines(el);
+  const content = (text.getNumberOfChars() ? text.getExtentOfChar(0).height * zoom : 0) || Math.min(height, fontSize * 1.3);
+  const said = parseFloat(el.getAttribute('data-text-line') ?? '') * zoom;
+  const line = n > 1 ? (height - content) / (n - 1) : said || content;
+  const align = alignOf(el), wrap = parseFloat(el.getAttribute('data-text-wrap') ?? '') * zoom || undefined;
+  const grows = (el.getAttribute('data-text-grows') ?? 'down') as TextPlace['grows'];
+  // the block of lines: each line's letters sit in the middle of it
+  const blockTop = top - (line - content) / 2, block = n * line;
+  const halo = cs.stroke && cs.stroke !== 'none' && cs.paintOrder.startsWith('stroke') ? { color: cs.stroke, width: (parseFloat(cs.strokeWidth) || 0) * zoom / 2 } : undefined;
+  return {
+    x: align === 'center' ? left + width / 2 : align === 'right' ? left + width : left, align,
+    y: grows === 'both' ? blockTop + block / 2 : grows === 'up' ? blockTop + block : blockTop, grows,
+    line, content, wrap, fontSize, fontFamily: cs.fontFamily, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle,
+    letterSpacing: (parseFloat(cs.letterSpacing) || 0) * zoom, textTransform: cs.textTransform, color: cs.fill, halo,
+  };
 }

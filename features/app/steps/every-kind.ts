@@ -173,7 +173,7 @@ const nameBox = (w: AppWorld, label: string) => w.page.evaluate(([id, text]) => 
 }, [ID[label], label]);
 When('I double-click the name of {string} on the canvas', async function (this: AppWorld, label: string) {
   const r = await nameBox(this, label); assert.ok(r, `the name ${label} is drawn`);
-  this.nameAt = r;
+  this.nameAt = r; this.drawnLabel = label; this.drawn = await drawnName(this, label);
   await this.page.mouse.dblclick(r.x + r.width / 2, r.y + r.height / 2); await this.settle();
 });
 Then('the text box is on the name of {string}', async function (this: AppWorld, _label: string) {
@@ -183,6 +183,72 @@ Then('the text box is on the name of {string}', async function (this: AppWorld, 
   assert.ok(cx >= box.x && cx <= box.x + box.width && cy >= box.y && cy <= box.y + box.height,
     `the box (${Math.round(box.x)}, ${Math.round(box.y)}, ${Math.round(box.width)} by ${Math.round(box.height)}) covers the middle of the name (${Math.round(cx)}, ${Math.round(cy)})`);
   assert.ok(Math.abs(box.y + box.height / 2 - cy) <= 6, `the box is on the name's line: ${Math.round(box.y + box.height / 2 - cy)} px off`);
+});
+/** The drawn name's letters: their box (without any edge round them) and how they are set, read before typing. */
+type Drawn = NonNullable<AppWorld['drawn']>;
+const drawnName = async (w: AppWorld, label: string): Promise<Drawn | null> => w.page.evaluate(([id, text]) => {
+  const all = [...document.querySelectorAll<SVGTextElement>(`[data-shape="${id}"] text, text[data-shape="${id}"]`)].filter(e => e.textContent?.trim() === text);
+  const t = all[all.length - 1]; if (!t) return null;
+  const b = t.getBBox(), m = t.getScreenCTM()!, cs = getComputedStyle(t);
+  return { box: { x: m.e + b.x * m.a, y: m.f + b.y * m.d, width: b.width * m.a, height: b.height * m.d }, size: parseFloat(cs.fontSize) * m.a, weight: cs.fontWeight, family: cs.fontFamily, color: cs.fill, spacing: (parseFloat(cs.letterSpacing) || 0) * m.a, anchor: cs.getPropertyValue('text-anchor') || 'start' };
+}, [ID[label], label] as const);
+const typed = async (w: AppWorld) => w.page.locator('#ffEdit').evaluate((e: HTMLInputElement) => {
+  const r = e.getBoundingClientRect(), cs = getComputedStyle(e), scale = cs.transform === 'none' ? 1 : new DOMMatrix(cs.transform).a;
+  // the letters as typed: measured in the box's own type
+  const span = document.body.appendChild(document.createElement('span'));
+  Object.assign(span.style, { position: 'fixed', left: '-9999px', whiteSpace: 'pre', font: cs.font, letterSpacing: cs.letterSpacing, textTransform: cs.textTransform });
+  span.textContent = e.value; const letters = span.getBoundingClientRect().width * scale; span.remove();
+  return { box: { x: r.x, y: r.y, width: r.width, height: r.height }, letters, size: parseFloat(cs.fontSize) * scale, weight: cs.fontWeight, family: cs.fontFamily, color: cs.color, spacing: (parseFloat(cs.letterSpacing) || 0) * scale, align: cs.textAlign,
+    border: cs.borderTopWidth + cs.borderLeftWidth, outline: cs.outlineStyle, shadow: cs.boxShadow, background: cs.backgroundColor, padding: cs.paddingLeft + cs.paddingTop, selected: [e.selectionStart, e.selectionEnd], length: e.value.length };
+});
+const sameColour = async (w: AppWorld, a: string, b: string) => w.page.evaluate(([a, b]) => {
+  const px = (c: string) => { const x = document.createElement('canvas').getContext('2d')!; x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].join(); };
+  return px(a) === px(b);
+}, [a, b] as const);
+Then('the text box has no edges of its own', async function (this: AppWorld) {
+  await this.page.waitForFunction(() => document.activeElement?.id === 'ffEdit');
+  const t = await typed(this);
+  assert.equal(t.border, '0px0px', 'no border'); assert.equal(t.padding, '0px0px', 'no padding');
+  assert.equal(t.outline, 'none', 'no outline'); assert.equal(t.shadow, 'none', 'no shadow');
+  assert.ok(/rgba\(0, 0, 0, 0\)|transparent/.test(t.background), `no background of its own (${t.background})`);
+});
+Then("the text box's letters are the drawn name's: the same typeface, size, weight and colour", async function (this: AppWorld) {
+  // the name as it is laid out now (hidden, under the box): selecting a shape can move the view a little
+  const t = await typed(this), d = (await drawnName(this, this.drawnLabel))!;
+  assert.equal(t.family, d.family); assert.equal(t.weight, d.weight);
+  assert.ok(Math.abs(t.size - d.size) < 0.05, `size ${t.size} for ${d.size}`);
+  assert.ok(Math.abs(t.spacing - d.spacing) < 0.05, `letter spacing ${t.spacing} for ${d.spacing}`);
+  assert.ok(await sameColour(this, t.color, d.color), `colour ${t.color} for ${d.color}`);
+});
+/** The letters in the box against the letters as drawn: the same edges, to within a pixel. */
+Then("the text box's letters sit where the drawn name's did", async function (this: AppWorld) {
+  const t = await typed(this), d = (await drawnName(this, this.drawnLabel))!.box;
+  const left = t.align === 'center' ? t.box.x + (t.box.width - t.letters) / 2 : t.align === 'right' ? t.box.x + t.box.width - t.letters : t.box.x;
+  assert.ok(Math.abs(left - d.x) <= 1, `the letters start ${(left - d.x).toFixed(2)} px from where they were drawn`);
+  assert.ok(Math.abs(t.letters - d.width) <= 1, `the letters are ${(t.letters - d.width).toFixed(2)} px wider than drawn`);
+  assert.ok(Math.abs(t.box.y + t.box.height / 2 - (d.y + d.height / 2)) <= 1, `the line is ${(t.box.y + t.box.height / 2 - (d.y + d.height / 2)).toFixed(2)} px lower than drawn`);
+});
+Then('the drawn name is hidden while it is typed', async function (this: AppWorld) {
+  assert.equal(await this.page.locator('[data-typing]').evaluate(e => getComputedStyle(e instanceof SVGTextElement ? e : e.querySelector('text')!).visibility), 'hidden');
+});
+Then('all of the name is selected, so typing replaces it', async function (this: AppWorld) {
+  const t = await typed(this); assert.deepEqual(t.selected, [0, t.length]);
+});
+When('I press Escape in the text box', async function (this: AppWorld) { await this.page.keyboard.press('Escape'); await this.settle(); });
+Then('the name {string} is drawn again', async function (this: AppWorld, label: string) {
+  assert.equal(await this.page.locator('#ffEdit').count(), 0); assert.equal(await this.page.locator('[data-typing]').count(), 0);
+  const d = await drawnName(this, label); assert.ok(d, 'it is drawn');
+  assert.ok(Math.abs(d.box.x - this.drawn!.box.x) <= 1 && Math.abs(d.box.y - this.drawn!.box.y) <= 1, 'where it was');
+});
+When('I type {string} in the text box', async function (this: AppWorld, text: string) {
+  await this.page.waitForFunction(() => document.activeElement?.id === 'ffEdit'); await this.page.keyboard.type(text);
+});
+Then('the text box is as wide as its letters', async function (this: AppWorld) {
+  const t = await typed(this); assert.ok(t.box.width >= t.letters && t.box.width - t.letters <= 4, `the box is ${t.box.width} wide for letters ${t.letters} wide`);
+});
+Then("the text box's middle is where the drawn name's was", async function (this: AppWorld) {
+  const t = await typed(this), d = this.drawn!.box;
+  assert.ok(Math.abs(t.box.x + t.box.width / 2 - (d.x + d.width / 2)) <= 1, `${(t.box.x + t.box.width / 2 - (d.x + d.width / 2)).toFixed(2)} px off`);
 });
 When('I type {string} in the text box and press Enter', async function (this: AppWorld, text: string) {
   await this.page.locator('#ffEdit').fill(text); await this.page.keyboard.press('Enter'); await this.settle();

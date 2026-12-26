@@ -51,7 +51,7 @@ export const ShapeView = memo(function ShapeView({ shape, definition, box, style
             <path className="ff-body" d={outline} fill={pieces.length > 1 ? 'transparent' : fillPaint(style)} stroke={linePaint(style)} strokeWidth={width} strokeDasharray={lineDash(style, width)} />
           </>}
       {renderer?.draw(shape, box)}
-      {shape.label && !renderer?.writesLabel && <Label text={shape.label} style={style} width={wrapWidth(shape, definition)} box={box} inner={{ left, right, top, bottom }} muted={definition.canContain} />}
+      {!renderer?.writesLabel && <Label text={shape.label ?? ''} style={style} width={wrapWidth(shape, definition)} box={box} inner={{ left, right, top, bottom }} muted={definition.canContain} />}
     </g>
   );
 });
@@ -74,11 +74,15 @@ function Label({ text, style, width, box, inner, muted }: { text: string; style:
     default: first = (inner.top + inner.bottom) / 2 - block / 2 + lh / 2;
   }
   return (
-    <text className={'ff-label' + (outside ? ' outside' : '')} textAnchor={across.anchor} {...textLook(style, muted ? 'var(--muted)' : undefined)}>
+    <text className={'ff-label' + (outside ? ' outside' : '')} textAnchor={across.anchor} {...textLook(style, muted ? 'var(--muted)' : undefined)}
+      data-text="label" data-text-lines data-text-wrap={width} data-text-line={lh} data-text-grows={GROWS[style.labelPosition as string] ?? 'both'}>
       {lines.map((l, i) => <tspan key={i} x={across.x} y={first + i * lh}>{l || '\u00a0'}</tspan>)}
     </text>
   );
 }
+
+/** Which way a label's block grows as lines are added, by where its style puts it. */
+const GROWS: Record<string, string> = { top: 'down', below: 'down', bottom: 'up', above: 'up' };
 
 const SIDES: [Surface, number, number][] = [['top', 0.5, 0], ['right', 1, 0.5], ['bottom', 0.5, 1], ['left', 0, 0.5]];
 /**
@@ -132,7 +136,8 @@ export const LineView = memo(function LineView({ line, points, style, on, sides 
   const pulled = (p: Point, toward: Point, back: number) => { const l = Math.hypot(p.x - toward.x, p.y - toward.y); return back && l > back ? { x: p.x + (toward.x - p.x) * back / l, y: p.y + (toward.y - p.y) * back / l } : p; };
   const drawn = points.map((p, i) => i === 0 && start ? pulled(p, aim.start, start.back) : i === last && end ? pulled(p, aim.end, end.back) : p);
   const d = routePath(drawn, run, sides);
-  const mid = line.label ? labelSpot(points, run, style.labelPosition, labelSize(line.label, style), width, sides) : points[0];
+  // a line with no label still has the place one would go, so it can be typed there
+  const mid = labelSpot(points, run, style.labelPosition, labelSize(line.label ?? '', style), width, sides);
   return (
     <g className={'ff-line' + (on ? ' on' : '')} data-shape={line.id}>
       <path className="ff-hit" d={routePath(points, run, sides)} fill="none" />
@@ -148,7 +153,7 @@ export const LineView = memo(function LineView({ line, points, style, on, sides 
             {[start && ['start', start], end && ['end', end]].map(m => m && <path key={m[0] as string} className="ff-mark" data-mark={`${m[0]}:${line.id}`} d={(m[1] as { d: string }).d}
               fill={(m[1] as { filled: boolean }).filled ? paint : 'var(--bg)'} stroke={paint} strokeWidth={width} strokeLinejoin="round" />)}
           </>}
-      {line.label && <LineLabel text={line.label} at={mid} style={style} />}
+      <LineLabel text={line.label ?? ''} at={mid} style={style} />
       {line.startLabel && <EndLabel text={line.startLabel} which="start" spot={endLabelSpot(points[0], aim.start, markLength(style.startMarker, width))} />}
       {line.endLabel && <EndLabel text={line.endLabel} which="end" spot={endLabelSpot(points[last], aim.end, markLength(style.endMarker, width))} />}
     </g>
@@ -163,7 +168,7 @@ function EndLabel({ text, which, spot }: { text: string; which: 'start' | 'end';
 /** A line's label, centred on its spot (on the line, or beside it), one tspan per line. */
 function LineLabel({ text, at, style }: { text: string; at: Point; style: Style }) {
   const lines = text.split('\n'), lh = lineHeightOf(style), first = at.y - (lines.length - 1) * lh / 2;
-  return <text className="ff-line-label" {...textLook(style)}>{lines.map((l, i) => <tspan key={i} x={at.x} y={first + i * lh}>{l || '\u00a0'}</tspan>)}</text>;
+  return <text className="ff-line-label" data-text="label" data-text-lines data-text-line={lh} data-text-grows="both" {...textLook(style)}>{lines.map((l, i) => <tspan key={i} x={at.x} y={first + i * lh}>{l || '\u00a0'}</tspan>)}</text>;
 }
 
 /** On a selected line: a handle at each end, at each bend, and halfway along each straight piece to add a bend. */
