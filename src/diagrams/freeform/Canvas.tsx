@@ -1,11 +1,11 @@
-/** The free-form canvas: every shape drawn from the core model, lines and their handles, the empty state, typing a label in place. */
-import { Fragment, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
+/** The free-form canvas: every shape drawn from the core model, lines and their handles, the empty state. Typing a text in place is ./LabelEditor.tsx. */
+import { Fragment, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { isLine, type Shape } from '../../core/model';
 import { useEditor, isSelected } from '../../store/editor';
 import { Surface } from '../../ui/Surface';
-import { docOf, InlineEdit, useDoc } from '../shared';
-import { addPictures, addShape, setText, stopLabel } from './actions';
-import { placeOn, textMark, type TextMark, type TextPlace } from './textMarks';
+import { docOf, useDoc } from '../shared';
+import { LabelEditor } from './LabelEditor';
+import { addPictures, addShape } from './actions';
 import { picturesIn } from './pictures';
 import { pointer } from './ui';
 import { toWorld } from '../../store/viewport';
@@ -119,60 +119,6 @@ export function Canvas() {
       <StyleBar />
     </>
   );
-}
-
-/** How a text with no drawn mark to read is typed: a label in the canvas's own letters. */
-const PLAIN = { fontSize: 13, line: 18, weight: '500' };
-
-/**
- * The text box, while one of a shape's texts is typed: laid over the text where it is drawn (the element marked
- * `data-text`, read as the browser drew it) and showing the same letters, while the drawn ones are hidden. A
- * text with no mark is typed over the middle of the shape, or of a line.
- */
-function LabelEditor() {
-  const id = useFreeUi(s => s.editing), text = useFreeUi(s => s.editingText);
-  const d = useDoc('freeform');
-  const view = useEditor(s => s.view);
-  const shape = id ? findShape(d, id) : undefined;
-  const [at, setAt] = useState<{ place: TextPlace; mark?: TextMark } | null>(null);
-  // read once the drawing is on the page, then on every frame while it is typed: the box stays on the text as
-  // it moves under it (zoom, pan, an edit, a shape still settling into place)
-  useLayoutEffect(() => {
-    if (!shape) { setAt(null); return; }
-    const svg = document.getElementById('ffSvg');
-    let mark: TextMark | undefined;
-    const read = (): TextPlace | null => {
-      // the drawn letters are hidden while the box shows them; a shape drawn afresh is found and hidden again
-      if (!mark?.el.isConnected) { mark = textMark(shape.id, text); mark?.el.setAttribute('data-typing', ''); }
-      const stage = svg?.parentElement?.getBoundingClientRect();
-      const on = mark && stage ? placeOn(mark, stage) : null;
-      if (on) return on;
-      let m;
-      if (isLine(shape)) { const l = drawnLine(d, shape); m = routeMiddle(l.points, l.run, l.sides); }
-      else { const b = boxesOf(d).get(shape.id); if (!b) return null; m = { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }
-      const cs = svg ? getComputedStyle(svg) : undefined, line = PLAIN.line * view.k;
-      return {
-        x: m.x * view.k + view.x, align: 'center', y: m.y * view.k + view.y, grows: 'both', line, content: line,
-        fontSize: PLAIN.fontSize * view.k, fontFamily: cs?.fontFamily ?? 'inherit', fontWeight: PLAIN.weight, fontStyle: 'normal', letterSpacing: 0, textTransform: 'none',
-        color: 'var(--fg)', ...(isLine(shape) && { halo: { color: 'var(--bg)', width: 2.5 * view.k } }),
-      };
-    };
-    let last = '', frame = 0;
-    const place = () => {
-      const now = read(), key = JSON.stringify(now);
-      if (key !== last) { last = key; setAt(now ? { place: now, mark } : null); }
-      frame = requestAnimationFrame(place);
-    };
-    place();
-    return () => { cancelAnimationFrame(frame); mark?.el.removeAttribute('data-typing'); };
-  }, [shape, text, d, view.k, view.x, view.y]);
-  if (!shape || !at) return null;
-  const value = text === 'label' ? shape.label ?? '' : String(shape.properties?.[text] ?? '');
-  // a shape with no marked text is a plain one: its label may be cleared, and may run over several lines
-  const { place, mark } = at;
-  return <InlineEdit key={shape.id + ':' + text} id="ffEdit" value={value} place={place}
-    allowEmpty={!mark?.required} multiline={mark ? mark.lines : true} list={mark?.list} ariaLabel="Label"
-    onCommit={v => { stopLabel(); setText(shape.id, text, v); }} onCancel={stopLabel} />;
 }
 
 /**

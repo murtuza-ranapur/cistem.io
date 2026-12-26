@@ -20,23 +20,47 @@
  */
 export interface TextMark { text: string; el: Element; required: boolean; lines: boolean; list?: string }
 
-const read = (el: Element): TextMark => ({
-  text: el.getAttribute('data-text') || 'label', el,
-  required: el.hasAttribute('data-text-required'), lines: el.hasAttribute('data-text-lines'), list: el.getAttribute('data-text-list') ?? undefined,
-});
-const within = (id: string) => `[data-shape="${CSS.escape(id)}"] [data-text], [data-shape="${CSS.escape(id)}"][data-text]`;
+function read(element: Element): TextMark {
+  return {
+    text: element.getAttribute('data-text') || 'label',
+    el: element,
+    required: element.hasAttribute('data-text-required'),
+    lines: element.hasAttribute('data-text-lines'),
+    list: element.getAttribute('data-text-list') ?? undefined,
+  };
+}
 
 /** The marked texts of the shape `id`, in the order they are drawn: its name first. */
-export const textMarks = (id: string): TextMark[] => typeof document === 'undefined' ? [] : [...document.querySelectorAll(within(id))].map(read);
-export const textMark = (id: string, text: string): TextMark | undefined => textMarks(id).find(m => m.text === text);
+export function textMarks(id: string): TextMark[] {
+  if (typeof document === 'undefined') return [];
+  const shape = `[data-shape="${CSS.escape(id)}"]`;
+  const marked = document.querySelectorAll(`${shape} [data-text], ${shape}[data-text]`);
+  return [...marked].map(read);
+}
+
+/** One of a shape's marked texts, by which text it is ("label", or a property's name). */
+export function textMark(id: string, text: string): TextMark | undefined {
+  return textMarks(id).find(mark => mark.text === text);
+}
+
 /** The marked text an element is, or is part of. */
-export const textMarkAt = (el: Element | null): TextMark | undefined => { const m = el?.closest('[data-text]'); return m ? read(m) : undefined; };
+export function textMarkAt(element: Element | null): TextMark | undefined {
+  const marked = element?.closest('[data-text]');
+  return marked ? read(marked) : undefined;
+}
 
 /** How a text is set across its place: an SVG text by its anchor, anything else by its alignment. */
-export function alignOf(el: Element): 'left' | 'center' | 'right' {
-  const cs = getComputedStyle(el), anchor = cs.getPropertyValue('text-anchor');
-  if (el instanceof SVGElement && anchor) return anchor === 'middle' ? 'center' : anchor === 'end' ? 'right' : 'left';
-  return cs.textAlign === 'center' ? 'center' : cs.textAlign === 'right' || cs.textAlign === 'end' ? 'right' : 'left';
+export function alignOf(element: Element): 'left' | 'center' | 'right' {
+  const style = getComputedStyle(element);
+  const anchor = style.getPropertyValue('text-anchor');
+  if (element instanceof SVGElement && anchor) {
+    if (anchor === 'middle') return 'center';
+    if (anchor === 'end') return 'right';
+    return 'left';
+  }
+  if (style.textAlign === 'center') return 'center';
+  if (style.textAlign === 'right' || style.textAlign === 'end') return 'right';
+  return 'left';
 }
 
 /**
@@ -58,35 +82,116 @@ export interface TextPlace {
   halo?: { color: string; width: number };
 }
 
-/** The first text element of a mark with letters in it, else its first. */
-const firstText = (el: Element): SVGTextElement | undefined => {
-  const all: SVGTextElement[] = el instanceof SVGTextElement ? [el] : [...el.querySelectorAll('text')];
-  return all.find(t => t.getNumberOfChars() > 0) ?? all[0];
-};
-/** How many lines a mark draws: a group's texts, or a text's spans. */
-const drawnLines = (el: Element) => Math.max(1, el instanceof SVGTextElement ? el.querySelectorAll('tspan[x], tspan[dy], tspan[y]').length : el.querySelectorAll('text').length);
+// ---------- reading a drawn text ----------
 
-export function placeOn(mark: TextMark, stage: DOMRect): TextPlace | null {
-  const el = mark.el, text = firstText(el);
-  if (!(el instanceof SVGGraphicsElement) || !text) return null;
-  // the letters' own box (not their halo), and how far the canvas is zoomed
-  const box = el.getBBox(), m = el.getScreenCTM();
-  if (!m || (!box.width && !box.height)) return null;
-  const zoom = m.a, left = m.e + box.x * zoom - stage.left, top = m.f + box.y * m.d - stage.top, width = box.width * zoom, height = box.height * m.d;
-  const cs = getComputedStyle(text), fontSize = (parseFloat(cs.fontSize) || 13) * zoom;
-  const n = drawnLines(el);
-  const content = (text.getNumberOfChars() ? text.getExtentOfChar(0).height * zoom : 0) || Math.min(height, fontSize * 1.3);
-  const said = parseFloat(el.getAttribute('data-text-line') ?? '') * zoom;
-  const line = n > 1 ? (height - content) / (n - 1) : said || content;
-  const align = alignOf(el), wrap = parseFloat(el.getAttribute('data-text-wrap') ?? '') * zoom || undefined;
-  const grows = (el.getAttribute('data-text-grows') ?? 'down') as TextPlace['grows'];
-  // the block of lines: each line's letters sit in the middle of it
-  const blockTop = top - (line - content) / 2, block = n * line;
-  const halo = cs.stroke && cs.stroke !== 'none' && cs.paintOrder.startsWith('stroke') ? { color: cs.stroke, width: (parseFloat(cs.strokeWidth) || 0) * zoom / 2 } : undefined;
+/** The first text element of a mark with letters in it, else its first. */
+function firstText(mark: Element): SVGTextElement | undefined {
+  const texts: SVGTextElement[] = mark instanceof SVGTextElement ? [mark] : [...mark.querySelectorAll('text')];
+  return texts.find(text => text.getNumberOfChars() > 0) ?? texts[0];
+}
+
+/** How many lines a mark draws: a text's placed spans, or a group's texts. Never fewer than one. */
+function drawnLineCount(mark: Element): number {
+  const lines = mark instanceof SVGTextElement ? mark.querySelectorAll('tspan[x], tspan[dy], tspan[y]') : mark.querySelectorAll('text');
+  return Math.max(1, lines.length);
+}
+
+/** A number a mark states about itself (`data-text-line`), in canvas units; undefined when it states none. */
+function statedNumber(mark: Element, attribute: string): number | undefined {
+  const stated = parseFloat(mark.getAttribute(attribute) ?? '');
+  return Number.isFinite(stated) ? stated : undefined;
+}
+
+interface ScreenBox { left: number; top: number; width: number; height: number }
+
+/**
+ * The box of a mark's letters on the screen, measured from the stage's corner. It is the letters' own box (their
+ * halo is left out), put through the transform the browser drew them with.
+ */
+function lettersBox(mark: SVGGraphicsElement, toScreen: DOMMatrix, stage: DOMRect): ScreenBox {
+  const letters = mark.getBBox();
   return {
-    x: align === 'center' ? left + width / 2 : align === 'right' ? left + width : left, align,
-    y: grows === 'both' ? blockTop + block / 2 : grows === 'up' ? blockTop + block : blockTop, grows,
-    line, content, wrap, fontSize, fontFamily: cs.fontFamily, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle,
-    letterSpacing: (parseFloat(cs.letterSpacing) || 0) * zoom, textTransform: cs.textTransform, color: cs.fill, halo,
+    left: toScreen.e + letters.x * toScreen.a - stage.left,
+    top: toScreen.f + letters.y * toScreen.d - stage.top,
+    width: letters.width * toScreen.a,
+    height: letters.height * toScreen.d,
+  };
+}
+
+/** How tall one line of letters is on the screen: the browser's own measure of a letter, else what the font size gives. */
+function lettersHeight(text: SVGTextElement, zoom: number, box: ScreenBox, fontSize: number): number {
+  const measured = text.getNumberOfChars() > 0 ? text.getExtentOfChar(0).height * zoom : 0;
+  return measured || Math.min(box.height, fontSize * 1.3);
+}
+
+/**
+ * The height of a line. Several drawn lines tell it themselves: the block is the letters of one line plus the
+ * steps between lines. One line cannot, so the mark may state it; else a line is as tall as its letters.
+ */
+function lineHeight(mark: Element, lineCount: number, box: ScreenBox, letters: number, zoom: number): number {
+  if (lineCount > 1) return (box.height - letters) / (lineCount - 1);
+  const stated = statedNumber(mark, 'data-text-line');
+  return stated ? stated * zoom : letters;
+}
+
+/** The edge the text is set from: its left, its middle or its right. */
+function anchorX(align: TextPlace['align'], box: ScreenBox): number {
+  if (align === 'center') return box.left + box.width / 2;
+  if (align === 'right') return box.left + box.width;
+  return box.left;
+}
+
+/** The edge of the block of lines that stays put as lines are added: its top, its middle or its bottom. */
+function anchorY(grows: TextPlace['grows'], blockTop: number, blockHeight: number): number {
+  if (grows === 'both') return blockTop + blockHeight / 2;
+  if (grows === 'up') return blockTop + blockHeight;
+  return blockTop;
+}
+
+/** The edge drawn round the letters to clear what is behind them (a label lying on a line), if there is one. */
+function haloOf(style: CSSStyleDeclaration, zoom: number): TextPlace['halo'] {
+  const hasEdge = style.stroke !== '' && style.stroke !== 'none';
+  const edgeIsBehindLetters = style.paintOrder.startsWith('stroke');
+  if (!hasEdge || !edgeIsBehindLetters) return undefined;
+  const edgeWidth = parseFloat(style.strokeWidth) || 0;
+  // half the edge shows outside the letters
+  return { color: style.stroke, width: edgeWidth * zoom / 2 };
+}
+
+/** Where and how the marked text is drawn. Null when nothing is drawn to read (an empty text has no box). */
+export function placeOn(mark: TextMark, stage: DOMRect): TextPlace | null {
+  const element = mark.el;
+  const text = firstText(element);
+  if (!(element instanceof SVGGraphicsElement) || !text) return null;
+
+  const toScreen = element.getScreenCTM();
+  if (!toScreen) return null;
+  const box = lettersBox(element, toScreen, stage);
+  if (!box.width && !box.height) return null;
+
+  const zoom = toScreen.a;
+  const style = getComputedStyle(text);
+  const fontSize = (parseFloat(style.fontSize) || 13) * zoom;
+  const lineCount = drawnLineCount(element);
+  const letters = lettersHeight(text, zoom, box, fontSize);
+  const line = lineHeight(element, lineCount, box, letters, zoom);
+
+  // each line's letters sit in the middle of the line, so the block starts half the spare room above them
+  const blockTop = box.top - (line - letters) / 2;
+  const blockHeight = lineCount * line;
+
+  const align = alignOf(element);
+  const grows = (element.getAttribute('data-text-grows') ?? 'down') as TextPlace['grows'];
+  const wrapWidth = statedNumber(element, 'data-text-wrap');
+
+  return {
+    x: anchorX(align, box), align,
+    y: anchorY(grows, blockTop, blockHeight), grows,
+    line, content: letters,
+    wrap: wrapWidth ? wrapWidth * zoom : undefined,
+    fontSize, fontFamily: style.fontFamily, fontWeight: style.fontWeight, fontStyle: style.fontStyle,
+    letterSpacing: (parseFloat(style.letterSpacing) || 0) * zoom,
+    textTransform: style.textTransform, color: style.fill,
+    halo: haloOf(style, zoom),
   };
 }
