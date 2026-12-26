@@ -24,6 +24,8 @@ export class AppWorld extends World {
   joinsBefore = 0;
   nameAt: { x: number; y: number; width: number; height: number } | null = null;
   drawnLabel = '';
+  /** Where a shape was before a drag was tried on a view link's page. */
+  viewedAt: { left: number; top: number; right: number; bottom: number } | null = null;
   /** The drawn name's letters and how they are set, read before it is typed. */
   drawn: { box: { x: number; y: number; width: number; height: number }; size: number; weight: string; family: string; color: string; spacing: number; anchor: string } | null = null;
 

@@ -464,6 +464,16 @@ the core's edits and applies them through the same editor as the screen, so the 
 - Checked in `features/core/assistant-drawing.feature`; the join to the server in `DrawingToolsTest` and
   `DrawingOnStoredDiagramsTest`.
 
+### An assistant looks at what it drew through a view link
+
+The server cannot draw a diagram (the picture is made by the app in a browser), so the connector hands out a link.
+`get_view_link` (`ViewTools.java`, `ViewLinks.java`) makes a token that shows one diagram, read-only and without
+sign-in, for 15 minutes; it is its own table (`view_links`), not the owner's share link. The link opens
+`/app?v=<token>`, the **bare view** (`src/view/bare.ts`): the same app with everything but the canvas hidden
+(`:root[data-bare]`), the diagram fitted to the whole window, light or dark as `?theme=` asks. When it is drawn and
+fitted the page sets `data-view-ready` on `<html>`, which is what whoever takes the picture waits for. The drawing
+tools' descriptions and the server's instructions tell an assistant to look after it draws.
+
 ### A description is a property, read on the card
 
 Every type of component has a `description`. Nothing was added to the card for it by name: it is a property the

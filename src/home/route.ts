@@ -29,7 +29,7 @@ function addressApp(push: boolean) {
 
 function initial(): RouteState {
   const q = new URL(location.href).searchParams;
-  const linked = q.has('d') || q.has('s') || q.has('p');
+  const linked = q.has('d') || q.has('s') || q.has('p') || q.has('v');
   const failed = q.get('login') === 'failed';
   if (failed && !remembered()) session.remove('cistem.returnTo');
   const back = session.get('cistem.returnTo') !== null;   // on the way back from GitHub

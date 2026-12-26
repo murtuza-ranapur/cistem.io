@@ -3,6 +3,7 @@
  * create, rename, move, share, export, import, delete. Every diagram is in exactly one project, and one
  * project is open at a time. Also what to show when the page opens.
  */
+import { openBareView } from '../view/bare';
 import { create } from 'zustand';
 import { api } from '../lib/api';
 import { download, fileName } from '../lib/browser';
@@ -253,6 +254,8 @@ export async function bootWorkspace(): Promise<boolean> {
 export async function bootAccount(href: string): Promise<void> {
   const u = new URL(href);
   const p = u.searchParams.get('p'), s = u.searchParams.get('s'), d = u.searchParams.get('d');
+  // a view link shows one diagram and nothing else, whoever opens it
+  if (await openBareView(href)) return;
   useCloud.setState({ user: await api.me().catch(() => null) });
   if (p && await openSharedProject(p)) return;
   if (s && await openSharedDiagram(s)) return;
