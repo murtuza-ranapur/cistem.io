@@ -101,6 +101,18 @@ public final class AppCode {
     /** A canvas holding classes and relations; a class that keeps its name keeps its shape on the canvas it replaces (or null). */
     public static ObjectNode classCanvas(JsonNode classes, JsonNode previous) { return (ObjectNode) om.readTree(call("classCanvas", classes.toString(), text(previous))); }
 
+    /**
+     * One of the app's drawing tools on a free-form canvas (src/server/canvasTools.ts): draw, change, erase, read or kit.
+     * {@code model} is the stored model (null for a new diagram), {@code request} what the assistant asked for.
+     * What the app's code refuses comes back as an IllegalArgumentException, in the app's words.
+     */
+    public static DrawingResult canvas(String tool, JsonNode model, JsonNode request) {
+        JsonNode result = om.readTree(call("canvas", tool, text(model), request.toString()));
+        return new DrawingResult((ObjectNode) result.path("model"), (ObjectNode) result.path("answer"));
+    }
+    /** What a drawing tool leaves: the model to store, and its answer to the assistant. */
+    public record DrawingResult(ObjectNode model, ObjectNode answer) {}
+
     private static String text(JsonNode node) { return node == null || node.isMissingNode() ? "null" : node.toString(); }
 
     /** Load the script now, so that the first call does not wait for it. */
