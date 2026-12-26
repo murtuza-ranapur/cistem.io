@@ -147,6 +147,51 @@ Feature: What every shape on every canvas can do
       | system   |
       | sequence |
 
+  Scenario Outline: Typing its name looks like the name: nothing pops up over it
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I double-click the name of "Alpha" on the canvas
+    Then the text box has no edges of its own
+    And the text box's letters are the drawn name's: the same typeface, size, weight and colour
+    And the text box's letters sit where the drawn name's did
+    And the drawn name is hidden while it is typed
+    And all of the name is selected, so typing replaces it
+    When I press Escape in the text box
+    Then the name "Alpha" is drawn again
+
+    Examples:
+      | kind     |
+      | freeform |
+      | class    |
+      | system   |
+      | sequence |
+
+  Scenario Outline: It looks the same zoomed in, and on a phone
+    Given <where>
+    And a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I double-click the name of "Alpha" on the canvas
+    Then the text box has no edges of its own
+    And the text box's letters are the drawn name's: the same typeface, size, weight and colour
+    And the text box's letters sit where the drawn name's did
+
+    Examples:
+      | where           | kind     |
+      | I am on a phone | freeform |
+      | I am on a phone | class    |
+      | I am on a phone | system   |
+      | I am on a phone | sequence |
+
+  Scenario Outline: The box is as wide as what is typed, and stays set from the same point
+    Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
+    When I double-click the name of "Alpha" on the canvas
+    And I type "A much longer name" in the text box
+    Then the text box is as wide as its letters
+    And the text box's middle is where the drawn name's was
+
+    Examples:
+      | kind     |
+      | class    |
+      | sequence |
+
   Scenario Outline: It can be grouped with a plain shape
     Given a <kind> canvas with the shapes "Alpha" and "Beta" and the text "Note"
     When I click the shape "Alpha" on the canvas

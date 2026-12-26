@@ -134,7 +134,7 @@ const RowView = memo(function RowView({ r, g, i, on, time }: { r: Row; g: SeqGeo
         <g className={cls} data-row={r.id} data-shape={r.id} style={style}>
           <line className="sq-hit" x1={xa} x2={xb} y1={at.ay} y2={at.ay} />
           <line className="sq-line" x1={xa} x2={xb - dir * 1.5} y1={at.ay} y2={at.ay} markerEnd={marker(r.style, on, r.color)} />
-          <text className="sq-label" x={cx} y={at.ay - 8 - (lines.length - 1) * LINE_H} textAnchor="middle" data-text="label" data-text-list="seqLabels">
+          <text className="sq-label" x={cx} y={at.ay - 8 - (lines.length - 1) * LINE_H} textAnchor="middle" data-text="label" data-text-list="seqLabels" data-text-line={LINE_H} data-text-grows="up">
             {empty ? <Placeholder text="label" /> : lines.map((l, k) => <tspan key={k} x={cx} dy={k ? LINE_H : 0}>{l}</tspan>)}
           </text>
           <text className="sq-grip" x={Math.min(xa, xb) - 20} y={at.ay + 4}>⋮⋮</text>

@@ -1,5 +1,6 @@
 /** Pieces every diagram uses: typed access to the open document, the inline text editor, double-tap detection. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { TextPlace } from './freeform/textMarks';
 import type { DiagramKind } from '../domain/document';
 import { editor, useEditor, type DocOf } from '../store/editor';
 
@@ -10,26 +11,66 @@ export function useDoc<K extends DiagramKind>(_kind: K): DocOf<K> {
 /** The open document of `kind`, outside React. */
 export const docOf = <K extends DiagramKind>(_kind: K): DocOf<K> => editor().open.doc as DocOf<K>;
 
+/** A text input smaller than this makes a phone zoom the page in on it; a smaller one is drawn larger and scaled down. */
+const PHONE_MIN = 16;
+const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
 /**
- * A text box over the canvas for editing a label in place. It takes focus once the click that opened it
- * has landed, selects its text, commits on Enter or blur and cancels on Escape. An empty value isn't committed.
+ * The text of a shape, typed where it is drawn. The box has no edges of its own: it shows the letters as the
+ * shape draws them (`place`, read from the drawn text), is as wide as what is typed, and stays set from the same
+ * point, so typing starts on the text and nothing moves. The drawn letters are hidden meanwhile by whoever opens it.
+ *
+ * It takes focus once the click that opened it has landed, with all of its text selected, so typing replaces it
+ * and a click in it puts the caret there. It commits on Enter or when left, and cancels on Escape.
+ * An emptied box is committed only where `allowEmpty` says so.
  */
-export function InlineEdit({ id, value, style, onCommit, onCancel, onKeyDown, list, mono, allowEmpty, multiline, ariaLabel = 'Edit text' }: {
-  id: string; value: string; style: React.CSSProperties;
+export function InlineEdit({ id, value, place, onCommit, onCancel, onKeyDown, list, allowEmpty, multiline, ariaLabel = 'Edit text' }: {
+  id: string; value: string; place: TextPlace;
   /** Commit an emptied box too (a label can be cleared; a name can't). */
   allowEmpty?: boolean;
   onCommit: (value: string) => void; onCancel: () => void;
   onKeyDown?: (ev: React.KeyboardEvent<HTMLInputElement & HTMLTextAreaElement>) => boolean | void;
-  list?: string; mono?: boolean; ariaLabel?: string;
+  list?: string; ariaLabel?: string;
   /** Several lines: Shift+Enter starts a new line, Enter still finishes. */
   multiline?: boolean;
 }) {
   const input = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
-  const [rows, setRows] = useState(Math.max(1, value.split('\n').length));
   const done = useRef(false);
+  // drawn larger and scaled down where a phone would otherwise zoom in on it
+  const scale = coarse() && place.fontSize < PHONE_MIN ? place.fontSize / PHONE_MIN : 1;
+  const font: React.CSSProperties = {
+    fontFamily: place.fontFamily, fontWeight: place.fontWeight, fontStyle: place.fontStyle, fontSize: place.fontSize / scale,
+    letterSpacing: place.letterSpacing / scale, textTransform: place.textTransform as React.CSSProperties['textTransform'],
+  };
+  /** How wide a run of text is drawn, in the box's own letters. */
+  const measure = useRef<HTMLSpanElement | null>(null);
+  const widthOf = (text: string) => {
+    const span = measure.current ??= document.body.appendChild(Object.assign(document.createElement('span'), { className: 'text-measure' }));
+    Object.assign(span.style, font, { fontSize: place.fontSize + 'px', letterSpacing: place.letterSpacing + 'px' });
+    span.textContent = text;
+    return span.getBoundingClientRect().width;
+  };
+  useEffect(() => () => { measure.current?.remove(); measure.current = null; }, []);
+
+  /** Sizes the box to what is typed and sets it from the text's own point. */
+  const fit = () => {
+    const el = input.current; if (!el) return;
+    const width = place.wrap ?? Math.ceil(Math.max(0, ...el.value.split('\n').map(widthOf))) + 2;
+    el.style.width = width / scale + 'px';
+    let height = place.line;
+    if (multiline) { el.style.height = '0px'; height = Math.max(place.line, el.scrollHeight * scale); }
+    el.style.height = height / scale + 'px';
+    el.style.left = (place.align === 'center' ? place.x - width / 2 : place.align === 'right' ? place.x - width : place.x) + 'px';
+    el.style.top = (place.grows === 'both' ? place.y - height / 2 : place.grows === 'up' ? place.y - height : place.y) + 'px';
+  };
+  useLayoutEffect(fit);
+
   useEffect(() => {
     // focus after the double-click's own mouseup/click have landed, or they'd take focus straight back
-    const t = setTimeout(() => { input.current?.focus({ preventScroll: true }); input.current?.select(); }, 0);
+    const t = setTimeout(() => {
+      const el = input.current; if (!el) return;
+      el.focus({ preventScroll: true }); el.select();
+    }, 0);
     return () => clearTimeout(t);
   }, []);
   const finish = (commit: boolean) => {
@@ -52,17 +93,15 @@ export function InlineEdit({ id, value, style, onCommit, onCancel, onKeyDown, li
     if (ev.key === 'Enter' && !(multiline && ev.shiftKey)) { ev.preventDefault(); finish(true); }
     if (ev.key === 'Escape') finish(false);
   };
-  const look = { ...style, ...(mono ? { fontFamily: 'var(--mono)' } : {}) };
-  if (multiline) return (
-    <textarea id={id} ref={input} aria-label={ariaLabel} autoComplete="off" spellCheck={false} rows={rows}
-      defaultValue={value} style={{ ...look, resize: 'none', textAlign: look.textAlign ?? 'center' }}
-      onInput={e => setRows(Math.max(1, e.currentTarget.value.split('\n').length))}
-      onBlur={() => finish(true)} onKeyDown={keys} />
-  );
-  return (
-    <input id={id} ref={input} type="text" aria-label={ariaLabel} autoComplete="off" spellCheck={false} list={list}
-      defaultValue={value} style={look} onBlur={() => finish(true)} onKeyDown={keys} />
-  );
+  const look: React.CSSProperties = {
+    ...font, color: place.color, lineHeight: place.line / scale + 'px', textAlign: place.align,
+    ...(scale !== 1 && { transform: `scale(${scale})`, transformOrigin: '0 0' }),
+    // a label lying on a line keeps the edge that clears the line from its letters
+    ...(place.halo && { background: place.halo.color, boxShadow: `0 0 0 ${place.halo.width}px ${place.halo.color}` }),
+    ...(place.wrap ? { whiteSpace: 'pre-wrap', overflowWrap: 'break-word' } : { whiteSpace: 'pre' }),
+  };
+  const shared = { id, ref: input, 'aria-label': ariaLabel, autoComplete: 'off', spellCheck: false, defaultValue: value, style: look, onInput: fit, onBlur: () => finish(true), onKeyDown: keys };
+  return multiline ? <textarea {...shared} rows={1} /> : <input {...shared} type="text" list={list} />;
 }
 
 /**

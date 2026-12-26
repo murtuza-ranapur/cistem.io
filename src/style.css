@@ -918,7 +918,13 @@ body.pal-dragging,body.pal-dragging *{cursor:grabbing!important;user-select:none
 .ff-ico{width:30px;height:22px}
 .ff-ico path{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .ff-ico.holds path{stroke-dasharray:3 2}
-#ffEdit{position:absolute;padding:3px 7px;border:1px solid var(--sel);border-radius:6px;background:var(--panel);font-size:13px;font-weight:500;box-shadow:var(--shadow);z-index:3;color:var(--fg)}
+/* a shape's text while it is typed: no edges of its own, only the letters (set to match the drawn ones) and a caret */
+#ffEdit{position:absolute;box-sizing:content-box;margin:0;padding:0;border:0;border-radius:0;outline:0;background:transparent;box-shadow:none;z-index:3;overflow:hidden;resize:none;caret-color:var(--sel);font-kerning:auto;-webkit-appearance:none;appearance:none}
+#ffEdit::selection{background:color-mix(in srgb,var(--sel) 28%,transparent)}
+#ffEdit::-webkit-calendar-picker-indicator{display:none!important}
+/* the drawn letters of a text being typed: the box shows them */
+[data-typing]:is(text),[data-typing] text{visibility:hidden}
+.text-measure{position:fixed;left:-9999px;top:0;visibility:hidden;white-space:pre;pointer-events:none}
 .ff-port{fill:var(--panel);stroke:var(--sel);stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:crosshair}
 .ff-shape.target .ff-body{stroke:var(--sel);stroke-width:2.5}
 .ff-line{cursor:pointer}

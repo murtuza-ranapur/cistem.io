@@ -23,6 +23,9 @@ export class AppWorld extends World {
   idsBefore: string[] = [];
   joinsBefore = 0;
   nameAt: { x: number; y: number; width: number; height: number } | null = null;
+  drawnLabel = '';
+  /** The drawn name's letters and how they are set, read before it is typed. */
+  drawn: { box: { x: number; y: number; width: number; height: number }; size: number; weight: string; family: string; color: string; spacing: number; anchor: string } | null = null;
 
   shape(label: string): Locator { return this.page.locator('[data-shape]').filter({ has: this.page.getByText(label, { exact: true }) }); }
   async box(label: string) { const b = await this.shape(label).locator('.ff-body').boundingBox(); assert.ok(b, `no shape labelled "${label}"`); return b; }
