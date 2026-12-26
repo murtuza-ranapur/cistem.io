@@ -445,6 +445,25 @@ load is shown.
   (`src/kinds/system/cardSize.ts`). Frames and Organise (`src/domain/frames.ts`, `layout.ts`) are told how tall
   a card is; `src/kinds/system/layout.ts` hands it to them.
 
+### How code is written here
+
+A file should read like sentences in the words of what it is about. `cardText.ts` ends with what a card says:
+its block properties' lines, wrapped to the room in the card, at most so many of them, the last ending in "…".
+
+- **Compose.** A thing is built from smaller named functions with `pipe` (from `remeda`): `filter`, `map`,
+  `flatMap`, `sumBy`. Loops and counters live at the bottom, inside the one function that needs them.
+- **Before writing a function, look for it**, in this order: is it already in the repo; does a library the project
+  has do it; would a library do it better. Markdown is read by `marked` (the parser the notes editor ships), not
+  by hand.
+- **What is said more than once is said once**, in `src/lib`: `wrapPieces` (lines no wider than a room, for
+  anything that has a width), `startWhenSetFrom` / `pointSetFrom` (a thing set from its left, middle or right; a
+  block that grows down, both ways or up), `rememberedPerObject` (what was worked out for an object).
+- **A table instead of a chain of ifs** where each case is a row: what each markdown token says (`BLOCKS`,
+  `WITHIN_A_LINE`), how much of a thing lies before the edge it is set from (`SHARE_BEFORE`).
+- **Numbers that are reckoned stay**, behind a name and a note on where they come from (the letter-width table).
+
+Older files are not all written this way yet; a file is brought to it when it is next worked on.
+
 ### An assistant draws with the same edits
 
 The connector's drawing tools (`create_canvas`, `list_shape_types`, `get_canvas`, `add_shapes`, `connect_shapes`,

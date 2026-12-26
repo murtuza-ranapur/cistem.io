@@ -84,6 +84,30 @@ class AppCodeTest {
         }
     }
 
+    /**
+     * A component's description is markdown, read by a markdown parser inside the app's code. This checks that the
+     * parser runs here too: a described component is taller, so what is laid out under it moves down.
+     */
+    @Test
+    void aDescriptionIsReadAsMarkdownHereToo() throws Exception {
+        String system = """
+            { "version": 4, "kind": "system", "meta": { "title": "t" },
+              "model": { "nodes": [ { "id": "n1", "kind": "queue", "name": "payments", "partitions": 6 } ], "edges": [],
+                         "containers": [ { "id": "c1", "name": "Production", "nodes": ["n1"] } ], "links": [] },
+              "layout": { "positions": {}, "frames": {} } }""";
+        String markdown = "# What it does\n\n**Takes payments** and *refunds*.\n\n- over `ISO 8583`\n- [x] idempotent\n\n| a | b |\n|---|---|\n| 1 | 2 |";
+        ObjectMapper om = new ObjectMapper();
+        JsonNode plain = om.readTree(system);
+        JsonNode described = om.readTree(system);
+        ((tools.jackson.databind.node.ObjectNode) described.path("model").path("nodes").get(0)).put("description", markdown);
+
+        int below = AppCode.organise(plain).frames().get("c1").y();
+        int belowDescribed = AppCode.organise(described).frames().get("c1").y();
+
+        // a closed card says four lines of it, each 14 high, so what is laid out under the card moves down
+        assertEquals(below + 4 * 14, belowDescribed);
+    }
+
     /** A sequence as text: read, written back, and read again over itself with its rows keeping their ids. */
     @Test
     void sequenceText() throws Exception {
