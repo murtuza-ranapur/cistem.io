@@ -3,6 +3,7 @@
  * rows written back into the canvas they came from. Everything on the canvas that is not part of the sequence (a
  * sticky note, text, a frame) is left as it was.
  */
+import { oncePerObject } from '../../lib/remember';
 import { isLine, type ConnectorShape, type Shape } from '../../core/model';
 import type { SeqDoc } from '../../domain/seq';
 import { toCanvas, toDoc, type SequenceCanvas } from './convert';
@@ -10,12 +11,10 @@ import { toCanvas, toDoc, type SequenceCanvas } from './convert';
 const OF_THE_SEQUENCE = new Set(['participant', 'message', 'row-note', 'block', 'branch']);
 const inSequence = (s: Shape) => OF_THE_SEQUENCE.has(s.definition);
 
-const views = new WeakMap<object, SeqDoc>();
+const readOnce = oncePerObject((canvas: SequenceCanvas) => toDoc(canvas));
 /** The participants and rows of a canvas. The same canvas gives the same object, so nothing is worked out twice. */
 export function seqOf(canvas: SequenceCanvas): SeqDoc {
-  let doc = views.get(canvas);
-  if (!doc) views.set(canvas, doc = toDoc(canvas));
-  return doc;
+  return readOnce(canvas);
 }
 
 /** The style fields the sequence itself reads and writes; any other a shape has is the canvas's and is kept. */

@@ -3,16 +3,18 @@
  * (its panel, its keys, its copy) ask here whether that shape is a lifeline or a row (a message, a note, a block
  * or one of its branches). A plain shape (text, a frame) is neither.
  */
+import { oncePerObject } from '../../lib/remember';
 import type { SeqDoc } from '../../domain/seq';
 import { editor, type Selection } from '../../store/editor';
 import { seqDoc } from './lens';
 
 export type Part = 'part' | 'row';
-const parts = new WeakMap<SeqDoc, Map<string, Part>>();
-export function whatIs(d: SeqDoc, id: string | null | undefined): Part | null {
-  let m = parts.get(d);
-  if (!m) { m = new Map<string, Part>([...d.participants.map(p => [p.id, 'part'] as const), ...d.rows.filter(r => r.t !== 'close').map(r => [r.id, 'row'] as const)]); parts.set(d, m); }
-  return (id && m.get(id)) || null;
+const partsById = oncePerObject((doc: SeqDoc) => new Map<string, Part>([
+  ...doc.participants.map(participant => [participant.id, 'part'] as const),
+  ...doc.rows.filter(row => row.t !== 'close').map(row => [row.id, 'row'] as const),
+]));
+export function whatIs(doc: SeqDoc, id: string | null | undefined): Part | null {
+  return (id && partsById(doc).get(id)) || null;
 }
 const ids = (s: Selection | null) => (s?.type === 'shape' ? s.ids : []);
 /** The selected rows, and the selected lifelines (first chosen first). */

@@ -455,9 +455,16 @@ its block properties' lines, wrapped to the room in the card, at most so many of
 - **Before writing a function, look for it**, in this order: is it already in the repo; does a library the project
   has do it; would a library do it better. Markdown is read by `marked` (the parser the notes editor ships), not
   by hand.
-- **What is said more than once is said once**, in `src/lib`: `wrapPieces` (lines no wider than a room, for
-  anything that has a width), `startWhenSetFrom` / `pointSetFrom` (a thing set from its left, middle or right; a
-  block that grows down, both ways or up), `rememberedPerObject` (what was worked out for an object).
+- **What is said more than once is said once**, in `src/lib`:
+  - `wrapPieces` lays anything that has a width out in lines no wider than a room; `wrapWords` is that for plain
+    text and `atMostLines` cuts the result short. Every wrapper in the app is one of these: a card's text, a
+    free-form label, a sequence's labels, a connection's notes, an endpoint's path.
+  - `oncePerObject` is a function whose answer for an object is worked out once (the app's data is never changed
+    in place, so the answer stays true); `rememberedPerObject` is the same with a key. A cache written out by
+    hand is left only where it has a condition of its own (a draft is not kept; a result is reused when a
+    diagram only moved).
+  - `startWhenSetFrom` / `pointSetFrom`: a thing set from its left, middle or right; a block that grows down,
+    both ways or up.
 - **A table instead of a chain of ifs** where each case is a row: what each markdown token says (`BLOCKS`,
   `WITHIN_A_LINE`), how much of a thing lies before the edge it is set from (`SHARE_BEFORE`).
 - **Numbers that are reckoned stay**, behind a name and a note on where they come from (the letter-width table).

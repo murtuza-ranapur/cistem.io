@@ -2,6 +2,7 @@
  * A connection: the curve (with a wide invisible hit area), drawn in its own style, and its label — the text
  * the person wrote, the endpoint it calls, the rps it carries (load view) and, if asked, its notes.
  */
+import { atMostLines, wrapWords } from '../../lib/wrap';
 import { memo, useState } from 'react';
 import { paletteCss, type Edge } from '../../domain/model';
 import type { EdgeGeometry } from './geometry';
@@ -59,17 +60,11 @@ export function labelBox(l: LabelLines) {
 
 /** Wrap plain text into at most `max` lines of about `cols` characters, the last ending in … when cut. */
 export function wrap(text: string, cols = 38, max = 4): string[] {
-  const out: string[] = []; let line = '';
-  const words = text.replace(/\s+/g, ' ').trim().split(' ');
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i];
-    if (!line) line = w.length > cols ? w.slice(0, cols - 1) + '…' : w;
-    else if ((line + ' ' + w).length <= cols) line += ' ' + w;
-    else { out.push(line); line = w.length > cols ? w.slice(0, cols - 1) + '…' : w; }
-    if (out.length === max) { out[max - 1] = out[max - 1].replace(/.?$/, '…'); return out; }
-  }
-  if (line) out.push(line);
-  return out.slice(0, max);
+  // a word longer than a line is cut to a line, ending in …
+  const cutToALine = (word: string) => (word.length > cols ? word.slice(0, cols - 1) + '…' : word);
+  const words = text.split(/\s+/).filter(word => word !== '').map(cutToALine);
+  const lines = wrapWords(words.join(' '), cols, piece => piece.length);
+  return atMostLines(lines, max, line => line.replace(/.?$/, '…'));
 }
 
 interface LabelProps { id: string; lines: LabelLines; x: number; y: number; selected: boolean; hidden: boolean; colour: string | null }

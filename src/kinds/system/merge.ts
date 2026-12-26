@@ -6,6 +6,7 @@
  * and connections, and what they leave is merged back into the canvas it came from. Everything on the canvas
  * that is not part of the system (text, a plain frame) is left as it was.
  */
+import { oncePerObject } from '../../lib/remember';
 import { isLine, type ConnectorShape, type Shape } from '../../core/model';
 import { adapterFor } from '../../core/kind';
 import type { Doc } from '../../domain/model';
@@ -15,12 +16,10 @@ import { toCanvas, toDoc, type SystemCanvas } from './convert';
 /** Whether a shape is part of the system (a component, a connection, an environment, a link), not a plain shape. */
 export const ofTheSystem = (s: Shape) => adapterFor(system, s.definition)?.behaviour !== undefined;
 
-const views = new WeakMap<object, Doc>();
+const readOnce = oncePerObject((canvas: SystemCanvas) => toDoc(canvas));
 /** The system a canvas holds. The same canvas gives the same object, so nothing is worked out twice. */
 export function sysOf(canvas: SystemCanvas): Doc {
-  let doc = views.get(canvas);
-  if (!doc) views.set(canvas, doc = toDoc(canvas));
-  return doc;
+  return readOnce(canvas);
 }
 /** The style fields the system itself reads and writes; any other a shape has (set from the style bar) is kept as it is. */
 const OWN_STYLE = new Set(['fillColor', 'fillMode', 'lineDash', 'lineColor', 'lineWidth', 'startMarker', 'endMarker']);

@@ -1,14 +1,13 @@
 /** Where things are on the drawing. Everything is derived from the model by layoutSeq; nothing is placed by hand. */
+import { oncePerObject } from '../../lib/remember';
 import { layoutSeq, type SeqDoc, type SeqGeo } from '../../domain/seq';
 import type { Box } from '../../store/viewport';
 import { noteBoxes } from '../../notes/boxes';
 
-const cache = new WeakMap<SeqDoc, SeqGeo>();
+const laidOutOnce = oncePerObject((doc: SeqDoc) => layoutSeq(doc));
 /** The layout of a document (documents are immutable, so it's computed once per version). */
-export function geometry(d: SeqDoc): SeqGeo {
-  let g = cache.get(d);
-  if (!g) { g = layoutSeq(d); cache.set(d, g); }
-  return g;
+export function geometry(doc: SeqDoc): SeqGeo {
+  return laidOutOnce(doc);
 }
 
 /** y of the gap before row `i` (rows.length = after the last). */

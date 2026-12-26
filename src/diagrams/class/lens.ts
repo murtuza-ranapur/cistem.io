@@ -6,6 +6,7 @@
  * (`classDoc`) are a way of reading the canvas, for the text, the importers and the panel; nothing is written
  * back from them.
  */
+import { oncePerObject } from '../../lib/remember';
 import { produce } from 'immer';
 import { editsBetween, editsToMake } from '../../core/diff';
 import { Refused, type Edit } from '../../core/edits';
@@ -19,12 +20,10 @@ import { hint } from '../../store/ui';
 import { apply } from '../freeform/actions';
 import { docOf, useDoc } from '../shared';
 
-const views = new WeakMap<FreeDoc, ClassDoc>();
+const readOnce = oncePerObject((canvas: FreeDoc) => toDoc(canvas));
 /** The classes and relations of a canvas. The same canvas gives the same object, so React can tell nothing changed. */
 export function classesOf(canvas: FreeDoc): ClassDoc {
-  let doc = views.get(canvas);
-  if (!doc) views.set(canvas, doc = toDoc(canvas));
-  return doc;
+  return readOnce(canvas);
 }
 export const classDoc = (): ClassDoc => classesOf(docOf('class'));
 export const useClassDoc = (): ClassDoc => classesOf(useDoc('class'));

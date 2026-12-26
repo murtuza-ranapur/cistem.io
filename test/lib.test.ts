@@ -1,8 +1,8 @@
 /** The small shared helpers: setting from an edge, wrapping pieces into lines, remembering results. */
 import assert from 'node:assert/strict';
 import { pointSetFrom, startWhenSetFrom } from '../src/lib/edges';
-import { rememberedPerObject } from '../src/lib/remember';
-import { wrapPieces } from '../src/lib/wrap';
+import { oncePerObject, rememberedPerObject } from '../src/lib/remember';
+import { atMostLines, wrapPieces, wrapWords } from '../src/lib/wrap';
 import { markdownLines } from '../src/capabilities/markdown';
 
 // ---- setting from an edge ----
@@ -44,8 +44,31 @@ import { markdownLines } from '../src/capabilities/markdown';
   console.log('lib: wrapping');
 }
 
+// ---- wrapping plain words ----
+{
+  const byLetters = (text: string) => text.length;
+  assert.deepEqual(wrapWords('one two three four', 10, byLetters), ['one two', 'three four']);
+  assert.deepEqual(wrapWords('  one   two  ', 10, byLetters), ['one two'], 'spaces between words are one space, and none at the ends');
+  assert.deepEqual(wrapWords('abcdefghijklmnop q', 10, byLetters), ['abcdefghijklmnop', 'q'], 'a word is never cut');
+  assert.deepEqual(wrapWords('', 10, byLetters), []);
+  // a measure that rounds is asked about the whole line, so its rounding is not added up word by word
+  const roundedUp = (text: string) => Math.ceil(text.length * 2.4);
+  assert.deepEqual(wrapWords('aa aa aa aa', 27, roundedUp), ['aa aa aa aa'], '11 letters are 26.4 wide: they fit in 27');
+
+  const more = (line: string) => line + '…';
+  assert.deepEqual(atMostLines(['a', 'b', 'c'], 2, more), ['a', 'b…']);
+  assert.deepEqual(atMostLines(['a', 'b'], 2, more), ['a', 'b']);
+  console.log('lib: wrapping words');
+}
+
 // ---- remembering ----
 {
+  const workedOut: object[] = [];
+  const sizeOf = oncePerObject((thing: { size: number }) => { workedOut.push(thing); return thing.size * 2; });
+  const small = { size: 1 }, big = { size: 5 };
+  assert.equal(sizeOf(small), 2); assert.equal(sizeOf(small), 2); assert.equal(sizeOf(big), 10);
+  assert.deepEqual(workedOut, [small, big], 'each object is worked out once');
+
   const remembered = rememberedPerObject<number>();
   const node = {}, other = {};
   let worked = 0;

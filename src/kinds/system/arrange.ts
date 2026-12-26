@@ -3,6 +3,7 @@
  * (or as its type is), as tall as what it shows. An environment is not stored at a size: it is as big as what is
  * inside it, so it grows and shrinks as its components are moved. Connections are drawn by the system's own layer.
  */
+import { oncePerObject } from '../../lib/remember';
 import type { Box, Canvas, ConnectorShape, Point, Surface } from '../../core/model';
 import type { DrawnEnd } from '../../core/geometry';
 import type { Arranged } from '../../core/kind';
@@ -31,16 +32,17 @@ export function ends(_canvas: Canvas, line: ConnectorShape, boxOf: (id: string) 
   return { start: { at: at(a, sides[0]), side: sides[0] }, end: { at: at(b, sides[1]), side: sides[1] } };
 }
 
-const arranged = new WeakMap<object, Arranged>();
+const arrangedOnce = oncePerObject(arrangeAfresh);
 export function arrange(canvas: SystemCanvas): Arranged {
-  const known = arranged.get(canvas);
-  if (known) return known;
+  return arrangedOnce(canvas);
+}
+
+function arrangeAfresh(canvas: SystemCanvas): Arranged {
   const doc = sysOf(canvas), boxes = new Map<string, Box>();
   for (const n of doc.nodes) boxes.set(n.id, { x: n.x, y: n.y, width: nodeWidthFor(n, doc.detail?.[n.id]), height: nodeHeight(n, doc.detail?.[n.id]) });
   for (const [id, f] of Object.entries(computeFrames(doc))) boxes.set(id, { x: f.x, y: f.y, width: f.w, height: f.h });
   let right = 0, bottom = 0;
   for (const b of boxes.values()) { right = Math.max(right, b.x + b.width); bottom = Math.max(bottom, b.y + b.height); }
   const made: Arranged = { boxes, lines: new Map(), size: { width: right, height: bottom } };
-  arranged.set(canvas, made);
   return made;
 }

@@ -17,6 +17,7 @@
  *   alt merchant on legacy / else / end          also opt, loop, par (with `and` branches)
  *   # a comment                                  (whole lines starting with # or //)
  */
+import { wrapWords } from '../lib/wrap';
 import { itemNotes, type CanvasNote } from './notes';
 import { CONTAINER_COLORS, type ContainerColor, type Doc } from './model';
 import { isLogo } from '../lib/logo';
@@ -309,13 +310,8 @@ export const textW = (s: string) => Math.ceil([...s].reduce((w, c) => w + (/[ il
 
 /** Words wrapped into lines no wider than `width` (estimated with textW). */
 export function wrapText(s: string, width: number): string[] {
-  const out: string[] = []; let line = '';
-  for (const w of s.split(/\s+/)) {
-    const next = line ? line + ' ' + w : w;
-    if (textW(next) > width && line) { out.push(line); line = w; } else line = next;
-  }
-  if (line) out.push(line);
-  return out.length ? out : [''];
+  const lines = wrapWords(s, width, textW);
+  return lines.length ? lines : [''];
 }
 /** A message label's lines: its own line breaks, then wrapped so no line is wider than LABEL_W. */
 export const LABEL_W = 180, LINE_H = 14;

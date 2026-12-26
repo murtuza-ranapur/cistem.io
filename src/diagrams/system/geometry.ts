@@ -1,4 +1,5 @@
 /** Where things are on the system canvas: node boxes, ports, edge curves, environment frames. Pure functions. */
+import { oncePerObject } from '../../lib/remember';
 import {
   NODE_H, nodeWidthFor, ancestry, typeDef,
   type Doc, type Node, type Frame,
@@ -87,12 +88,9 @@ export function diagramBounds(doc: Doc): Box[] {
 // ---------- caches (documents are immutable: an unchanged node keeps its identity) ----------
 
 const CELL = 256;
-const indexes = new WeakMap<Doc, Map<string, Box[]>>();
 /** Node boxes bucketed into a coarse grid, so overlap checks only look nearby. */
-function nodeIndex(doc: Doc): Map<string, Box[]> {
-  let idx = indexes.get(doc);
-  if (idx) return idx;
-  idx = new Map();
+const nodeIndex = oncePerObject((doc: Doc): Map<string, Box[]> => {
+  const idx = new Map<string, Box[]>();
   for (const n of doc.nodes) {
     const b = nodeBox(doc, n);
     for (let cx = Math.floor(b.x / CELL); cx <= Math.floor((b.x + b.w) / CELL); cx++)
@@ -100,9 +98,8 @@ function nodeIndex(doc: Doc): Map<string, Box[]> {
         const k = cx + ',' + cy; let cell = idx.get(k); if (!cell) idx.set(k, cell = []); cell.push(b);
       }
   }
-  indexes.set(doc, idx);
   return idx;
-}
+});
 /** Does a box overlap any node (for hiding edge labels that would land on one)? */
 export function overlapsNode(doc: Doc, b: Box): boolean {
   const idx = nodeIndex(doc);

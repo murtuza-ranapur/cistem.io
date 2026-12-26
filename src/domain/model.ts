@@ -1,3 +1,4 @@
+import { atMostLines, wrapPieces } from '../lib/wrap';
 import type { CanvasNote } from './notes';
 import TYPES_FILE from '../../shared/component-types.json';
 
@@ -152,17 +153,15 @@ export const pathCols = (w: number) => Math.max(8, Math.floor((w - 114) / 6.4));
  * longer than a line is cut), at most 4 lines — the last ends in "…" if there was more.
  */
 export function wrapPath(path: string, cols: number): string[] {
-  const parts = (path.match(/\/?[^/]*/g) ?? []).filter(Boolean);
-  const lines: string[] = [];
-  let line = '';
-  for (let part of parts) {
-    if (line && (line + part).length > cols) { lines.push(line); line = ''; }
-    while (part.length > cols) { lines.push(part.slice(0, cols)); part = part.slice(cols); }
-    line += part;
-  }
-  if (line || !lines.length) lines.push(line);
-  if (lines.length > 4) { const keep = lines.slice(0, 4); keep[3] = keep[3].slice(0, Math.max(1, cols - 1)) + '…'; return keep; }
-  return lines;
+  const segments = (path.match(/\/?[^/]*/g) ?? []).filter(Boolean);
+  const lines = wrapPieces(segments, {
+    room: cols,
+    widthOf: segment => segment.length,
+    isSpace: () => false,
+    cutToFit: (segment, room) => ({ head: segment.slice(0, room), tail: segment.slice(room) }),
+  }).map(line => line.join(''));
+  const endingInMore = (line: string) => line.slice(0, Math.max(1, cols - 1)) + '…';
+  return atMostLines(lines.length ? lines : [''], 4, endingInMore);
 }
 /** An expanded endpoint row's height: one line, plus one per wrapped line. */
 export const endpointRowH = (path: string, w: number) => EXP.endpointRow + (wrapPath(path, pathCols(w)).length - 1) * EXP.endpointWrap;

@@ -2,6 +2,8 @@
  * How the app sees a free-form canvas: where each shape is drawn, and how big its label is.
  * Everything here is worked out from the document; nothing is stored.
  */
+import { wrapWords } from '../../lib/wrap';
+import { oncePerObject } from '../../lib/remember';
 import { containerAt, drawnBoxes } from '../../core/box';
 import { isLine, shapeIndex, type Box as DrawnBox, type ConnectorShape, type Point, type Shape, type ShapeDefinition } from '../../core/model';
 import { lineEnds, type DrawnEnd } from '../../core/geometry';
@@ -46,17 +48,15 @@ export function wrapWidth(shape: Shape, definition: ShapeDefinition | undefined)
 
 /** A label as the lines it is drawn in: its own line breaks, then words wrapped to fit `width` when given. */
 export function labelLines(label: string, style: Style, width?: number): string[] {
-  const font = fontOf(style), out: string[] = [];
-  for (const line of label.split('\n')) {
-    if (width === undefined || textWidth(line, font) <= width) { out.push(line); continue; }
-    let current = '';
-    for (const word of line.split(/\s+/)) {
-      const tried = current ? current + ' ' + word : word;
-      if (current && textWidth(tried, font) > width) { out.push(current); current = word; } else current = tried;
-    }
-    out.push(current);
-  }
-  return out;
+  const font = fontOf(style);
+  const widthOf = (text: string) => textWidth(text, font);
+  const wrapped = (line: string): string[] => {
+    const fitsAsItIs = width === undefined || widthOf(line) <= width;
+    if (fitsAsItIs) return [line];
+    const lines = wrapWords(line, width, widthOf);
+    return lines.length ? lines : [''];
+  };
+  return label.split('\n').flatMap(wrapped);
 }
 
 /** How much room a label needs: its widest line by its lines. A label outside its shape needs none inside it. */
@@ -96,67 +96,62 @@ export const canvasStyleOf = (doc: FreeDoc): Style => drawnCanvasStyle(doc, styl
  * Where every shape is drawn, worked out once per version of the diagram. A box that comes out the same as last
  * time is the very same object as last time, so only the shapes that really moved are drawn again.
  */
-const boxesByDoc = new WeakMap<FreeDoc, Map<string, DrawnBox>>();
 const lastBox = new Map<string, DrawnBox>();
 const sameBox = (a: DrawnBox, b: DrawnBox) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+const boxesOnce = oncePerObject(drawBoxes);
 export function boxesOf(doc: FreeDoc): Map<string, DrawnBox> {
-  const known = boxesByDoc.get(doc);
-  if (known) return known;
+  return boxesOnce(doc);
+}
+function drawBoxes(doc: FreeDoc): Map<string, DrawnBox> {
   // a shape is as big as its label needs, or as what its renderer draws inside it
   const boxes = drawnBoxes(doc, catalogueFor(doc), (shape, definition) => (definition.renderer && renderers[definition.renderer]?.size?.(shape)) || measureLabel(shape, styleOf(doc, shape)));
   // a kind that arranges its shapes says where those are drawn; the rest are drawn where they are stored
   for (const [id, box] of arrangedNow(doc)?.boxes ?? []) if (boxes.has(id)) boxes.set(id, box);
   for (const [id, box] of boxes) { const was = lastBox.get(id); if (was && sameBox(was, box)) boxes.set(id, was); else lastBox.set(id, box); }
   if (lastBox.size > boxes.size * 4 + 1000) lastBox.clear();
-  boxesByDoc.set(doc, boxes);
   return boxes;
 }
 /** Where the canvas's kind draws the shapes it places, if it places any (a sequence does; free-form does not). */
 export const arrangedNow = (doc: FreeDoc): Arranged | undefined => kindOf(doc).arrange?.(doc);
 /** Whether a shape is drawn where its kind puts it, and so cannot be dragged to another place. */
 export const isArranged = (doc: FreeDoc, id: string): boolean => { const a = arrangedNow(doc); return !!a && (a.boxes.has(id) || a.lines.has(id)); };
-const ownByDoc = new WeakMap<FreeDoc, Set<string>>();
 /**
  * The shapes the kind's own layer draws (src/diagrams/freeform/kindView.ts): what it arranges, and what its view says
  * it draws. Only the drawing is the layer's: the screen selects, moves, resizes, boxes and deletes them as it does
  * any shape (see `kindHandled` for what is still left out).
  */
 export function kindDrawn(doc: FreeDoc): ReadonlySet<string> {
-  let own = ownByDoc.get(doc);
-  if (own) return own;
-  const view = kindViews[doc.kind], placed = view && arrangedNow(doc);
-  own = new Set(placed ? [...placed.boxes.keys(), ...placed.lines.keys()] : []);
-  if (view?.draws) for (const s of doc.shapes) if (view.draws(s)) own.add(s.id);
-  ownByDoc.set(doc, own);
-  return own;
+  return kindDrawnOnce(doc);
 }
-const layerByDoc = new WeakMap<FreeDoc, Set<string>>();
+const kindDrawnOnce = oncePerObject((doc: FreeDoc): Set<string> => {
+  const view = kindViews[doc.kind], placed = view && arrangedNow(doc);
+  const own = new Set(placed ? [...placed.boxes.keys(), ...placed.lines.keys()] : []);
+  if (view?.draws) for (const s of doc.shapes) if (view.draws(s)) own.add(s.id);
+  return own;
+});
 /**
  * The shapes the kind's layer itself paints. A shape whose blueprint names a renderer is not one of them, though
  * its kind arranges it: the screen draws it, in its place in the order, like any shape (a component's card).
  */
 export function layerDrawn(doc: FreeDoc): ReadonlySet<string> {
-  let own = layerByDoc.get(doc);
-  if (own) return own;
+  return layerDrawnOnce(doc);
+}
+const layerDrawnOnce = oncePerObject((doc: FreeDoc): Set<string> => {
   const all = kindDrawn(doc);
   const drawn = (s: Shape) => { const r = definitionOf(s)?.renderer; return !!r && !!(isLine(s) ? lineRenderers[r] : renderers[r]); };
-  own = new Set(doc.shapes.filter(s => all.has(s.id) && !drawn(s)).map(s => s.id));
-  layerByDoc.set(doc, own);
-  return own;
-}
-const handledByDoc = new WeakMap<FreeDoc, Set<string>>();
+  return new Set(doc.shapes.filter(s => all.has(s.id) && !drawn(s)).map(s => s.id));
+});
 /**
  * The shapes the open canvas's kind places by their order (a sequence's lifelines and steps): a drag on one changes
  * the order, and what a block holds is what is between its start and end, not what is dropped on it.
  */
 export function kindHandled(doc: FreeDoc): ReadonlySet<string> {
-  let own = handledByDoc.get(doc);
-  if (own) return own;
-  const kind = kindOf(doc), drawn = kindDrawn(doc);
-  own = new Set(doc.shapes.filter(s => drawn.has(s.id) && handlingOf(kind, s.definition).move === 'order').map(s => s.id));
-  handledByDoc.set(doc, own);
-  return own;
+  return kindHandledOnce(doc);
 }
+const kindHandledOnce = oncePerObject((doc: FreeDoc): Set<string> => {
+  const kind = kindOf(doc), drawn = kindDrawn(doc);
+  return new Set(doc.shapes.filter(s => drawn.has(s.id) && handlingOf(kind, s.definition).move === 'order').map(s => s.id));
+});
 /** How the open canvas's kind lets a shape be moved and resized. */
 export const handlingFor = (doc: FreeDoc, shape: Shape) => handlingOf(kindOf(doc), shape.definition);
 /** The sides of a shape a line can be drawn out of: all four unless its kind says otherwise. */

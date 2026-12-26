@@ -2,6 +2,7 @@
  * The system diagram a sequence draws on ("uses"): lifelines link to its components, which gives the
  * sequence timings, status colours and label suggestions — and the components a list of where they appear.
  */
+import { oncePerObject } from '../../lib/remember';
 import { create } from 'zustand';
 import { typeDef, type Doc } from '../../domain/model';
 import { compute, type Results } from '../../domain/engine';
@@ -20,12 +21,7 @@ export interface LinkedSystem { doc: Doc; res: Results; title: string; key?: str
 const useFetched = create(() => ({ docs: {} as Record<string, Doc> }));
 const fetching = new Set<string>();
 
-const results = new WeakMap<Doc, Results>();
-function resultsOf(d: Doc): Results {
-  let r = results.get(d);
-  if (!r) { r = compute(d); results.set(d, r); }
-  return r;
-}
+const resultsOf = oncePerObject((doc: Doc): Results => compute(doc));
 
 /** The system diagram `d` uses, with its capacity results; null when unlinked or unavailable (yet). */
 export function linkedSystem(d: SeqDoc): LinkedSystem | null {
