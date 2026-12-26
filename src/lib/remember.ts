@@ -21,3 +21,17 @@ export function rememberedPerObject<Result>() {
     return known.get(key)!;
   };
 }
+
+/**
+ * A function whose answer for an object is worked out once, and kept for as long as the object is around.
+ *
+ *   const layoutOf = oncePerObject((doc: Doc) => layOut(doc));
+ */
+export function oncePerObject<Thing extends object, Result>(workOut: (thing: Thing) => Result): (thing: Thing) => Result {
+  const known = new WeakMap<Thing, Result>();
+
+  return function once(thing: Thing): Result {
+    if (!known.has(thing)) known.set(thing, workOut(thing));
+    return known.get(thing)!;
+  };
+}

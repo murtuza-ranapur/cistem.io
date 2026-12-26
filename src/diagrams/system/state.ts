@@ -1,4 +1,5 @@
 /** Access to the open system diagram: the document, its capacity results and the selected items. */
+import { oncePerObject } from '../../lib/remember';
 import { compute, type Results } from '../../domain/engine';
 import { nextId, type Container, type Doc, type Edge, type Link, type Node } from '../../domain/model';
 import { produce } from 'immer';
@@ -87,11 +88,13 @@ export const useResults = () => resultsOf(useSysDoc());
 
 /** What a shape on a system canvas is to the system: a component, a connection or an environment. A plain shape (text, a frame) is none of them. */
 export type Part = 'node' | 'edge' | 'container';
-const parts = new WeakMap<Doc, Map<string, Part>>();
+const partsById = oncePerObject((doc: Doc) => new Map<string, Part>([
+  ...doc.nodes.map(node => [node.id, 'node'] as const),
+  ...doc.edges.map(edge => [edge.id, 'edge'] as const),
+  ...doc.containers.map(container => [container.id, 'container'] as const),
+]));
 export function partOf(doc: Doc, id: string | null | undefined): Part | null {
-  let m = parts.get(doc);
-  if (!m) { m = new Map<string, Part>([...doc.nodes.map(n => [n.id, 'node'] as const), ...doc.edges.map(e => [e.id, 'edge'] as const), ...doc.containers.map(c => [c.id, 'container'] as const)]); parts.set(doc, m); }
-  return (id && m.get(id)) || null;
+  return (id && partsById(doc).get(id)) || null;
 }
 /** The first selected shape (the one the panel shows), when it is part of the system. */
 export function primaryPart(doc: Doc, s: Selection | null = editor().selection): { part: Part; id: string } | null {
@@ -105,12 +108,10 @@ export function selectedNodeIds(): string[] {
   const doc = sysDoc();
   return s.ids.filter(id => partOf(doc, id) === 'node');
 }
-const maps = new WeakMap<Doc, Map<string, Node>>();
+const nodesById = oncePerObject((doc: Doc) => new Map(doc.nodes.map(node => [node.id, node])));
 /** Nodes by id (built once per document version). */
 export function nodeMap(doc: Doc): Map<string, Node> {
-  let m = maps.get(doc);
-  if (!m) { m = new Map(doc.nodes.map(n => [n.id, n])); maps.set(doc, m); }
-  return m;
+  return nodesById(doc);
 }
 export const findNode = (doc: Doc, id: string | null | undefined): Node | undefined => (id ? nodeMap(doc).get(id) : undefined);
 

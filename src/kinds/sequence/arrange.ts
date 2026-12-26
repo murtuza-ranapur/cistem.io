@@ -7,6 +7,7 @@
  *   - a note: its box over (or beside) its lifelines
  *   - a block: its box round everything it holds; a branch: the part of the block from its "else" down
  */
+import { oncePerObject } from '../../lib/remember';
 import type { Box, Point } from '../../core/model';
 import type { Arranged } from '../../core/kind';
 import { layoutSeq, noteBox, SEQ } from '../../domain/seq';
@@ -16,10 +17,12 @@ import { seqOf } from './merge';
 /** How far a message to itself reaches out to the right, and how far down it comes back. */
 const SELF = { out: 40, down: 22 };
 
-const arranged = new WeakMap<object, Arranged>();
+const arrangedOnce = oncePerObject(arrangeAfresh);
 export function arrange(canvas: SequenceCanvas): Arranged {
-  const known = arranged.get(canvas);
-  if (known) return known;
+  return arrangedOnce(canvas);
+}
+
+function arrangeAfresh(canvas: SequenceCanvas): Arranged {
   const doc = seqOf(canvas), geo = layoutSeq(doc);
   const boxes = new Map<string, Box>(), lines = new Map<string, Point[]>();
   for (const c of geo.cols) boxes.set(c.id, { x: c.x - c.w / 2, y: SEQ.top, width: c.w, height: SEQ.headH });
@@ -43,6 +46,5 @@ export function arrange(canvas: SequenceCanvas): Arranged {
     b.elses.forEach((e, k) => boxes.set(e.id, { x: b.x1, y: e.y, width: b.x2 - b.x1, height: (b.elses[k + 1]?.y ?? b.y2) - e.y }));
   }
   const result: Arranged = { boxes, lines, size: { width: geo.width, height: geo.height } };
-  arranged.set(canvas, result);
   return result;
 }
