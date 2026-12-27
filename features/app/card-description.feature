@@ -1,7 +1,7 @@
 Feature: A component's description is read on its card
-  Every type of component has a description: a markdown property. It is written in the details panel, with
-  the editor its type brings, and read on the card under the component's name: 4 lines when the card is
-  closed, 12 when it is opened, and all of it in the panel.
+  Every type of component has a description: a markdown property. It is read on the card under the component's
+  name: 4 lines when the card is closed, 12 when it is opened. It is written with the editor its type brings:
+  on the card itself, where it is drawn, or in the details panel.
 
   Background:
     Given I am in the app
@@ -78,3 +78,44 @@ Feature: A component's description is read on its card
     Scenario: The panel says how much of a long description the card shows
       When I click the component "edge"
       Then the panel says the card shows 12 of the description's lines when it is opened
+
+  Rule: It is typed on the card, where it is drawn
+
+    Scenario: A double-click on the description opens the markdown editor on it
+      When I double-click the description on the card of "payments.captured"
+      Then the description is typed on the card, formatted, where it is drawn
+      And its letters are the size and colour of the drawn ones
+      And the drawn description is hidden while it is typed
+
+    Scenario: What is typed is on the card when typing ends
+      Given I double-click the description on the card of "payments.captured"
+      When I type " Keyed by order." at the end of the description
+      And I press Escape on the card
+      Then the description is no longer being typed
+      And the card of "payments.captured" says "One event per captured payment." and then "Keyed by order."
+      And the saved system has the description "One event per **captured** payment. Keyed by order." on "payments.captured"
+
+    Scenario: A press elsewhere ends typing and keeps what was typed
+      Given I double-click the description on the card of "payments.captured"
+      When I type " Keyed by order." at the end of the description
+      And I press the canvas away from the card
+      Then the description is no longer being typed
+      And the saved system has the description "One event per **captured** payment. Keyed by order." on "payments.captured"
+
+    Scenario: Everything typed in one go is one undo step
+      Given I double-click the description on the card of "payments.captured"
+      And I type " Keyed by order." at the end of the description
+      And I press Escape on the card
+      When I undo
+      Then the card of "payments.captured" says "One event per captured payment."
+
+    Scenario: All of a long description is typed, though the card says four lines of it
+      When I double-click the description on the card of "edge"
+      And I type " The end." at the end of the description
+      And I press Escape on the card
+      Then the saved description of "edge" ends with "kept for ninety days. The end."
+      And the card of "edge" says 4 lines under its name
+
+    Scenario: A card with no description yet has nothing there to double-click: its name is typed
+      When I double-click under the name on the card of "orders"
+      Then the name of the card is being typed, not a description

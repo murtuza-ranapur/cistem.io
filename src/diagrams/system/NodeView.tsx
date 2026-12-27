@@ -3,7 +3,7 @@ import { memo, useState } from 'react';
 import { NODE_H, qty, typeDef, kindLabel, paletteCss, isSource, detailOf, nodeWidthFor, type Node } from '../../domain/model';
 import { CHIP_LINE, chipRoom, chipsOf, placeChips, type PlacedChip } from '../../kinds/system/chips';
 import { headExtra, nodeHeight } from '../../kinds/system/cardSize';
-import { TEXT, cardText, hasMoreText, textExtra, type TextLine } from '../../kinds/system/cardText';
+import { TEXT, blockPropertyOf, cardText, hasMoreText, textExtra, type TextLine } from '../../kinds/system/cardText';
 import { DRAWER, drawerSays, fitDrawer } from '../../kinds/system/drawer';
 import type { NodeResult } from '../../domain/engine';
 import { fmt, trunc } from '../../lib/format';
@@ -70,17 +70,26 @@ function Drawer({ r, peak, w, y }: { r: NodeResult | undefined; peak?: number; w
   );
 }
 
+/** No words yet: a space keeps the text's place, so that it can be typed there. */
+const NO_WORDS = '\u00a0';
+
+const classOf = (run: TextLine['runs'][number]) =>
+  [run.bold && 'b', run.italic && 'i', run.code && 'c', run.link && 'a', run.quiet && 'q'].filter(Boolean).join(' ') || undefined;
+
 /**
  * What the card says in full under its name (its description): lines of words, with what is bold, code or a link.
- * It is read here and written in the details panel, with its type's editor: on the card it is drawn, not the
- * markdown it is written in, so it is not a text typed in place.
+ * It is marked as the text of its property, so a double-click types it where it is drawn, with its type's editor
+ * (markdown), at the card's width and on the card's colour.
  */
-function CardWords({ lines }: { lines: TextLine[] }) {
+function CardWords({ lines, property, room }: { lines: TextLine[]; property: string; room: number }) {
+  const said = lines.length > 0;
   return (
-    <text className="desc" y={TEXT.top}>
-      {lines.map((l, i) => l.runs.map((r, k) => (
-        <tspan key={`${i} ${k}`} className={[r.bold && 'b', r.italic && 'i', r.code && 'c', r.link && 'a', r.quiet && 'q'].filter(Boolean).join(' ') || undefined}
-          {...(k === 0 ? { x: 12 + l.indent, dy: i ? TEXT.line : 0 } : {})} xmlSpace="preserve">{r.text}</tspan>
+    <text className={said ? 'desc said' : 'desc'} y={TEXT.top}
+      data-text={property} data-text-lines data-text-wrap={room} data-text-line={TEXT.line} data-text-ground="var(--node)">
+      {!said && <tspan x={12}>{NO_WORDS}</tspan>}
+      {lines.map((line, row) => line.runs.map((run, index) => (
+        <tspan key={`${row} ${index}`} className={classOf(run)}
+          {...(index === 0 ? { x: 12 + line.indent, dy: row ? TEXT.line : 0 } : {})} xmlSpace="preserve">{run.text}</tspan>
       )))}
     </text>
   );
@@ -92,6 +101,7 @@ function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animat
   const detail = expanded ? 'expanded' : undefined;
   const w = nodeWidthFor(n, detail), h = nodeHeight(n, detail);
   const text = cardText(n, w, expanded);
+  const wordsAre = blockPropertyOf(n);
   const cls = ['node', `k-${n.kind}`, `b-${t.behaviour}`, selected && 'sel', expanded && 'expanded', n.border === 'dashed' && 'dashed', paletteCss(n.color) && 'tinted', load && r?.status === 'crit' && 'crit', entering && 'enter', dragging && 'dragging', target && 'target'].filter(Boolean).join(' ');
   return (
     <g className={cls} data-node={n.id} transform={`translate(${n.x} ${n.y})`}
@@ -105,7 +115,7 @@ function NodeViewImpl({ n, expanded, r, load, selected, dragging, target, animat
         : <KindArt kind={n.kind} x={9} y={(BAND - MARK) / 2} size={MARK} />}
       <text className="kind" x={KIND_X} y={16}>{kindLabel(n)}</text>
       <text className="name" data-text="label" data-text-required x={12} y={43}>{trunc(n.name || '', (w - 24) / 7.2)}</text>
-      {text.lines.length > 0 && <CardWords lines={text.lines} />}
+      {wordsAre && <CardWords lines={text.lines} property={wordsAre} room={chipRoom(w)} />}
       <g className="sum" transform={`translate(12 ${54 + textExtra(n, w, expanded)})`}>
         {placeChips(chipsOf(n, { open: expanded, load }), chipRoom(w), expanded).map(c => <ChipView key={`${c.line} ${c.x}`} c={c} />)}
       </g>

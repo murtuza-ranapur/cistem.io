@@ -1,17 +1,23 @@
 /**
- * The text box, while one of a shape's texts is typed.
+ * Typing one of a shape's texts where it is drawn.
  *
- * It is laid over the text where it is drawn (the element marked `data-text`, read as the browser drew it by
+ * The editor is laid over the text (the element marked `data-text`, read as the browser drew it by
  * ./textMarks.ts) and shows the same letters, while the drawn ones are hidden. A text with no mark is typed over
  * the middle of the shape, or of a line, in the canvas's own letters.
  *
- * It is the canvas screen's one text box, so every kind of canvas types its texts this way.
+ * Which editor it is comes from the text's type: a property's type brings its own (markdown is typed formatted);
+ * anything else, and a shape's label, is typed in the plain text box.
+ *
+ * It is the canvas screen's one place to type, so every kind of canvas types its texts this way.
  */
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { inPlaceEditors } from '../../capabilities/editors';
 import { isLine, type Point, type Shape } from '../../core/model';
+import type { FreeDoc } from '../../domain/freeform';
+import { catalogueFor } from '../../kinds';
+import { useReadEveryFrame } from '../../lib/everyFrame';
 import { useEditor } from '../../store/editor';
 import { useDoc } from '../shared';
-import type { FreeDoc } from '../../domain/freeform';
 import { setText, stopLabel } from './actions';
 import { boxesOf, findShape } from './model';
 import { routeMiddle } from './route';
@@ -22,13 +28,16 @@ import { useFreeUi } from './ui';
 
 interface View { k: number; x: number; y: number }
 
-/** A text being typed: where its box goes, and the drawn mark it stands in for (none for a plain shape). */
+/** A text being typed: where its editor goes, and the drawn mark it stands in for (none for a plain shape). */
 interface Typing { place: TextPlace; mark?: TextMark }
 
 // ---------- a text with no drawn mark ----------
 
 /** How a text with no drawn mark to read is typed: a label in the canvas's own letters. */
 const PLAIN = { fontSize: 13, lineHeight: 18, fontWeight: '500', haloWidth: 2.5 };
+
+const centreOf = (box: { x: number; y: number; width: number; height: number }): Point =>
+  ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 
 /** The middle of a shape on the canvas: halfway along a line, or the centre of a box. */
 function middleOf(doc: FreeDoc, shape: Shape): Point | null {
@@ -37,32 +46,35 @@ function middleOf(doc: FreeDoc, shape: Shape): Point | null {
     return routeMiddle(line.points, line.run, line.sides);
   }
   const box = boxesOf(doc).get(shape.id);
-  if (!box) return null;
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  return box ? centreOf(box) : null;
 }
+
+/** A point on the canvas, as a point on the screen. */
+const onScreen = (point: Point, view: View): Point => ({ x: point.x * view.k + view.x, y: point.y * view.k + view.y });
 
 /** Where a text with no mark is typed: centred on the middle of its shape, at the canvas's zoom. */
 function plainPlace(doc: FreeDoc, shape: Shape, view: View, canvas: Element | null): TextPlace | null {
   const middle = middleOf(doc, shape);
   if (!middle) return null;
+  const at = onScreen(middle, view);
   const zoom = view.k;
   const lineHeight = PLAIN.lineHeight * zoom;
-  const fontFamily = canvas ? getComputedStyle(canvas).fontFamily : 'inherit';
-  // a label on a line clears the line from its letters
-  const halo = isLine(shape) ? { color: 'var(--bg)', width: PLAIN.haloWidth * zoom } : undefined;
   return {
-    x: middle.x * zoom + view.x, align: 'center',
-    y: middle.y * zoom + view.y, grows: 'both',
+    x: at.x, align: 'center',
+    y: at.y, grows: 'both',
     line: lineHeight, content: lineHeight,
-    fontSize: PLAIN.fontSize * zoom, fontFamily, fontWeight: PLAIN.fontWeight, fontStyle: 'normal',
-    letterSpacing: 0, textTransform: 'none', color: 'var(--fg)', halo,
+    fontSize: PLAIN.fontSize * zoom, fontWeight: PLAIN.fontWeight, fontStyle: 'normal',
+    fontFamily: canvas ? getComputedStyle(canvas).fontFamily : 'inherit',
+    letterSpacing: 0, textTransform: 'none', color: 'var(--fg)',
+    // a label on a line clears the line from its letters
+    halo: isLine(shape) ? { color: 'var(--bg)', width: PLAIN.haloWidth * zoom } : undefined,
   };
 }
 
 // ---------- the drawn text that is being typed ----------
 
 /**
- * The drawn mark of the text being typed. Its letters are hidden while the box shows them (`data-typing`, see
+ * The drawn mark of the text being typed. Its letters are hidden while the editor shows them (`data-typing`, see
  * style.css). A shape can be drawn afresh while it is typed (selecting it brings it to the front): the mark is
  * then found and hidden again.
  */
@@ -86,78 +98,77 @@ class TypedMark {
   }
 }
 
+/** The drawn mark of a text for as long as it is typed; its letters come back when typing ends. */
+function useTypedMark(shapeId: string, text: string): TypedMark {
+  const typed = useMemo(() => new TypedMark(shapeId, text), [shapeId, text]);
+  useEffect(() => () => typed.showLettersAgain(), [typed]);
+  return typed;
+}
+
+/** Two readings are the same when the text is in the same place and looks the same. */
+const samePlace = (typing: Typing | null) => JSON.stringify(typing?.place ?? null);
+
 /**
- * Where the box goes, kept up to date while the text is typed. It is read again on every frame, so the box
- * stays on the text as it moves under it: zoom, pan, an edit, a shape still settling into place.
+ * Where the editor goes: on the drawn text, else over the middle of the shape. It is read again on every frame,
+ * so the editor stays on the text as it moves under it (zoom, pan, an edit, a shape still settling into place).
  */
-function useTyping(shape: Shape | undefined, text: string, doc: FreeDoc, view: View): Typing | null {
-  const [typing, setTyping] = useState<Typing | null>(null);
+function useTyping(shape: Shape, text: string, doc: FreeDoc, view: View): Typing | null {
+  const typed = useTypedMark(shape.id, text);
 
-  useLayoutEffect(() => {
-    if (!shape) {
-      setTyping(null);
-      return;
-    }
+  return useReadEveryFrame((): Typing | null => {
     const canvas = document.getElementById('ffSvg');
-    const typed = new TypedMark(shape.id, text);
+    const stage = canvas?.parentElement?.getBoundingClientRect();
+    const mark = typed.current();
+    const place = (mark && stage && placeOn(mark, stage)) || plainPlace(doc, shape, view, canvas);
+    return place ? { place, mark } : null;
+  }, samePlace);
+}
 
-    const readPlace = (): TextPlace | null => {
-      const mark = typed.current();
-      const stage = canvas?.parentElement?.getBoundingClientRect();
-      const onTheDrawnText = mark && stage ? placeOn(mark, stage) : null;
-      return onTheDrawnText ?? plainPlace(doc, shape, view, canvas);
-    };
+// ---------- what is typed ----------
 
-    let lastPlace = '';
-    let frame = 0;
-    const keepUp = () => {
-      const place = readPlace();
-      const asText = JSON.stringify(place);
-      if (asText !== lastPlace) {
-        lastPlace = asText;
-        setTyping(place ? { place, mark: typed.current() } : null);
-      }
-      frame = requestAnimationFrame(keepUp);
-    };
-    keepUp();
+/** What the text says now: the shape's label, or the property the text shows. */
+const valueOf = (shape: Shape, text: string): string =>
+  (text === 'label' ? shape.label ?? '' : String(shape.properties?.[text] ?? ''));
 
-    return () => {
-      cancelAnimationFrame(frame);
-      typed.showLettersAgain();
-    };
-  }, [shape, text, doc, view.k, view.x, view.y]);
-
-  return typing;
+/** The type of the property a text shows; a label has none. */
+function typeOf(doc: FreeDoc, shape: Shape, text: string): string | undefined {
+  const properties = catalogueFor(doc).definitions[shape.definition]?.properties ?? [];
+  return properties.find(property => property.name === text)?.type;
 }
 
 // ---------- the editor ----------
 
-/** What the text says now: the shape's label, or the property the text shows. */
-function valueOf(shape: Shape, text: string): string {
-  if (text === 'label') return shape.label ?? '';
-  return String(shape.properties?.[text] ?? '');
+function Editor({ shape, text }: { shape: Shape; text: string }) {
+  const doc = useDoc('freeform');
+  const view = useEditor(state => state.view);
+  const typing = useTyping(shape, text, doc, view);
+  if (!typing) return null;
+
+  const { place, mark } = typing;
+  const save = (typed: string) => setText(shape.id, text, typed);
+
+  // a type that brings its own editor is typed in it, and saved as it is typed
+  const OfItsType = inPlaceEditors[typeOf(doc, shape, text) ?? ''];
+  if (OfItsType) return <OfItsType value={valueOf(shape, text)} place={place} ground={mark?.ground} onChange={save} onDone={stopLabel} />;
+
+  // a shape with no marked text is a plain one: its label may be cleared, and may run over several lines
+  const mayBeEmptied = !mark?.required;
+  const mayHaveLines = mark ? mark.lines : true;
+  const saveAndStop = (typed: string) => {
+    stopLabel();
+    save(typed);
+  };
+  return (
+    <TextBox id="ffEdit" ariaLabel="Label" value={valueOf(shape, text)} place={place}
+      allowEmpty={mayBeEmptied} multiline={mayHaveLines} list={mark?.list} onCommit={saveAndStop} onCancel={stopLabel} />
+  );
 }
 
 export function LabelEditor() {
   const shapeId = useFreeUi(state => state.editing);
   const text = useFreeUi(state => state.editingText);
   const doc = useDoc('freeform');
-  const view = useEditor(state => state.view);
   const shape = shapeId ? findShape(doc, shapeId) : undefined;
-  const typing = useTyping(shape, text, doc, view);
-  if (!shape || !typing) return null;
-
-  const { place, mark } = typing;
-  // a shape with no marked text is a plain one: its label may be cleared, and may run over several lines
-  const mayBeEmptied = !mark?.required;
-  const mayHaveLines = mark ? mark.lines : true;
-  const commit = (typed: string) => {
-    stopLabel();
-    setText(shape.id, text, typed);
-  };
-
-  return (
-    <TextBox key={shape.id + ':' + text} id="ffEdit" ariaLabel="Label" value={valueOf(shape, text)} place={place}
-      allowEmpty={mayBeEmptied} multiline={mayHaveLines} list={mark?.list} onCommit={commit} onCancel={stopLabel} />
-  );
+  if (!shape) return null;
+  return <Editor key={shape.id + ':' + text} shape={shape} text={text} />;
 }

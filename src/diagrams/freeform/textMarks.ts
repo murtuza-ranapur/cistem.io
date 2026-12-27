@@ -13,13 +13,14 @@
  *   data-text-wrap       the width it wraps at, when what draws it wraps it
  *   data-text-line       the height of its lines, when one line cannot tell
  *   data-text-grows      which way its block grows as lines are added: down (the default), both, up
+ *   data-text-ground     the colour of what it is written on, for an editor that must cover what is under it
  *
  * While a text is typed its mark carries `data-typing`, and its drawn letters are hidden: the box shows them.
  *
  * A text that is empty still needs a place: the kind marks an empty element where the text would be.
  */
 import { pointSetFrom } from '../../lib/edges';
-export interface TextMark { text: string; el: Element; required: boolean; lines: boolean; list?: string }
+export interface TextMark { text: string; el: Element; required: boolean; lines: boolean; list?: string; ground?: string }
 
 function read(element: Element): TextMark {
   return {
@@ -28,6 +29,7 @@ function read(element: Element): TextMark {
     required: element.hasAttribute('data-text-required'),
     lines: element.hasAttribute('data-text-lines'),
     list: element.getAttribute('data-text-list') ?? undefined,
+    ground: element.getAttribute('data-text-ground') ?? undefined,
   };
 }
 
