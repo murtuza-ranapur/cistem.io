@@ -520,8 +520,15 @@ component's adapter adds (`src/kinds/system/index.ts`), and three things it says
   with no chips the text takes their line), and an opened card's chips and list start under it. A card with more
   text than it shows closed gets the open arrow, whatever its type.
 
-In the details panel the description sits in Identity, with a line saying how much of it the card shows. It is
-written there and read on the card: the card draws the markdown, so it is not typed in place.
+In the details panel the description sits in Identity, with a line saying how much of it the card shows.
+
+It is also typed on the card. The drawn text is marked as the text of its property (`data-text`, with the width
+it wraps at and the colour it is written on), so a double-click on it opens the canvas screen's editor there
+(`LabelEditor.tsx`). Which editor that is comes from the property's type: `inPlaceEditors` in
+`src/capabilities/editors.tsx` gives markdown its own (formatted as it is typed, all of the text, saved as it is
+typed, one undo step); a type with none, and any label, is typed in the plain `TextBox`. Both are built from the
+same pieces (`typed.ts`: the drawn text's letters and lines, the phone's scale, the corner it is set from), and
+the editor follows the text frame by frame (`useReadEveryFrame` in `src/lib`).
 
 ### Load hangs below a card, in a drawer
 

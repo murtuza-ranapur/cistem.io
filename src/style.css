@@ -109,6 +109,8 @@ button.icon.active{background:var(--sel-soft);color:var(--sel)}
 .node .name{font-size:13px;font-weight:600}
 /* what a card says in full under its name (its description): quiet, so the name and the chips still lead */
 .node .desc{font-size:11px;fill:var(--muted)}
+/* words that are there can be double-clicked to type them where they are */
+.node .desc.said{pointer-events:auto}
 .node .desc .b{font-weight:600;fill:var(--fg)}
 .node .desc .i{font-style:italic}
 .node .desc .c{font-family:var(--mono);font-size:10px;fill:var(--fg)}
@@ -922,6 +924,24 @@ body.pal-dragging,body.pal-dragging *{cursor:grabbing!important;user-select:none
 #ffEdit{position:absolute;box-sizing:content-box;margin:0;padding:0;border:0;border-radius:0;outline:0;background:transparent;box-shadow:none;z-index:3;overflow:hidden;resize:none;caret-color:var(--sel);font-kerning:auto;-webkit-appearance:none;appearance:none}
 #ffEdit::selection{background:color-mix(in srgb,var(--sel) 28%,transparent)}
 #ffEdit::-webkit-calendar-picker-indicator{display:none!important}
+/* A type's own editor on the canvas (markdown): the drawn text's letters, lines and width come from the text it
+   stands in for (set on the element); here the editor's own spacing is taken off, so its lines fall where the
+   drawn ones do. Sizes are in em, so they follow the zoom. */
+.md-inplace{position:absolute;z-index:3;box-sizing:content-box;padding:0;border-radius:2px}
+.md-inplace .note-prose{outline:0;font:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;min-height:1lh;caret-color:var(--sel)}
+.md-inplace .note-prose > * + *,.md-inplace .note-prose li + li{margin-top:0}
+.md-inplace .note-prose :is(h1,h2,h3,h4,h5,h6){font-size:inherit;font-weight:600;letter-spacing:inherit;text-transform:none;opacity:1;margin:0;line-height:inherit;color:var(--fg)}
+/* a bullet as the card draws it, with the item's lines lined up after it */
+.md-inplace .note-prose ul:not([data-type="taskList"]){padding-left:.68em}
+.md-inplace .note-prose ul:not([data-type="taskList"]) > li{list-style-type:'• '}
+.md-inplace .note-prose ol{padding-left:1.5em}
+.md-inplace .note-prose ul[data-type="taskList"] li{gap:.3em}
+.md-inplace .note-prose ul[data-type="taskList"] input[type="checkbox"]{width:.9em;height:.9em}
+.md-inplace .note-prose strong{font-weight:600;color:var(--fg)}
+.md-inplace .note-prose code{font-family:var(--mono);font-size:.91em;color:var(--fg);padding:0;background:none}
+.md-inplace .note-prose a{color:var(--accent)}
+.md-inplace .note-prose :is(blockquote,pre){margin:0}
+.md-inplace .note-prose p.is-editor-empty:first-child::before{color:var(--muted);opacity:.7}
 /* the drawn letters of a text being typed: the box shows them */
 [data-typing]:is(text),[data-typing] text{visibility:hidden}
 .text-measure{position:fixed;left:-9999px;top:0;visibility:hidden;white-space:pre;pointer-events:none}

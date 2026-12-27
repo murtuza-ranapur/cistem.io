@@ -109,6 +109,10 @@ function saidLinesOf(property: PropertyDefinition, value: unknown): SaidLine[] {
   return asItsTypeReadsIt ? asItsTypeReadsIt(value) : plainLines(value);
 }
 
+/** The property a card's text is typed as: the first of its component's properties that is said as a block. */
+export const blockPropertyOf = (node: CardNode): string | undefined =>
+  componentProperties(node.kind).find(property => property.said?.block)?.name;
+
 /** What the component's block properties say, one after another. */
 const blockLinesOf = (node: CardNode): SaidLine[] => pipe(
   componentProperties(node.kind),

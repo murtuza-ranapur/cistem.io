@@ -9,8 +9,8 @@
  * and a click in it puts the caret there. It commits on Enter or when left, and cancels on Escape.
  */
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
-import { startWhenSetFrom } from '../../lib/edges';
 import type { TextPlace } from './textMarks';
+import { cornerFor, lettersLook, linesLook, scaledDown, scaleFor } from './typed';
 
 type TextInput = HTMLInputElement & HTMLTextAreaElement;
 
@@ -29,57 +29,24 @@ interface TextBoxProps {
   ariaLabel?: string;
 }
 
-// ---------- a phone zooms in on small text inputs ----------
-
-/** A text input smaller than this makes a phone zoom the page in on it. */
-const SMALLEST_SIZE_A_PHONE_LEAVES_ALONE = 16;
-
-function isWorkedByTouch(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-}
-
-/**
- * How much the box is scaled down. Under a finger, text smaller than a phone leaves alone is typed at that size
- * and the whole box is scaled down to the size it is drawn at; anywhere else the box is not scaled.
- */
-function scaleFor(place: TextPlace): number {
-  const tooSmallForAPhone = place.fontSize < SMALLEST_SIZE_A_PHONE_LEAVES_ALONE;
-  if (isWorkedByTouch() && tooSmallForAPhone) return place.fontSize / SMALLEST_SIZE_A_PHONE_LEAVES_ALONE;
-  return 1;
-}
-
 // ---------- how the box looks ----------
 
-/** The letters of the drawn text. Sizes are divided by the scale, so that scaled down they come out as drawn. */
-function lettersLook(place: TextPlace, scale: number): CSSProperties {
-  return {
-    fontFamily: place.fontFamily,
-    fontWeight: place.fontWeight,
-    fontStyle: place.fontStyle,
-    fontSize: place.fontSize / scale,
-    letterSpacing: place.letterSpacing / scale,
-    textTransform: place.textTransform as CSSProperties['textTransform'],
-  };
-}
-
 /** A label lying on a line keeps the edge that clears the line from its letters. */
-function haloLook(place: TextPlace): CSSProperties {
-  if (!place.halo) return {};
-  return { background: place.halo.color, boxShadow: `0 0 0 ${place.halo.width}px ${place.halo.color}` };
-}
+const haloLook = (place: TextPlace): CSSProperties =>
+  (place.halo ? { background: place.halo.color, boxShadow: `0 0 0 ${place.halo.width}px ${place.halo.color}` } : {});
 
-function boxLook(place: TextPlace, scale: number): CSSProperties {
-  return {
-    ...lettersLook(place, scale),
-    color: place.color,
-    lineHeight: place.line / scale + 'px',
-    textAlign: place.align,
-    whiteSpace: place.wrap ? 'pre-wrap' : 'pre',
-    ...(place.wrap && { overflowWrap: 'break-word' }),
-    ...(scale !== 1 && { transform: `scale(${scale})`, transformOrigin: '0 0' }),
-    ...haloLook(place),
-  };
-}
+/** Text that the shape wraps is wrapped at the same width; any other keeps to the lines it is typed in. */
+const wrappingLook = (place: TextPlace): CSSProperties =>
+  (place.wrap ? { whiteSpace: 'pre-wrap', overflowWrap: 'break-word' } : { whiteSpace: 'pre' });
+
+/** The box shows the drawn text's letters and lines, wrapped as it is, at the size it is drawn. */
+const boxLook = (place: TextPlace, scale: number): CSSProperties => ({
+  ...lettersLook(place, scale),
+  ...linesLook(place, scale),
+  ...wrappingLook(place),
+  ...scaledDown(scale),
+  ...haloLook(place),
+});
 
 // ---------- how big the box is, and where ----------
 
@@ -133,9 +100,9 @@ function fitToText(element: TextInput, place: TextPlace, multiline: boolean, sca
   element.style.width = width / scale + 'px';
   const height = heightFor(element, place, multiline, scale);
   element.style.height = height / scale + 'px';
-  // the text stays set from its own point, and its block of lines grows the way the drawn one does
-  element.style.left = startWhenSetFrom(place.align, place.x, width) + 'px';
-  element.style.top = startWhenSetFrom(place.grows, place.y, height) + 'px';
+  const corner = cornerFor(place, width, height);
+  element.style.left = corner.left + 'px';
+  element.style.top = corner.top + 'px';
 }
 
 // ---------- taking focus, and finishing ----------
