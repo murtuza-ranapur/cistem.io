@@ -178,7 +178,11 @@ Then('{string} is above the sheet', async function (this: AppWorld, label: strin
 });
 Then('the sheet shows {string}', async function (this: AppWorld, text: string) { await sheet(this).getByText(text, { exact: true }).first().waitFor(); });
 When('I pick {string} from the sheet', async function (this: AppWorld, tool: string) { await still(this); await sheet(this).locator(`[data-fftool="${tool}"]`).tap(); await this.page.waitForTimeout(400); await this.page.keyboard.press('Escape'); await this.settle(); });
-When('I tap above the sheet', async function (this: AppWorld) { await still(this); await this.page.touchscreen.tap(200, 200); await this.settle(); });
+When('I tap above the sheet', async function (this: AppWorld) {
+  await still(this);
+  const top = (await sheet(this).boundingBox())!.y; assert.ok(top >= 40, `the sheet starts at ${top}: there is nothing above it to tap`);
+  await this.page.touchscreen.tap(200, top / 2); await this.settle();
+});
 When('I drag the sheet up', async function (this: AppWorld) { await dragSheet(this, -420); });
 When('I drag the sheet down', async function (this: AppWorld) { await dragSheet(this, 340); });
 When("I tap the sheet's close button", async function (this: AppWorld) { await sheet(this).locator('.sheet-close').tap(); await this.settle(); });

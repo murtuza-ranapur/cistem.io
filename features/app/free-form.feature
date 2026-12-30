@@ -7,7 +7,7 @@ Feature: Free-form diagrams in the app
     Given I start a free-form diagram
 
   Scenario: The palette offers what a free-form canvas lists, in that order
-    Then the palette offers "rectangle, rounded-box, ellipse, diamond, hexagon, cylinder, document, block-arrow, frame, text, arrow, image"
+    Then the palette offers "rectangle, rounded-box, ellipse, circle, diamond, triangle, hexagon, cylinder, document, block-arrow, frame, text, arrow, image, pill, parallelogram, trapezoid, predefined-process, stored-data, display, off-page, multi-document, chevron, person, cloud, queue, server, browser, mobile, folder, file, callout, brace, milestone, divider, pentagon, octagon, star, cross, two-way-arrow"
 
   Scenario: A shape is found by another word for it
     When I search the palette for "database"
@@ -37,6 +37,34 @@ Feature: Free-form diagrams in the app
     And I add a document and label it "seven"
     And I add a frame
     Then I see 8 shapes
+
+  Scenario: A shape from each heading of the palette can be added
+    When I add a pill and label it "Start"
+    And I add a person and label it "Customer"
+    And I add a cloud and label it "Internet"
+    And I add a callout and label it "Look here"
+    And I add a divider and label it "Phase two"
+    And I add a star and label it "Key"
+    And I add a circle and label it "A"
+    Then I see 7 shapes
+    And the diagram is saved in this browser as a free-form canvas with 7 shapes
+
+  Scenario: A flowchart shape is found by what it is for
+    When I search the palette for "terminator"
+    Then the palette finds "pill"
+
+  Scenario: A thing is found by another word for it
+    When I search the palette for "internet"
+    Then the palette finds "cloud"
+
+  Scenario: A line onto a triangle ends on its sloping side, not on the empty edge of its box
+    Given a free-form canvas with a triangle at 200, 100 and a line onto its left side
+    Then the line ends at 224, 140
+
+  Scenario: A divider is taken hold of anywhere in its box
+    Given I add a divider and label it "Phase two"
+    When I drag the divider "Phase two" from just below its line by 80, 40
+    Then the divider "Phase two" has moved right and down
 
   Scenario: New shapes are not dropped on top of each other
     When I add a rectangle and label it "Orders"

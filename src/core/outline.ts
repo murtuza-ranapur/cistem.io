@@ -19,9 +19,18 @@ export interface DrawnStep {
 /** A Measure along one axis of a shape, as a distance from the shape's own corner. */
 export function measure(m: Measure, extent: number, shape: Shape, definition?: ShapeDefinition): number {
   if (m.offsetFrom === undefined) return m.fraction * extent + m.offset;
-  const value = propertyValue(shape, definition, m.offsetFrom);
+  const value = OWN_LENGTHS[m.offsetFrom]?.(shape.size) ?? propertyValue(shape, definition, m.offsetFrom);
   return m.fraction * extent + m.offset + (m.offsetTimes ?? 1) * (typeof value === 'number' ? value : 0);
 }
+
+/**
+ * Lengths every shape has, which a Measure can name the way it names a number property. "short" is the shorter
+ * of the shape's two sides: half of it is the radius of the biggest circle that fits, so a circle stays round
+ * and a pill's ends stay half circles however the box is stretched.
+ */
+const OWN_LENGTHS: Record<string, (size: Size) => number> = {
+  short: size => Math.min(size.width, size.height),
+};
 
 /** The outline of one shape, on the canvas. */
 export function drawnOutline(shape: Shape, definition: ShapeDefinition): DrawnStep[] {

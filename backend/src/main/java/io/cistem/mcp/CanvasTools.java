@@ -25,7 +25,10 @@ public class CanvasTools {
 
     private static final String SHAPES = """
             shapes: [{type, id?, label?, x?, y?, width?, height?, inside?, style?}]
-              type: one of list_shape_types. On a free-form diagram: rectangle, rounded-box, ellipse, diamond, hexagon, cylinder, document, block-arrow, frame, text, image.
+              type: one of list_shape_types, which says what each is for. On a free-form diagram: boxes (rectangle, rounded-box, ellipse, circle, diamond, triangle,
+                hexagon, cylinder, document, block-arrow, frame, text, image); flowchart shapes (pill for a start or end, parallelogram for input or output, trapezoid,
+                predefined-process, stored-data, display, off-page, multi-document, chevron); people and things (person, cloud, queue, server, browser, mobile, folder,
+                file); marks (callout, brace, milestone, divider); and pentagon, octagon, star, cross, two-way-arrow.
                 On a system, sequence or class diagram: frame and text. Their own parts (components, lifelines, classes) are added with their own tools.
                 Once there, any shape can be moved, styled, put in a frame and removed here.
               id: your own id for it (letters, digits, - or _), so lines in the same call can name it; left out, one is made up and returned.

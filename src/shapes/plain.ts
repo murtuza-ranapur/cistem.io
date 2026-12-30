@@ -5,9 +5,11 @@
 import { common, ends, run, fill, text as textFields } from '../styles/fields';
 import type { ShapeDefinition } from '../core/model';
 import { arc, area, at, close, curve, inset, line, move, path, shaded } from './outline';
-
-const plain = (id: string, name: string, outline: ShapeDefinition['outline'], more: Partial<ShapeDefinition> = {}): ShapeDefinition =>
-  ({ id, version: 1, name, outline, contentArea: inset(8), canContain: false, connectable: true, canHaveLogo: false, properties: [], style: { ...common, ...fill }, ...more });
+import { plain } from './define';
+import { flowchartShapes } from './flowchart';
+import { things } from './things';
+import { marks } from './marks';
+import { geometryShapes } from './geometry';
 
 export const rectangle = plain('rectangle', 'Rectangle', path(move(0, 0), line(1, 0), line(1, 1), line(0, 1), close()),
   { about: 'A plain box', aliases: ['box', 'square', 'process'] });
@@ -20,13 +22,13 @@ export const roundedBox = plain('rounded-box', 'Rounded box', path(
   line(1, at(1).minus(r)), arc(at(1).minus(r), 1, at(0).plus(r), at(0).plus(r)),
   line(at(0).plus(r), 1), arc(0, at(1).minus(r), at(0).plus(r), at(0).plus(r)),
   line(0, at(0).plus(r)), arc(at(0).plus(r), 0, at(0).plus(r), at(0).plus(r)),
-  close()), { about: 'A box with round corners', aliases: ['rounded', 'start', 'end', 'terminator'], properties: [{ name: r, type: 'number', many: false, defaultValue: 10, fields: [] }] });
+  close()), { about: 'A box with round corners', aliases: ['rounded'], properties: [{ name: r, type: 'number', many: false, defaultValue: 10, fields: [] }] });
 
 /** Four quarter arcs whose radii are half the box, so it stretches from a circle into any ellipse. */
 export const ellipse = plain('ellipse', 'Ellipse', path(
   move(0.5, 0), arc(1, 0.5, 0.5, 0.5), arc(0.5, 1, 0.5, 0.5), arc(0, 0.5, 0.5, 0.5), arc(0.5, 0, 0.5, 0.5), close()),
   // the rectangle that just fits inside an ellipse: about 15% in from each side
-  { about: 'A circle or oval', aliases: ['circle', 'oval', 'state'], contentArea: area(0.146, 0.146, 0.854, 0.854) });
+  { about: 'An oval', aliases: ['oval', 'state'], contentArea: area(0.146, 0.146, 0.854, 0.854) });
 
 /** Content sits in the middle half, so a diamond needs twice the room a rectangle does for the same label. */
 export const diamond = plain('diamond', 'Diamond', path(move(0.5, 0), line(1, 0.5), line(0.5, 1), line(0, 0.5), close()),
@@ -50,7 +52,7 @@ export const cylinder = plain('cylinder', 'Cylinder', path(
 export const document = plain('document', 'Document', path(
   move(0, 0), line(1, 0), line(1, at(1, -10)),
   curve(0.66, at(1, -30), 0.33, at(1, 12), 0, at(1, -10)),
-  close()), { about: 'A page', aliases: ['page', 'file', 'report'], contentArea: area(at(0, 8), at(0, 8), at(1, -8), at(1, -30)) });
+  close()), { about: 'A page', aliases: ['page', 'report'], contentArea: area(at(0, 8), at(0, 8), at(1, -8), at(1, -30)) });
 
 /** A frame that holds other shapes. Its title sits in a 28-high strip at the top; what is inside keeps 12 clear of the edges. */
 export const frame = plain('frame', 'Frame', rectangle.outline, {
@@ -97,4 +99,7 @@ export const arrow = plain('arrow', 'Line', path(), {
   line: true, connectable: false, style: { ...common, ...ends, ...run },
 });
 
-export const plainShapes: ShapeDefinition[] = [rectangle, roundedBox, ellipse, diamond, hexagon, cylinder, document, blockArrow, frame, sticky, text, image, arrow];
+export const plainShapes: ShapeDefinition[] = [
+  rectangle, roundedBox, ellipse, diamond, hexagon, cylinder, document, blockArrow, frame, sticky, text, image, arrow,
+  ...flowchartShapes, ...things, ...marks, ...geometryShapes,
+];

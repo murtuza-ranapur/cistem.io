@@ -102,7 +102,7 @@ Given('I start a free-form diagram', async function (this: AppWorld) {
 
 const TILE: Record<string, string> = { rectangle: 'rectangle', 'rounded box': 'rounded-box', ellipse: 'ellipse', diamond: 'diamond', hexagon: 'hexagon', cylinder: 'cylinder', document: 'document', frame: 'frame', text: 'text', 'block arrow': 'block-arrow' };
 When('I add a(n) {word} and label it {string}', async function (this: AppWorld, kind: string, label: string) {
-  await this.page.click(`[data-fftool="${TILE[kind]}"]`);
+  await this.page.click(`[data-fftool="${TILE[kind] ?? kind}"]`);          // a kind not listed above is asked for by its own id
   await this.page.waitForFunction(() => document.activeElement?.id === 'ffEdit'); /* it takes focus just after it appears */                 // a new shape starts with its label being typed
   await this.page.keyboard.type(label);
   await this.page.keyboard.press('Enter');

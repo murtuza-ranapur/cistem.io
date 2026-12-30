@@ -45,7 +45,8 @@ When('I draw a line from the {word} of {string} to {string}', async function (th
 When('I draw a line from the {word} of {string} to empty canvas below it', async function (this: AppWorld, side: string, from: string) { await dragFromDot(this, side, from, await near(this, from, 0, 160)); });
 When('I add a line from the palette', async function (this: AppWorld) { await this.page.click('[data-fftool="arrow"]'); await this.settle(); });
 When('I click empty canvas', async function (this: AppWorld) {
-  const b = (await this.page.locator('#ffSvg').boundingBox())!; await this.page.mouse.click(b.x + 40, b.y + b.height - 40); await this.settle();
+  // low down and right of the middle: clear of the palette on the left and of the zoom buttons in the corner
+  const b = (await this.page.locator('#ffSvg').boundingBox())!; await this.page.mouse.click(b.x + b.width - 320, b.y + b.height - 40); await this.settle();
 });
 
 When('I select the line', async function (this: AppWorld) { const { mid } = await onScreen(this); await this.page.mouse.click(mid.x, mid.y); await this.settle(); });

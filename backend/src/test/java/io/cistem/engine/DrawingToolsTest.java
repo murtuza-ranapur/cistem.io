@@ -63,7 +63,7 @@ class DrawingToolsTest {
     void aRequestTheAppRefusesIsSaidInTheAppsWords() {
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () ->
             AppCode.canvas("draw", null, request("""
-                { "shapes": [ { "type": "octagon" } ] }""")));
+                { "shapes": [ { "type": "blob" } ] }""")));
         assertTrue(refused.getMessage().contains("is not a type of shape here"), refused.getMessage());
     }
 }

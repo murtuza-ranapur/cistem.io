@@ -14,6 +14,7 @@ import { styles as allStyles } from '../../styles';
 import { docOf } from '../shared';
 import { lineRenderers, renderers } from './renderers';
 import { kindViews } from './kindView';
+import { onOutline } from './onOutline';
 import { measure } from '../../core/outline';
 import { drawnCanvasStyle, drawnStyle, type Style } from '../../core/style';
 import { fontOf, lineHeightOf } from './look';
@@ -193,13 +194,23 @@ export function connectableAt(doc: FreeDoc, p: Point, boxes = withHanging(doc, b
   return undefined;
 }
 
+/** Both ends of a line as any canvas has them, each moved from its shape's box onto the shape's outline. */
+function onOutlines(doc: FreeDoc, line: ConnectorShape, ends: { start?: DrawnEnd; end?: DrawnEnd }, boxOf: (id: string) => DrawnBox | undefined): { start?: DrawnEnd; end?: DrawnEnd } {
+  const definitions = catalogueFor(doc).definitions;
+  const moved = (which: 'start' | 'end') => {
+    const id = line[which]?.shape, shape = id ? shapeIndex(doc).byId.get(id) : undefined;
+    return onOutline(ends[which], shape, shape && definitions[shape.definition], id ? boxOf(id) : undefined);
+  };
+  return { start: moved('start'), end: moved('end') };
+}
+
 /** A line as drawn, through the drawn boxes of the shapes it is attached to. */
 /** A line's points; the same array as last time when they haven't moved, so the line isn't drawn again. */
 const lastPoints = new Map<string, Point[]>();
 /** Where a line's two ends are drawn, and on which side of their shapes: as its canvas's kind has it, or as on any canvas. */
 export function endsOf(doc: FreeDoc, line: ConnectorShape, boxes = boxesOf(doc)): { start?: DrawnEnd; end?: DrawnEnd } {
   const boxOf = (id: string) => boxes.get(id);
-  const ends = kindOf(doc).ends?.(doc, line, boxOf) ?? lineEnds(doc, line, boxOf), below = withHanging(doc, boxes);
+  const ends = kindOf(doc).ends?.(doc, line, boxOf) ?? onOutlines(doc, line, lineEnds(doc, line, boxOf), boxOf), below = withHanging(doc, boxes);
   if (below === boxes) return ends;
   // the sides are chosen by the shapes themselves, so nothing turns when something hangs below one; only an end on a bottom moves down
   const down = (end: DrawnEnd | undefined, id: string | undefined): DrawnEnd | undefined => {

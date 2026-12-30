@@ -2,7 +2,7 @@
  * The palette of a canvas, made from its kind (src/kinds). To offer a new shape, list it in the kind:
  * nothing in this file names a shape.
  */
-import { newSize, type ShapeDefinition } from '../../core/model';
+import { newSize, type ShapeDefinition, type Size } from '../../core/model';
 import { offered } from '../../core/kind';
 import { catalogueFor, kindOf } from '../../kinds';
 import { outlinePathData } from '../../core/outline';
@@ -11,13 +11,28 @@ import { addLine, addPictures, addShape } from './actions';
 import { docOf, useDoc } from '../shared';
 import { boxesOf, frameAt } from './model';
 
+/** The box a tile's picture is drawn in, at a shape's usual size, and the clear space round it. */
+const TILE = { width: 120, height: 60, margin: 6 };
+/**
+ * The part of the canvas a tile shows: the shape at its own size, in the middle, with as much around it as makes
+ * the tile's proportions. So a phone stays tall and a circle round in their pictures, and fixed parts (a corner,
+ * a cylinder's rim) keep their proportion to the shape.
+ */
+const viewOf = ({ width, height }: Size): string => {
+  const scale = Math.max(width / TILE.width, height / TILE.height);
+  const across = (TILE.width + 2 * TILE.margin) * scale, down = (TILE.height + 2 * TILE.margin) * scale;
+  return `${(width - across) / 2} ${(height - down) / 2} ${across} ${down}`;
+};
+
+/** The size a kind is drawn at on its tile: its own, unless it is a container, whose size is room and not a shape. */
+const sizeOnTile = (definition: ShapeDefinition): Size => definition.canContain ? TILE : newSize(definition);
+
 /** The picture on a tile: the shape's own outline drawn small, or the picture its kind gives when the outline says nothing. */
 const icon = (definition: ShapeDefinition) => definition.icon
   ? <svg className="ff-ico" viewBox="0 0 30 22" aria-hidden="true"><path d={definition.icon} /></svg>
   : (
-  // drawn at a shape's usual size and scaled down, so fixed parts (a corner, a cylinder's rim) keep their proportion
-  <svg className={'ff-ico' + (definition.canContain ? ' holds' : '')} viewBox="-6 -6 132 72" aria-hidden="true">
-    <path d={outlinePathData({ id: 'icon', definition: definition.id, location: { x: 0, y: 0 }, size: { width: 120, height: 60 }, properties: { radius: 16 } }, definition)} />
+  <svg className={'ff-ico' + (definition.canContain ? ' holds' : '')} viewBox={viewOf(sizeOnTile(definition))} aria-hidden="true">
+    <path d={outlinePathData({ id: 'icon', definition: definition.id, location: { x: 0, y: 0 }, size: sizeOnTile(definition), properties: { radius: 16 } }, definition)} />
   </svg>
 );
 

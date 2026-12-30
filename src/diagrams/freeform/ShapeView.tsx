@@ -12,6 +12,9 @@ import type { Style } from '../../core/style';
 import { alignAt, endLabelSpot, endMark, markLength, fillPaint, lineDash, lineHeightOf, linePaint, lineWidth, SHADE, sketchFillPaint, sketchShadePaint, textLook } from './look';
 import { isSketch, seedOf, sketch, sketchLine } from './sketch';
 
+/** Whether a kind of shape's outline goes round anything: a brace's and a rule's do not. */
+const closes = (definition: ShapeDefinition) => definition.outline.steps.some(step => step.kind === 'close');
+
 /** A shape, drawn in its drawn box (which can be bigger than the size the user chose). */
 export const ShapeView = memo(function ShapeView({ shape, definition, box, style, on, target }: { shape: Shape; definition: ShapeDefinition | undefined; box: Box; style: Style; on: boolean; target?: boolean }) {
   const drawn: Shape = { ...shape, location: { x: box.x, y: box.y }, size: { width: box.width, height: box.height } };
@@ -34,6 +37,8 @@ export const ShapeView = memo(function ShapeView({ shape, definition, box, style
     <g className={cls} data-shape={shape.id}>
       {/* An outline of several pieces (a cylinder's body and the front of its rim) is filled by its first piece,
           the silhouette, so where the pieces overlap isn't left see-through; the lines are drawn over it. */}
+      {/* an outline that closes nothing (a rule, a brace) has no inside to take hold of: its box is taken hold of instead */}
+      {!closes(definition) && <rect className="ff-hit" x={box.x} y={box.y} width={box.width} height={box.height} fill="transparent" stroke="none" />}
       {renderer?.paintsBody ? <path className="ff-hit" d={outline} fill="transparent" stroke="none" />
         : isSketch(style)
         // by hand: the same outline, roughened; the clean outline stays, unseen, to be clicked and to show selection
