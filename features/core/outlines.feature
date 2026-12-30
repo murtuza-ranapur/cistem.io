@@ -5,7 +5,7 @@ Feature: Outlines
 
   Outlines are shown here the way a browser draws them: M is move, L is line, A is arc
   (two radii, then three settings, then where it ends), C is curve, Z closes the piece.
-  A new shape is 120 wide and 60 high.
+  A shape here is 120 wide and 60 high until a scenario resizes it.
 
   Background:
     Given an empty canvas
@@ -94,6 +94,67 @@ Feature: Outlines
       Given a "document" called "Spec" at 0, 0
       Then the outline of "Spec" is "M 0 0 L 120 0 L 120 50 C 79.2 30 39.6 72 0 50 Z"
 
+  Rule: A part can be sized by the shape's shorter side, so round things stay round
+
+    Scenario: A circle is as big as fits, in the middle of its box
+      Given a "circle" called "Dot" at 0, 0
+      Then the outline of "Dot" is "M 60 0 A 30 30 0 0 1 90 30 A 30 30 0 0 1 60 60 A 30 30 0 0 1 30 30 A 30 30 0 0 1 60 0 Z"
+
+    Scenario: It stays round when its box is stretched
+      Given a "circle" called "Dot" at 0, 0
+      When I resize "Dot" to 200 by 80
+      Then the outline of "Dot" is "M 100 0 A 40 40 0 0 1 140 40 A 40 40 0 0 1 100 80 A 40 40 0 0 1 60 40 A 40 40 0 0 1 100 0 Z"
+
+    Scenario: A pill's ends are half circles
+      Given a "pill" called "Start" at 0, 0
+      Then the outline of "Start" is "M 30 0 L 90 0 A 30 30 0 0 1 120 30 L 120 30 A 30 30 0 0 1 90 60 L 30 60 A 30 30 0 0 1 0 30 L 0 30 A 30 30 0 0 1 30 0 Z"
+
+    Scenario: They stay half circles however long the pill is
+      Given a "pill" called "Start" at 0, 0
+      When I resize "Start" to 300 by 60
+      Then the outline of "Start" includes "L 270 0 A 30 30 0 0 1 300 30"
+
+    Scenario: A pill taller than it is wide is round at its top and bottom
+      Given a "pill" called "Start" at 0, 0
+      When I resize "Start" to 60 by 200
+      Then the outline of "Start" includes "A 30 30 0 0 1 60 30 L 60 170 A 30 30 0 0 1 30 200"
+
+  Rule: A slant, a fold and a tail keep their size however the shape is stretched
+
+    Scenario: A parallelogram leans by 18
+      Given a "parallelogram" called "Input" at 0, 0
+      Then the outline of "Input" is "M 18 0 L 120 0 L 102 60 L 0 60 Z"
+      When I resize "Input" to 300 by 200
+      Then the outline of "Input" is "M 18 0 L 300 0 L 282 200 L 0 200 Z"
+
+    Scenario: A callout's tail hangs 14 below its box
+      Given a "callout" called "Note" at 0, 0
+      Then the outline of "Note" includes "L 42 46 L 18 60 L 26.4 46"
+
+  Rule: A line can be drawn on a shape without closing anything
+
+    Scenario: A file's fold
+      Given a "file" called "Config" at 0, 0
+      When I resize "Config" to 80 by 96
+      Then the outline of "Config" is "M 0 0 L 64 0 L 80 16 L 80 96 L 0 96 Z M 64 0 L 64 16 L 80 16"
+      And the outline of "Config" has 2 pieces
+
+    Scenario: A server's rules and lights
+      Given a "server" called "Host" at 0, 0
+      When I resize "Host" to 80 by 96
+      Then the outline of "Host" has 6 pieces
+      And the outline of "Host" includes "M 0 32 L 80 32 M 0 64 L 80 64 M 10 16 L 22 16"
+
+    Scenario: A divider is one line and nothing else
+      Given a "divider" called "Rule" at 0, 0
+      When I resize "Rule" to 200 by 16
+      Then the outline of "Rule" is "M 0 8 L 200 8"
+
+    Scenario: A brace turns four times and closes nothing
+      Given a "brace" called "Group" at 0, 0
+      When I resize "Group" to 24 by 120
+      Then the outline of "Group" is "M 24 0 A 12 8 0 0 0 12 8 L 12 52 A 12 8 0 0 1 0 60 A 12 8 0 0 1 12 68 L 12 112 A 12 8 0 0 0 24 120"
+
   Rule: Every plain shape can be drawn at any size
 
     Scenario Outline: <kind>
@@ -116,6 +177,34 @@ Feature: Outlines
         | block-arrow |
         | text        |
         | image       |
+        | circle             |
+        | triangle           |
+        | pill               |
+        | parallelogram      |
+        | trapezoid          |
+        | predefined-process |
+        | stored-data        |
+        | display            |
+        | off-page           |
+        | multi-document     |
+        | chevron            |
+        | person             |
+        | cloud              |
+        | queue              |
+        | server             |
+        | browser            |
+        | mobile             |
+        | folder             |
+        | file               |
+        | callout            |
+        | brace              |
+        | milestone          |
+        | divider            |
+        | pentagon           |
+        | octagon            |
+        | star               |
+        | cross              |
+        | two-way-arrow      |
 
   Rule: An outline that cannot be drawn is refused
 

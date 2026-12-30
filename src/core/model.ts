@@ -23,7 +23,7 @@ export interface Measure {
   fraction: number;
   /** A fixed distance, in canvas units. */
   offset: number;
-  /** The name of a number property on the shape to add as well. */
+  /** The name of a number property on the shape to add as well, or "short": the shorter of the shape's two sides. */
   offsetFrom?: string;
   /** How many times that property to add. 1 when left out; negative to come in from the far edge. */
   offsetTimes?: number;

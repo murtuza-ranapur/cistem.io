@@ -288,6 +288,34 @@ how big a new one is (`size`) are on the shape's definition. So **a new shape is
 `src/shapes`, and its id in a category of the kinds that offer it. A category marked `hidden` is accepted on the
 canvas but has no tile (a sticky note has its own tool).
 
+### Writing a plain shape
+
+A plain shape is data: `plain(id, name, outline, what it says differently)` in `src/shapes/define.ts`. The shapes
+are in a file each by what they are for: `plain.ts` (boxes), `flowchart.ts`, `things.ts` (a person, a cloud, a
+server), `marks.ts` (a callout, a brace) and `geometry.ts`. The words an outline is written in are in
+`src/shapes/outline.ts`:
+
+- `polygon([x, y], …)` is a closed piece with straight sides; `stroke([x, y], …)` is a line drawn on the shape
+  that closes nothing (a file's fold, a server's lights). Only the first piece of an outline is filled, so a
+  shape that should be filled as one thing is written as one piece (a person is head and shoulders together).
+- A position is a fraction of the box (`0.5`), or `at(fraction, offset)` for a part that keeps its size however
+  the shape is stretched (a parallelogram leans by 18 at any width).
+- `halfShort(from)` is half the shape's shorter side, measured from a place: what keeps a circle round and a
+  pill's ends half circles. It is the length `short`, which a Measure can name like a number property
+  (`OWN_LENGTHS` in `src/core/outline.ts`).
+- `roundCornered(radius)` is a box with fixed round corners; `ring(x, y, radius)` a small fixed circle.
+
+Three things every shape gets from the screen, whatever its outline:
+
+- **A line ends on the outline** (`src/diagrams/freeform/onOutline.ts`). The core puts an attached end on a side
+  of the shape's box; where the line is drawn, the end is carried on, square to that side, to where it first
+  meets the first piece of the outline. So a line onto a triangle ends on its sloping side. Kinds that say where
+  their own lines end (`CanvasKind.ends`) are left as they say.
+- **An outline that closes nothing is held by its box** (`ShapeView.tsx`): a divider is a line, and a line is
+  hard to press.
+- **Its tile shows it at its own proportions** (`Rail.tsx`): a phone is tall in the palette too. A container is the
+  exception: its size is room for what goes in it, so its tile is the usual box.
+
 ### The system kind
 
 `src/kinds/system` is the system canvas, built beside the system diagram that is on screen today (which still

@@ -1,7 +1,8 @@
-/** The small shared helpers: setting from an edge, wrapping pieces into lines, remembering results. */
+/** The small shared helpers: setting from an edge, wrapping pieces into lines, remembering results, where a ray meets a run. */
 import assert from 'node:assert/strict';
 import { pointSetFrom, startWhenSetFrom } from '../src/lib/edges';
-import { oncePerObject, rememberedPerObject } from '../src/lib/remember';
+import { distanceToRun } from '../src/lib/rays';
+import { oncePerObject, rememberedByName, rememberedPerObject } from '../src/lib/remember';
 import { atMostLines, wrapPieces, wrapWords } from '../src/lib/wrap';
 import { markdownLines } from '../src/capabilities/markdown';
 
@@ -77,7 +78,36 @@ import { markdownLines } from '../src/capabilities/markdown';
   assert.equal(remembered(node, 'a', work), 1, 'the same object and key is worked out once');
   assert.equal(remembered(node, 'b', work), 2, 'another key is worked out');
   assert.equal(remembered(other, 'a', work), 3, 'another object is worked out');
+
+  const byName = rememberedByName<number>(2);
+  assert.equal(byName('a', work), 4);
+  assert.equal(byName('a', work), 4, 'the same name is worked out once');
+  assert.equal(byName('b', work), 5);
+  assert.equal(byName('c', work), 6, 'a third name empties a store that holds two');
+  assert.equal(byName('a', work), 7, 'so the first is worked out again');
   console.log('lib: remembering');
+}
+
+// ---- where a ray meets a run ----
+{
+  const right = { x: 1, y: 0 }, down = { x: 0, y: 1 }, left = { x: -1, y: 0 };
+  // a triangle 96 wide and 80 high, pointing up
+  const triangle = [{ x: 48, y: 0 }, { x: 96, y: 80 }, { x: 0, y: 80 }, { x: 48, y: 0 }];
+  assert.equal(distanceToRun({ x: 0, y: 40 }, right, triangle), 24, 'from the left of its box, halfway down, the sloping side is 24 in');
+  assert.equal(distanceToRun({ x: 96, y: 40 }, left, triangle), 24, 'and the same from the right');
+  assert.equal(distanceToRun({ x: 48, y: 0 }, down, triangle), 0, 'its point is on the top of its box');
+  assert.equal(distanceToRun({ x: 0, y: 80 }, right, triangle), 0, 'a ray that starts on a corner has met it');
+  // the nearest of several meetings counts
+  assert.equal(distanceToRun({ x: 24, y: 40 }, right, triangle), 0, 'starting on a side');
+  assert.equal(distanceToRun({ x: 30, y: 40 }, right, triangle), 42, 'from inside, the far side');
+  // nothing in the way
+  assert.equal(distanceToRun({ x: 0, y: 100 }, right, triangle), undefined, 'a ray that passes below it never meets it');
+  assert.equal(distanceToRun({ x: 100, y: 40 }, right, triangle), undefined, 'nor one that starts past it');
+  // a stretch the ray runs along is not a meeting: only its ends on other stretches are
+  const box = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }, { x: 0, y: 0 }];
+  assert.equal(distanceToRun({ x: 0, y: 0 }, down, box), 0, 'from a corner, along a side');
+  assert.equal(distanceToRun({ x: 0, y: 5 }, right, []), undefined, 'a run with nothing in it');
+  console.log('lib: where a ray meets a run');
 }
 
 // ---- markdown, read by the project's parser ----

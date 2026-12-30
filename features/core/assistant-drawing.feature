@@ -10,7 +10,7 @@ Feature: An assistant draws on a free-form canvas
 
     Scenario: The types of shape, the line and the styles
       When the assistant asks what it can draw
-      Then it is offered the shapes "rectangle, rounded-box, ellipse, diamond, hexagon, cylinder, document, block-arrow, frame, text, image"
+      Then it is offered the shapes "rectangle, rounded-box, ellipse, circle, diamond, triangle, hexagon, cylinder, document, block-arrow, frame, text, image, pill, parallelogram, trapezoid, predefined-process, stored-data, display, off-page, multi-document, chevron, person, cloud, queue, server, browser, mobile, folder, file, callout, brace, milestone, divider, pentagon, octagon, star, cross, two-way-arrow"
       And it is told a "rectangle" is 120 wide and 60 high
       And it is told a "frame" holds other shapes
       And it is told the style "fillColor" takes a colour
@@ -188,14 +188,14 @@ Feature: An assistant draws on a free-form canvas
 
       Examples:
         | what                              | asks    | request                                                                    | why                                    |
-        | A type of shape that is not one   | draws   | { "shapes": [ { "type": "octagon" } ] }                                    | "octagon" is not a type of shape here  |
+        | A type of shape that is not one   | draws   | { "shapes": [ { "type": "blob" } ] }                                    | "blob" is not a type of shape here  |
         | A line asked for as a shape       | draws   | { "shapes": [ { "type": "arrow" } ] }                                      | "arrow" is not a type of shape here    |
         | An id that is taken               | draws   | { "shapes": [ { "id": "orders", "type": "rectangle" } ] }                  | already a shape with the id "orders"   |
         | An id that cannot be one          | draws   | { "shapes": [ { "id": "or ders", "type": "rectangle" } ] }                 | cannot be an id                        |
         | A line to a shape that is missing | draws   | { "lines": [ { "from": "orders", "to": "nowhere" } ] }                     | nowhere                                |
         | A side that is not one            | draws   | { "lines": [ { "from": "orders", "to": "orders", "fromSide": "middle" } ] } | is not a side                          |
         | A style value that is not one     | draws   | { "shapes": [ { "type": "rectangle", "style": { "fillColor": 7 } } ] }     | fillColor                              |
-        | One bad shape among good ones     | draws   | { "shapes": [ { "type": "rectangle" }, { "type": "octagon" } ] }           | "octagon" is not a type of shape here  |
+        | One bad shape among good ones     | draws   | { "shapes": [ { "type": "rectangle" }, { "type": "blob" } ] }           | "blob" is not a type of shape here  |
         | A change to a shape that is missing | changes | { "shapes": [ { "id": "ghost", "label": "x" } ] }                        | no shape with the id "ghost"           |
         | A frame that is missing           | changes | { "shapes": [ { "id": "orders", "inside": "ghost" } ] }                    | ghost                                  |
 

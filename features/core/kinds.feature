@@ -123,7 +123,7 @@ Feature: Kinds of canvas
   Rule: Free-form is the kind that adds nothing
 
     Scenario: Its palette, in order
-      Then the palette of the "freeform" kind offers "Shapes: rectangle, rounded-box, ellipse, diamond, hexagon, cylinder, document, block-arrow, frame, text, arrow, image"
+      Then the palette of the "freeform" kind offers "Shapes: rectangle, rounded-box, ellipse, circle, diamond, triangle, hexagon, cylinder, document, block-arrow, frame, text, arrow, image; Flowchart: pill, parallelogram, trapezoid, predefined-process, stored-data, display, off-page, multi-document, chevron; People and things: person, cloud, queue, server, browser, mobile, folder, file; Marks: callout, brace, milestone, divider; More shapes: pentagon, octagon, star, cross, two-way-arrow"
 
     Scenario: Every shape it offers says what it is
       Then every shape the "freeform" kind offers has a line about it

@@ -35,3 +35,22 @@ export function oncePerObject<Thing extends object, Result>(workOut: (thing: Thi
     return known.get(thing)!;
   };
 }
+
+/**
+ * A store of results by name, for what is worked out from plain values (a size, a kind) and not from an object.
+ * It is emptied when it holds `most` results, so it cannot grow for ever.
+ *
+ *   const remembered = rememberedByName<Point[]>();
+ *   remembered(`${kind} ${width} ${height}`, () => workItOut(kind, width, height));
+ */
+export function rememberedByName<Result>(most = 4000) {
+  const known = new Map<string, Result>();
+
+  return function remembered(name: string, workOut: () => Result): Result {
+    if (!known.has(name)) {
+      if (known.size >= most) known.clear();
+      known.set(name, workOut());
+    }
+    return known.get(name)!;
+  };
+}
