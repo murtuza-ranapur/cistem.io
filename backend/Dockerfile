@@ -19,7 +19,7 @@ FROM eclipse-temurin:25-jdk AS build
 WORKDIR /src
 COPY backend/gradlew gradlew
 COPY backend/gradle gradle
-COPY backend/settings.gradle.kts backend/build.gradle.kts ./
+COPY backend/settings.gradle.kts backend/build.gradle.kts backend/gradle.lockfile ./
 RUN chmod +x gradlew && ./gradlew --no-daemon dependencies > /dev/null 2>&1 || true
 COPY backend/src src
 # component types shared with the browser (build.gradle.kts adds ../shared as a resource folder)
