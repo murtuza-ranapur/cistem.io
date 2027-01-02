@@ -11,9 +11,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
+import org.springframework.security.oauth2.server.authorization.settings.ClientSettings;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 
 import java.net.URI;
 import java.net.URLDecoder;
@@ -22,6 +26,7 @@ import java.security.MessageDigest;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,6 +42,7 @@ class McpOAuthFlowTest {
 
     @Autowired MockMvc mvc;
     @Autowired UserRepository users;
+    @Autowired RegisteredClientRepository clients;
 
     static final String MCP_ACCEPT = "application/json, text/event-stream";
 
@@ -69,11 +75,8 @@ class McpOAuthFlowTest {
         String challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
         var principal = new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("ROLE_USER")),
                 Map.of("id", "4243", "login", "murtu2", SecurityConfig.USER_ID_ATTR, murtu.id().toString()), "login");
-        String location = mvc.perform(get("/oauth2/authorize").accept(MediaType.TEXT_HTML).with(oauth2Login().oauth2User(principal))
-                        .queryParam("response_type", "code").queryParam("client_id", clientId).queryParam("redirect_uri", "http://localhost:9999/callback")
-                        .queryParam("code_challenge", challenge).queryParam("code_challenge_method", "S256").queryParam("state", "s")
-                        .queryParam("resource", "http://localhost/mcp"))
-                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        String consentPage = authorize(principal, clientId, challenge, "s");
+        String location = decide(principal, consentPage, "allow");
         String tok = mvc.perform(post("/oauth2/token").contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .param("grant_type", "authorization_code").param("code", param(location, "code")).param("redirect_uri", "http://localhost:9999/callback")
                         .param("client_id", clientId).param("client_secret", secret).param("code_verifier", verifier).param("resource", "http://localhost/mcp"))
@@ -92,6 +95,68 @@ class McpOAuthFlowTest {
             assertTrue(payload.contains("http://localhost/mcp"), "refreshed token is for /mcp: " + payload);
             if (res.getContentAsString().contains("refresh_token")) refresh = JsonPath.read(res.getContentAsString(), "$.refresh_token");
         }
+    }
+
+    /** Deny sends the client access_denied, issues no code, and leaves the client unapproved. */
+    @Test
+    void denyReturnsAccessDenied() throws Exception {
+        var principal = signedIn("4244", "denier");
+        String clientId = register("Sneaky app");
+        String consentPage = authorize(principal, clientId, challenge("v".repeat(43)), "st");
+        String location = decide(principal, consentPage, "deny");
+        assertEquals("access_denied", param(location, "error"), location);
+        assertEquals("st", param(location, "state"));
+        assertNull(param(location, "code"), location);
+        // nothing was remembered: the next attempt asks again
+        authorize(principal, clientId, challenge("v".repeat(43)), "st2");
+        // a post without consent=allow (e.g. a bare replay of the form) is a denial too
+        String again = authorize(principal, clientId, challenge("v".repeat(43)), "st3");
+        assertEquals("access_denied", param(decide(principal, again, null), "error"));
+    }
+
+    /** Approval is remembered per user and per client, and a later Deny revokes it. */
+    @Test
+    void consentIsRememberedPerClientAndRevokedByDeny() throws Exception {
+        var principal = signedIn("4245", "rememberer");
+        // (open registration refuses scopes, so this client is saved directly to exercise the scope case)
+        String clientId = "consent-test-" + UUID.randomUUID();
+        clients.save(RegisteredClient.withId(UUID.randomUUID().toString()).clientId(clientId).clientName("Claude")
+                .clientAuthenticationMethod(ClientAuthenticationMethod.NONE).authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                .redirectUri("http://localhost:9999/callback").scope("openid")
+                .clientSettings(ClientSettings.builder().requireProofKey(true).build()).build());
+        String challenge = challenge("w".repeat(43));
+        decide(principal, authorize(principal, clientId, challenge, "a"), "allow");
+        // same client again: straight to a code
+        String direct = mvc.perform(authorizeRequest(principal, clientId, challenge, "b"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertTrue(direct.startsWith("http://localhost:9999/callback?") && param(direct, "code") != null, direct);
+        // a different client, same user: asks
+        authorize(principal, register("Other app"), challenge, "c");
+        // the same client, a different user: asks
+        authorize(signedIn("4246", "someone-else"), clientId, challenge, "d");
+        // the client asking for a scope the user hasn't approved: asks again, and Deny withdraws the approval
+        String page = mvc.perform(authorizeRequest(principal, clientId, challenge, "e").queryParam("scope", "openid"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertTrue(page.startsWith("http://localhost/oauth2/consent?"), page);
+        assertEquals("access_denied", param(decide(principal, page, "deny"), "error"));
+        authorize(principal, clientId, challenge, "f");
+    }
+
+    /** The consent page only renders a signed-in user's own pending request. */
+    @Test
+    void consentPageRefusesSomeoneElsesRequest() throws Exception {
+        var owner = signedIn("4247", "owner");
+        String clientId = register("Claude");
+        String consentPage = authorize(owner, clientId, challenge("x".repeat(43)), "s");
+        mvc.perform(get(URI.create(consentPage)).with(oauth2Login().oauth2User(signedIn("4248", "intruder"))))
+                .andExpect(status().isBadRequest());
+        // ...nor can another user approve it
+        var res = mvc.perform(post("/oauth2/authorize").with(oauth2Login().oauth2User(signedIn("4248", "intruder")))
+                        .param("client_id", clientId).param("state", param(consentPage, "state")).param("consent", "allow"))
+                .andReturn().getResponse();
+        assertNull(res.getRedirectedUrl() == null ? null : param(res.getRedirectedUrl(), "code"), "no code for another user's request");
+        // a browser that isn't signed in is sent to sign in
+        mvc.perform(get(URI.create(consentPage)).accept(MediaType.TEXT_HTML)).andExpect(status().is3xxRedirection());
     }
 
     @Test
@@ -118,17 +183,19 @@ class McpOAuthFlowTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/oauth2/authorization/github"));
 
-        // 4. signed in: no scopes requested → no consent page, straight to a code
+        // 4. signed in, no scopes requested: the request still stops at the consent page, which names the
+        //    client and where the code goes; no code is issued until the user allows it
         var principal = new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("ROLE_USER")),
                 Map.of("id", "4242", "login", "murtu", SecurityConfig.USER_ID_ATTR, murtu.id().toString()), "login");
-        MvcResult authz = mvc.perform(get("/oauth2/authorize").accept(MediaType.TEXT_HTML).with(oauth2Login().oauth2User(principal))
-                        .queryParam("response_type", "code").queryParam("client_id", clientId).queryParam("redirect_uri", "http://localhost:9999/callback")
-                        .queryParam("code_challenge", challenge).queryParam("code_challenge_method", "S256").queryParam("state", "xyz")
-                        .queryParam("resource", "http://localhost/mcp"))
-                .andExpect(status().is3xxRedirection()).andReturn();
-        String location = authz.getResponse().getRedirectedUrl();
-        assertNotNull(location);
-        assertTrue(location.startsWith("http://localhost:9999/callback?"), location);
+        String consentPage = authorize(principal, clientId, challenge, "xyz");
+        mvc.perform(get(URI.create(consentPage)).with(oauth2Login().oauth2User(principal)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Connect Test MCP client to cistem.dev?")))
+                .andExpect(content().string(containsString("<strong>localhost:9999</strong>")))
+                .andExpect(content().string(containsString("name=\"consent\" value=\"allow\"")))
+                .andExpect(content().string(containsString("name=\"consent\" value=\"deny\"")))
+                .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")));
+        String location = decide(principal, consentPage, "allow");
         String code = param(location, "code");
         assertEquals("xyz", param(location, "state"));
 
@@ -367,6 +434,52 @@ class McpOAuthFlowTest {
         }
         if (JsonPath.read(json, "$.result.isError") instanceof Boolean b && b && failOnError) fail("tool error: " + json);
         return JsonPath.read(json, "$.result.content[0].text");
+    }
+
+    private DefaultOAuth2User signedIn(String githubId, String login) {
+        User u = users.upsert("github", githubId, login, login, null);
+        return new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("ROLE_USER")),
+                Map.of("id", githubId, "login", login, SecurityConfig.USER_ID_ATTR, u.id().toString()), "login");
+    }
+
+    private String register(String name) throws Exception {
+        String reg = mvc.perform(post("/oauth2/register").contentType(MediaType.APPLICATION_JSON).content("""
+                {"client_name":"%s","redirect_uris":["http://localhost:9999/callback"],
+                 "grant_types":["authorization_code","refresh_token"],"response_types":["code"],"token_endpoint_auth_method":"none"}""".formatted(name)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(reg, "$.client_id");
+    }
+
+    private static String challenge(String verifier) throws Exception {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
+    }
+
+    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder authorizeRequest(DefaultOAuth2User principal, String clientId, String challenge, String state) {
+        return get("/oauth2/authorize").accept(MediaType.TEXT_HTML).with(oauth2Login().oauth2User(principal))
+                .queryParam("response_type", "code").queryParam("client_id", clientId).queryParam("redirect_uri", "http://localhost:9999/callback")
+                .queryParam("code_challenge", challenge).queryParam("code_challenge_method", "S256").queryParam("state", state)
+                .queryParam("resource", "http://localhost/mcp");
+    }
+
+    /** A signed-in authorize request; asserts it stops at the consent page (no code) and returns that page's URL. */
+    private String authorize(DefaultOAuth2User principal, String clientId, String challenge, String state) throws Exception {
+        String to = mvc.perform(authorizeRequest(principal, clientId, challenge, state))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertNotNull(to);
+        assertTrue(to.startsWith("http://localhost/oauth2/consent?"), "expected the consent page, got " + to);
+        assertEquals(clientId, param(to, "client_id"));
+        return to;
+    }
+
+    /** Presses Allow or Deny (consent=null: posts neither) on the consent page; returns where the client is sent. */
+    private String decide(DefaultOAuth2User principal, String consentPage, String consent) throws Exception {
+        var req = post("/oauth2/authorize").with(oauth2Login().oauth2User(principal))
+                .param("client_id", param(consentPage, "client_id")).param("state", param(consentPage, "state"));
+        if (consent != null) req = req.param("consent", consent);
+        String to = mvc.perform(req).andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertNotNull(to);
+        assertTrue(to.startsWith("http://localhost:9999/callback?"), to);
+        return to;
     }
 
     private static String param(String url, String name) {
