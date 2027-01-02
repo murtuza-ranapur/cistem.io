@@ -1,6 +1,6 @@
 plugins {
     java
-    id("org.springframework.boot") version "4.1.2"
+    id("org.springframework.boot") version "4.1.4"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -12,6 +12,10 @@ java {
 }
 
 repositories { mavenCentral() }
+
+// resolved versions are pinned in gradle.lockfile (scanned by OSV-Scanner in CI).
+// after changing a dependency: ./gradlew dependencies --write-locks
+dependencyLocking { lockAllConfigurations() }
 
 extra["springAiVersion"] = "2.0.2"
 
